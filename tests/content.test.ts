@@ -217,14 +217,14 @@ describe('nothing disappears between two chapters', () => {
         const after = same(n);
         expect([after.x, after.y], `${c.id} ${n.id}`).toEqual([n.x, n.y]);
         expect(after.name, c.id).toBe(n.name);
-        for (const key of ['copies', 'slots', 'replicas']) if (Number(after.cfg[key]) < Number(n.cfg[key])) smaller.push(`${c.id} ${n.id}.${key}`);
+        if (n.cfg.autoscale && !after.cfg.autoscale) smaller.push(`${c.id} ${n.id}.autoscale`);
+        for (const key of ['copies', 'slots', 'replicas', 'size', 'maxCopies']) if (Number(after.cfg[key]) < Number(n.cfg[key])) smaller.push(`${c.id} ${n.id}.${key}`);
       }
       const attackers = mine.nodes.filter((n) => n.kind === 'attacker').map((n) => n.id);
       for (const e of mine.edges.filter((x) => !attackers.includes(x.from))) expect(now.edges.some((x) => x.from === same({ id: e.from }).id && x.to === same({ id: e.to }).id), `${c.id} ${e.id}`).toBe(true);
       expect(new Set(now.nodes.map((n) => `${n.x},${n.y}`)).size, c.id).toBe(now.nodes.length);
     }
-    // Only where the size itself is the problem, or where the story says so.
-    expect(smaller).toEqual(['machine-dies app.copies', 'opening-night app.copies', 'opening-night pay.slots', 'opening-night app2.copies', 'mango-expert app.copies']);
+    expect(smaller).toEqual([]);
   });
   it('lets the player find the way from the new name', () => {
     const c = CHALLENGES.find((x) => x.id === 'moving-day')!;
@@ -239,12 +239,27 @@ describe('nothing disappears between two chapters', () => {
     // The next chapters know it as the name of the shop.
     expect(CHALLENGES[CHALLENGES.indexOf(c) + 1].start(mine).nodes.some((n) => n.id === 'name')).toBe(true);
   });
+  it('goes forward: customers only become fewer when the story says why', () => {
+    CHALLENGES.forEach((c, i) => {
+      const rps = Number(c.facts.users!.rps);
+      const last = Number(CHALLENGES[i - 1]?.facts.users?.rps ?? 0);
+      expect(!!c.calmer, c.id).toBe(rps < last);
+      // After a rush, more people stay than came before it.
+      if (rps < last) {
+        const early = CHALLENGES.slice(0, i).map((x) => Number(x.facts.users!.rps));
+        while (early.at(-1) === last) early.pop();
+        expect(rps, c.id).toBeGreaterThanOrEqual(early.at(-1)!);
+      }
+      // The same code does not become slower again.
+      if (i > 1) expect(Number(c.facts.server?.ms), c.id).toBeLessThanOrEqual(Number(CHALLENGES[i - 1].facts.server?.ms ?? 100));
+    });
+  });
   it('says what the story changed, but never the answer', async () => {
     const { changesOf } = await import('../src/content/changes');
     const get = (id: string) => changesOf(CHALLENGES.find((c) => c.id === id)!, null);
     expect(get('friend-in-trouble').added).toEqual(['Map service']);
     expect(get('same-page').sizes).toContain('App server: requests at once 35 (it was 25)');
-    expect(get('machine-dies')).toEqual({ added: [], sizes: [], hidden: true });
+    expect(get('machine-dies')).toMatchObject({ added: [], sizes: [], hidden: false, crowd: { now: 660, was: 500 } });
   });
   it('starts from our design when a part is missing that the story needs', () => {
     const c = CHALLENGES.find((x) => x.id === 'photos')!;

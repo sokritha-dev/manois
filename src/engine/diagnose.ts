@@ -473,7 +473,7 @@ function failureFindings(ctx: Context, drawn: Finding[]): Finding[] {
     groups.delete(key);
   }
   const total = [...all.values()].reduce((a, b) => a + b, 0);
-  const out = [...groups.values()].filter((g) => g.count > lost * 0.05 && g.count >= total * 0.005).map((g): Finding => ({
+  const out = [...groups.values()].filter((g) => g.count > lost * 0.05 && g.count >= total * 0.003).map((g): Finding => ({
     ...g.finding, share: g.count / total, goals: ['success'], harm: harm(g.lost, all, failed, ctx.whole),
   }));
   for (const [key, job] of jobs) {

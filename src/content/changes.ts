@@ -1,6 +1,6 @@
 import { CATALOG } from '../engine/catalog';
 import type { Design } from '../engine/types';
-import { before, isFree, type Challenge } from './challenges';
+import { before, CHALLENGES, isFree, type Challenge } from './challenges';
 
 const SIZES = ['copies', 'slots', 'replicas', 'limit', 'size'];
 
@@ -9,6 +9,8 @@ export interface Changes {
   added: string[];
   /** Machines that run in another size today. */
   sizes: string[];
+  /** How many requests the customers send now and in the last chapter, when that is different. */
+  crowd?: { now: number; was: number; why?: string };
   /** True when the story also touched something that the player should find alone. */
   hidden: boolean;
 }
@@ -19,6 +21,8 @@ export function changesOf(c: Challenge, mine: Design | null): Changes {
   const [now, start, solved] = [c.start(mine), c.start(), c.solution()];
   const cfg = (d: Design, id: string) => d.nodes.find((n) => n.id === id)?.cfg;
   const out: Changes = { added: [], sizes: [], hidden: false };
+  const [people, earlier] = [c, CHALLENGES[CHALLENGES.indexOf(c) - 1]].map((x) => Number(x?.facts.users?.rps ?? 0));
+  if (people !== earlier) out.crowd = { now: people, was: earlier, why: c.calmer };
   for (const n of now.nodes) {
     const was = cfg(old, n.id);
     if (!was) {

@@ -51,7 +51,8 @@ export function saveProgress(p: Partial<Progress>): void {
 }
 
 /** The work in a chapter. The number went up when every chapter began to go on with the design of the one before. */
-export const draftKey = (id: string) => `chapter:${id}:${id === 'moving-day' ? 6 : 3}`;
+const NEWER: Record<string, number> = { 'moving-day': 6, 'machine-dies': 7, 'opening-night': 7, 'mango-expert': 7 };
+export const draftKey = (id: string) => `chapter:${id}:${NEWER[id] ?? 3}`;
 /** The design that solved a chapter. The next chapter goes on with it. */
 export const builtKey = (id: string) => `built:${id}`;
 /** Which of the player's designs the work in a chapter began with. */

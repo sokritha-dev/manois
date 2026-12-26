@@ -105,14 +105,14 @@ export function overnight(design: Design): Company {
 /** Every part at its place in the line. */
 export const inOrder = (c: Company): Design => tidy(c.design);
 
-/** Nothing that somebody built gets smaller overnight, except what the story is about. It may get bigger, when more people come. */
-export function keepSizes(before: Design, after: Design, except: string[]): Design {
+/** Nothing that somebody built gets smaller overnight. It may get bigger, when more people come. */
+export function keepSizes(before: Design, after: Design): Design {
   for (const n of after.nodes) {
     const was = before.nodes.find((x) => x.id === n.id)?.cfg;
     if (!was || n.kind === 'attacker' || n.kind === 'users') continue;
-    for (const key of ['copies', 'slots', 'replicas', 'size', 'limit', 'burst', 'autoscale']) {
+    for (const key of ['copies', 'slots', 'replicas', 'size', 'limit', 'burst', 'autoscale', 'maxCopies']) {
       const [a, b] = [was[key], n.cfg[key]];
-      if (except.includes(`${n.id}.${key}`) || typeof a === 'string' || a === undefined) continue;
+      if (typeof a === 'string' || a === undefined) continue;
       if (Number(a) > Number(b)) n.cfg[key] = a;
     }
   }

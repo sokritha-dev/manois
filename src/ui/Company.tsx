@@ -67,8 +67,9 @@ function Overnight({ chapter }: { chapter: Challenge }) {
       {mine
         ? <p className="kept"><Icon name="check" size={16} />Everything you built is still here.</p>
         : <p><b>These parts are from our design, not yours.</b> We have no design of yours from "{last.title}". <button type="button" className="link" onClick={() => openChapter(last.id)}>Solve it now</button>, and yours will be here instead.</p>}
-      {(changes.added.length > 0 || changes.sizes.length > 0 || changes.hidden) && (
+      {(changes.crowd || changes.added.length > 0 || changes.sizes.length > 0 || changes.hidden) && (
         <ul>
+          {changes.crowd && <li><b>{changes.crowd.now > changes.crowd.was ? 'More customers today:' : 'Fewer customers today:'}</b> {changes.crowd.now.toLocaleString('en-US')} requests a second (it was {changes.crowd.was.toLocaleString('en-US')}).{changes.crowd.why ? ` ${changes.crowd.why}` : ''}</li>}
           {changes.added.length > 0 && <li><b>New today:</b> {changes.added.join(', ')}</li>}
           {changes.sizes.map((x) => <li key={x}><b>Another size today:</b> {x}</li>)}
           {changes.hidden && <li>The story also changed a setting. Can you find it?</li>}

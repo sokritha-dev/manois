@@ -496,7 +496,7 @@ export function openChapter(id: string, how: 'continue' | 'fresh' | 'ours' = 'co
   const mine = how === 'ours' ? null : carried(challenge);
   const old = saved(draftKey(id));
   const draft = how === 'continue' && old && fits(challenge, old, mine) ? old : null;
-  useStore.getState().open(draft ?? challenge.start(mine), challenge);
+  useStore.getState().open(draft ? withFacts(challenge, draft) : challenge.start(mine), challenge);
   if (how !== 'ours') save(baseKey(id), stamp(mine));
   // Work from another day is not lost. One Undo brings it back.
   if (!draft && old && how === 'continue') useStore.setState({ past: [withFacts(challenge, old)] });
