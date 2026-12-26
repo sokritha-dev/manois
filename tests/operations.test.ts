@@ -119,6 +119,9 @@ describe('a serverless function', () => {
 
 describe('the six chapters', () => {
   it('need every step of the solution', () => {
+    // More hands for ten busy seconds cost more than a queue.
+    expect(attempt('lunch-bell', (d) => { node(d, 'pay').cfg.copies = 4; node(d, 'pay').cfg.slots = 100; }, 'start').missed).toEqual(['cost']);
+    expect(attempt('forgetful-server', () => {}, 'start').missed).toEqual(['success', 'lost']);
     expect(attempt('month-end', (d) => { node(d, 'app').cfg.copies = 9; }, 'start').missed).toEqual(['cost']);
     expect(attempt('in-the-dark', (d) => { node(d, 'eye').cfg.alertAfter = 30; }).missed).toEqual(['success']);
     expect(attempt('friday-release', (d) => { node(d, 'pipe').cfg.rollback = false; }).missed).toEqual(['success']);

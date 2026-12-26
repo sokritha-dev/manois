@@ -16,7 +16,12 @@ const FEATURES: Record<string, Feature> = {
   'open-the-shop': {
     name: 'Order button',
     why: 'Your aunt wants to order pineapples without calling you, and she is not the only one.',
-    means: 'Every order is different. Something has to receive it, and something has to remember it.',
+    means: 'Every order is different. Something has to receive it, and work on it.',
+  },
+  'forgetful-server': {
+    name: 'Order numbers',
+    why: 'Two customers fought about the same bag. From now on, everybody gets a number.',
+    means: 'A number is only useful when somebody still knows it an hour later.',
   },
   'bigger-server': {
     name: 'Is it ready?',
@@ -186,10 +191,30 @@ const FEATURES: Record<string, Feature> = {
 };
 
 Object.assign(FEATURES, {
+  'price-copier': {
+    name: 'Prices to compare',
+    why: 'A big website lists the cheapest fruit in town. You ask to be on it, and new customers come from there.',
+    means: 'The website does not call you to ask. Its program looks at your prices, again and again.',
+  },
+  'lunch-bell': {
+    name: 'Office orders',
+    why: 'Offices order together at noon. One person clicks, and the whole floor eats.',
+    means: 'All of these orders arrive in the same few seconds.',
+  },
+  'slow-thinker': {
+    name: 'Talk to the expert',
+    why: 'Customers do not only ask one question. They like the assistant, and have long talks with it.',
+    means: 'Long talks keep a line open, and every open line keeps a place on a server.',
+  },
+  'card-gift': {
+    name: 'Your own signature',
+    why: 'Customers want to give their card to somebody else. They can now sign for it with their own phone.',
+    means: 'Somebody has to check that the signature is real, before the card moves.',
+  },
   'club-card': {
     name: 'Club card',
-    why: 'Shops in five countries want one card that works everywhere. Customers own it themselves, and nobody can take it away.',
-    means: 'Your database is not enough, because the others would have to trust you.',
+    why: 'Shops in five countries want one card that works everywhere. It shows the same points everywhere.',
+    means: 'The list of cards belongs to nobody. Your server has to learn how to ask it.',
   },
   'slow-pages': {
     name: 'Give a card away',

@@ -103,16 +103,16 @@ describe('the other security parts', () => {
   };
   it('DDoS protection stops a flood, and nothing else', () => {
     expect(missed('jealous-rival', (c) => c.add('shield', 'x').before('cdn', 'x'))).toEqual([]);
-    expect(missed('back-door', (c) => c.add('shield', 'x').before('cdn', 'x'))).toContain('stolen');
+    expect(missed('back-door', (c) => c.add('shield', 'x').before('cdn', 'x'))).toContain('success');
   });
   it('a robot check keeps guessing programs out, but a real person gets through', () => {
-    expect(missed('guessed-passwords', (c) => c.add('captcha', 'x').before('lb', 'x').set('app', { twoStep: true }))).toEqual([]);
-    expect(missed('guessed-passwords', (c) => c.add('captcha', 'x').before('lb', 'x'))).toEqual(['stolen']);
+    expect(missed('guessed-passwords', (c) => c.set('app', { twoStep: true }))).toEqual([]);
+    expect(missed('price-copier', (c) => c.add('captcha', 'x').before('lb', 'x'))).toEqual([]);
     expect(missed('master-key', (c) => c.add('captcha', 'x').before('cdn', 'x'))).toContain('stolen');
   });
   it('a sign-in service gives every connected server a second step', () => {
-    expect(missed('guessed-passwords', (c) => c.add('captcha', 'x').before('lb', 'x').add('login', 'y').link('y>app'))).toEqual([]);
-    expect(missed('guessed-passwords', (c) => c.add('captcha', 'x').before('lb', 'x').add('login', 'y'))).toEqual(['stolen']);
+    expect(missed('guessed-passwords', (c) => c.add('login', 'y').link('y>app'))).toEqual([]);
+    expect(missed('guessed-passwords', (c) => c.add('login', 'y'))).toEqual(['stolen']);
   });
   it('a VPN closes the staff pages, and does not help against a leaked key', () => {
     expect(missed('master-key', (c) => c.add('vpn', 'x').link('x>app'))).toEqual([]);

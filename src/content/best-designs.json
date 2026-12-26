@@ -15,6 +15,38 @@
    "success": 1
   }
  },
+ "open-the-shop": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 9,
+   "p95": 162,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 9,
+   "p95": 162,
+   "success": 1
+  }
+ },
+ "forgetful-server": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 34,
+   "p95": 169,
+   "success": 0.9860050890585241
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 34,
+   "p95": 169,
+   "success": 0.9860050890585241
+  }
+ },
  "bigger-server": {
   "cheap": {
    "set": {
@@ -31,6 +63,30 @@
    "set": {},
    "without": [],
    "cost": 46,
+   "p95": 190,
+   "success": 1
+  }
+ },
+ "growing-line": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 86,
+   "p95": 190,
+   "success": 1
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 86,
    "p95": 190,
    "success": 1
   }
@@ -52,6 +108,26 @@
    "without": [],
    "cost": 132,
    "p95": 139,
+   "success": 1
+  }
+ },
+ "photos": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 122,
+   "p95": 150,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 162,
+   "p95": 144,
    "success": 1
   }
  },
@@ -82,6 +158,57 @@
    "success": 1
   }
  },
+ "guessed-passwords": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2,
+     "slots": 20
+    },
+    "db": {
+     "slots": 10
+    },
+    "cache": {
+     "size": 1300
+    }
+   },
+   "without": [],
+   "cost": 162,
+   "p95": 169,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 271,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "price-copier": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1,
+     "slots": 30
+    },
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 186,
+   "p95": 162,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 296,
+   "p95": 134,
+   "success": 1
+  }
+ },
  "cafe-wifi": {
   "cheap": {
    "set": {
@@ -109,6 +236,60 @@
    "success": 1
   }
  },
+ "slow-checkout": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1,
+     "slots": 25
+    },
+    "db": {
+     "slots": 10
+    },
+    "cache": {
+     "size": 400
+    }
+   },
+   "without": [],
+   "cost": 418,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 541,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "lunch-bell": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2,
+     "slots": 20
+    },
+    "db": {
+     "slots": 10
+    },
+    "cache": {
+     "size": 400
+    }
+   },
+   "without": [],
+   "cost": 445,
+   "p95": 144,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 556,
+   "p95": 139,
+   "success": 1
+  }
+ },
  "day-and-night": {
   "cheap": {
    "set": {
@@ -117,15 +298,35 @@
     }
    },
    "without": [],
-   "cost": 531,
+   "cost": 561,
    "p95": 156,
    "success": 1
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 550,
+   "cost": 580,
    "p95": 139,
+   "success": 1
+  }
+ },
+ "month-end": {
+  "cheap": {
+   "set": {
+    "app": {
+     "slots": 15
+    }
+   },
+   "without": [],
+   "cost": 568,
+   "p95": 949,
+   "success": 0.9922213027544627
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 579,
+   "p95": 570,
    "success": 1
   }
  },
@@ -133,23 +334,42 @@
   "cheap": {
    "set": {
     "app": {
-     "slots": 15
-    },
-    "db": {
-     "slots": 10
+     "copies": 1,
+     "slots": 30
     }
    },
    "without": [],
-   "cost": 437,
+   "cost": 535,
    "p95": 139,
-   "success": 0.9931408397427814
+   "success": 0.9834775370178847
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 524,
+   "cost": 554,
    "p95": 134,
-   "success": 0.9929733541530247
+   "success": 0.9839967588372328
+  }
+ },
+ "in-the-dark": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1,
+     "slots": 45
+    }
+   },
+   "without": [],
+   "cost": 540,
+   "p95": 134,
+   "success": 0.9291085657370518
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 584,
+   "p95": 128,
+   "success": 0.9300873907615481
   }
  },
  "dangerous-search": {
@@ -163,16 +383,40 @@
     }
    },
    "without": [],
-   "cost": 470,
+   "cost": 500,
    "p95": 134,
    "success": 1
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 554,
+   "cost": 584,
    "p95": 134,
    "success": 1
+  }
+ },
+ "friday-release": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1,
+     "slots": 40
+    },
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 513,
+   "p95": 134,
+   "success": 0.9944510005774977
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 604,
+   "p95": 128,
+   "success": 0.9940293243311332
   }
  },
  "database-dies": {
@@ -184,16 +428,37 @@
     }
    },
    "without": [],
-   "cost": 650,
+   "cost": 680,
    "p95": 139,
    "success": 0.9999800816651728
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 674,
+   "cost": 704,
    "p95": 134,
    "success": 0.9999198910518304
+  }
+ },
+ "wrong-button": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1,
+     "slots": 60
+    }
+   },
+   "without": [],
+   "cost": 742,
+   "p95": 134,
+   "success": 0.981622053535757
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 774,
+   "p95": 134,
+   "success": 0.981622053535757
   }
  },
  "master-key": {
@@ -205,14 +470,37 @@
     }
    },
    "without": [],
-   "cost": 712,
+   "cost": 742,
    "p95": 134,
    "success": 1
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 744,
+   "cost": 774,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "leaked-key": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    },
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 713,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 834,
    "p95": 134,
    "success": 1
   }
@@ -228,16 +516,36 @@
     }
    },
    "without": [],
-   "cost": 679,
+   "cost": 709,
    "p95": 260,
    "success": 0.900411292576768
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 804,
+   "cost": 834,
    "p95": 144,
    "success": 0.8984563771791442
+  }
+ },
+ "jealous-rival": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 903,
+   "p95": 176,
+   "success": 0.9918067101249926
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 905,
+   "p95": 156,
+   "success": 0.9974134500596896
   }
  },
  "too-many-writes": {
@@ -248,387 +556,16 @@
     }
    },
    "without": [],
-   "cost": 1103,
+   "cost": 1033,
    "p95": 183,
-   "success": 0.9986471632704828
+   "success": 0.9982563112758538
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 1119,
+   "cost": 1049,
    "p95": 183,
-   "success": 0.9986471632704828
-  }
- },
- "flash-sale": {
-  "cheap": {
-   "set": {},
-   "without": [],
-   "cost": 1297,
-   "p95": 162,
-   "success": 0.7600397881549588
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 1297,
-   "p95": 162,
-   "success": 0.7600397881549588
-  }
- },
- "back-door": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 1359,
-   "p95": 190,
-   "success": 0.9972122921517825
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 1399,
-   "p95": 190,
-   "success": 0.9972122921517825
-  }
- },
- "second-city": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2,
-     "slots": 40
-    }
-   },
-   "without": [],
-   "cost": 1490,
-   "p95": 156,
-   "success": 0.9694881517781782
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 1514,
-   "p95": 156,
-   "success": 0.9684144348044763
-  }
- },
- "mango-expert": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 3
-    }
-   },
-   "without": [],
-   "cost": 97226,
-   "p95": 400,
-   "success": 0.979351616994293
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 97346,
-   "p95": 400,
-   "success": 0.979351616994293
-  }
- },
- "first-ai-bill": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 3
-    }
-   },
-   "without": [],
-   "cost": 3988,
-   "p95": 271,
-   "success": 0.9979746232203491
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 4108,
-   "p95": 271,
-   "success": 0.9979746232203491
-  }
- },
- "own-brain": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 9405,
-   "p95": 593,
-   "success": 0.9979606181504984
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 9538,
-   "p95": 616,
-   "success": 0.9980712356949981
-  }
- },
- "open-the-shop": {
-  "cheap": {
-   "set": {},
-   "without": [],
-   "cost": 34,
-   "p95": 176,
-   "success": 1
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 34,
-   "p95": 176,
-   "success": 1
-  }
- },
- "growing-line": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 86,
-   "p95": 190,
-   "success": 1
-  },
-  "fast": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 86,
-   "p95": 190,
-   "success": 1
-  }
- },
- "photos": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1
-    }
-   },
-   "without": [],
-   "cost": 122,
-   "p95": 150,
-   "success": 1
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 162,
-   "p95": 144,
-   "success": 1
-  }
- },
- "guessed-passwords": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 30
-    },
-    "db": {
-     "slots": 10
-    },
-    "cache": {
-     "size": 1300
-    }
-   },
-   "without": [],
-   "cost": 179,
-   "p95": 176,
-   "success": 1
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 296,
-   "p95": 134,
-   "success": 1
-  }
- },
- "slow-checkout": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 25
-    },
-    "db": {
-     "slots": 10
-    },
-    "cache": {
-     "size": 400
-    },
-    "pay": {
-     "slots": 59
-    }
-   },
-   "without": [],
-   "cost": 385,
-   "p95": 134,
-   "success": 1
-  },
-  "fast": {
-   "set": {
-    "pay": {
-     "slots": 59
-    }
-   },
-   "without": [],
-   "cost": 508,
-   "p95": 128,
-   "success": 1
-  }
- },
- "month-end": {
-  "cheap": {
-   "set": {
-    "app": {
-     "slots": 15
-    },
-    "db": {
-     "slots": 15
-    }
-   },
-   "without": [],
-   "cost": 516,
-   "p95": 949,
-   "success": 0.9863127234838618
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 549,
-   "p95": 570,
-   "success": 1
-  }
- },
- "in-the-dark": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 45
-    },
-    "db": {
-     "slots": 10
-    }
-   },
-   "without": [],
-   "cost": 460,
-   "p95": 134,
-   "success": 0.9291085657370518
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 554,
-   "p95": 128,
-   "success": 0.9300873907615481
-  }
- },
- "friday-release": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 40
-    },
-    "db": {
-     "slots": 10
-    }
-   },
-   "without": [],
-   "cost": 483,
-   "p95": 134,
-   "success": 0.9944510005774977
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 574,
-   "p95": 128,
-   "success": 0.9940293243311332
-  }
- },
- "wrong-button": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 60
-    }
-   },
-   "without": [],
-   "cost": 712,
-   "p95": 134,
-   "success": 0.981622053535757
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 744,
-   "p95": 134,
-   "success": 0.981622053535757
-  }
- },
- "leaked-key": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1
-    }
-   },
-   "without": [],
-   "cost": 774,
-   "p95": 134,
-   "success": 1
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 804,
-   "p95": 134,
-   "success": 1
-  }
- },
- "jealous-rival": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1,
-     "slots": 45
-    }
-   },
-   "without": [],
-   "cost": 862,
-   "p95": 183,
-   "success": 0.9911665367627955
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 875,
-   "p95": 156,
-   "success": 0.9974134500596896
+   "success": 0.9982563112758538
   }
  },
  "three-teams": {
@@ -636,22 +573,35 @@
    "set": {
     "app": {
      "slots": 25
-    },
-    "db": {
-     "slots": 10
     }
    },
    "without": [],
-   "cost": 1119,
+   "cost": 1149,
    "p95": 214,
    "success": 0.9969484165020246
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 1239,
+   "cost": 1169,
    "p95": 214,
    "success": 0.9970934799685781
+  }
+ },
+ "flash-sale": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 1227,
+   "p95": 162,
+   "success": 0.7600397881549588
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1227,
+   "p95": 162,
+   "success": 0.7600397881549588
   }
  },
  "live-driver": {
@@ -662,16 +612,37 @@
     }
    },
    "without": [],
-   "cost": 1329,
+   "cost": 1259,
    "p95": 106,
    "success": 0.9993416721527321
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 1369,
+   "cost": 1299,
    "p95": 106,
    "success": 0.9993416721527321
+  }
+ },
+ "back-door": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2,
+     "slots": 40
+    }
+   },
+   "without": [],
+   "cost": 1303,
+   "p95": 190,
+   "success": 0.9969374887407674
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1329,
+   "p95": 190,
+   "success": 0.9972964169381108
   }
  },
  "ransom-note": {
@@ -683,16 +654,37 @@
     }
    },
    "without": [],
-   "cost": 1366,
+   "cost": 1296,
    "p95": 206,
-   "success": 0.9827893078166587
+   "success": 0.9825243352714444
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 1414,
+   "cost": 1344,
    "p95": 198,
-   "success": 0.9821068384410176
+   "success": 0.9821148825065275
+  }
+ },
+ "second-city": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2,
+     "slots": 40
+    }
+   },
+   "without": [],
+   "cost": 1400,
+   "p95": 156,
+   "success": 0.969566364675873
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1424,
+   "p95": 156,
+   "success": 0.9681698957158605
   }
  },
  "opening-night": {
@@ -703,16 +695,52 @@
     }
    },
    "without": [],
-   "cost": 1893,
-   "p95": 222,
-   "success": 0.9909005292104742
+   "cost": 1773,
+   "p95": 183,
+   "success": 0.980080175782888
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 1932,
+   "cost": 1823,
    "p95": 162,
-   "success": 0.9914427434129219
+   "success": 0.9798877581160549
+  }
+ },
+ "mango-expert": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 51599,
+   "p95": 293,
+   "success": 0.9981929673845424
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 51599,
+   "p95": 293,
+   "success": 0.9981929673845424
+  }
+ },
+ "slow-thinker": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 68528,
+   "p95": 304,
+   "success": 0.9610298754532556
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 68930,
+   "p95": 304,
+   "success": 0.9597173910901333
   }
  },
  "made-up-price": {
@@ -723,16 +751,36 @@
     }
    },
    "without": [],
-   "cost": 128484,
+   "cost": 128364,
    "p95": 1299,
    "success": 0.997896961058895
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 128604,
+   "cost": 128484,
    "p95": 1299,
    "success": 0.997896961058895
+  }
+ },
+ "first-ai-bill": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 4188,
+   "p95": 271,
+   "success": 0.9979746232203491
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 4308,
+   "p95": 271,
+   "success": 0.9979746232203491
   }
  },
  "trick-question": {
@@ -743,16 +791,36 @@
     }
    },
    "without": [],
-   "cost": 4229,
+   "cost": 4429,
    "p95": 271,
    "success": 0.9979890835966676
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 4349,
+   "cost": 4549,
    "p95": 271,
    "success": 0.9979890835966676
+  }
+ },
+ "own-brain": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 9445,
+   "p95": 593,
+   "success": 0.9979606181504984
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 9578,
+   "p95": 616,
+   "success": 0.9980712356949981
   }
  },
  "club-card": {
@@ -763,16 +831,36 @@
     }
    },
    "without": [],
-   "cost": 70928,
+   "cost": 13659,
    "p95": 548,
-   "success": 0.9983126942621737
+   "success": 0.997959689001139
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 80801,
-   "p95": 570,
-   "success": 0.9979536759690383
+   "cost": 13858,
+   "p95": 548,
+   "success": 0.9977502031754841
+  }
+ },
+ "card-gift": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 476621,
+   "p95": 667,
+   "success": 0.9978893590160862
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 508423,
+   "p95": 641,
+   "success": 0.9982724750989626
   }
  },
  "slow-pages": {
@@ -783,14 +871,14 @@
     }
    },
    "without": [],
-   "cost": 462177,
+   "cost": 462202,
    "p95": 548,
    "success": 0.9979564708449894
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 462297,
+   "cost": 462322,
    "p95": 548,
    "success": 0.9979564708449894
   }
@@ -803,14 +891,14 @@
     }
    },
    "without": [],
-   "cost": 19641,
+   "cost": 19666,
    "p95": 548,
    "success": 0.998069383975887
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 19763,
+   "cost": 19788,
    "p95": 548,
    "success": 0.998069383975887
   }
@@ -823,14 +911,14 @@
     }
    },
    "without": [],
-   "cost": 17348,
+   "cost": 17373,
    "p95": 548,
    "success": 0.9981818541135551
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 17508,
+   "cost": 17533,
    "p95": 548,
    "success": 0.9981818541135551
   }
@@ -843,14 +931,14 @@
     }
    },
    "without": [],
-   "cost": 17740,
+   "cost": 17765,
    "p95": 548,
    "success": 0.9979733757202464
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 17900,
+   "cost": 17925,
    "p95": 548,
    "success": 0.9979733757202464
   }

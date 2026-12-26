@@ -25,7 +25,7 @@ describe('progress', () => {
   it('keeps the progress people made before the journey existed', () => {
     memory.set('system-playground:solved', '["open-the-shop","growing-line"]');
     const company = companyFrom(loadProgress());
-    expect(company.next).toBe(4);
+    expect(company.next).toBe(5);
     expect(company.stage).toBe(1);
     expect(company.profit).toBeGreaterThan(0);
   });
@@ -41,7 +41,7 @@ describe('progress', () => {
 
   it('moves a whole company with a save code, including unfinished work and Khmer names', () => {
     saveProgress({ name: 'ស្វាយស្រុក', solved: ['static-page', 'open-the-shop'], profits: { 'open-the-shop': 260 }, chapter: 'growing-line' });
-    const draft = CHALLENGES[3].solution();
+    const draft = CHALLENGES.find((c) => c.id === 'growing-line')!.solution();
     save(draftKey('growing-line'), draft);
     const code = toSaveCode(loadProgress());
     expect(code).toMatch(/^MANOIS2\./);
@@ -50,6 +50,18 @@ describe('progress', () => {
     expect(progress.name).toBe('ស្វាយស្រុក');
     expect(progress.solved).toEqual(['static-page', 'open-the-shop']);
     expect(drafts['growing-line']).toEqual(JSON.parse(JSON.stringify(draft)));
+  });
+
+  it('does not send anybody back to the chapters that were added later', () => {
+    saveProgress({ solved: ['static-page', 'open-the-shop', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'cafe-wifi'] });
+    const { solved } = loadProgress();
+    expect(solved).toContain('forgetful-server');
+    expect(solved).toContain('price-copier');
+    expect(CHALLENGES[companyFrom(loadProgress()).next].id).toBe('slow-checkout');
+    // Somebody who only did the first two chapters gets the new one next.
+    memory.clear();
+    saveProgress({ solved: ['static-page', 'open-the-shop'] });
+    expect(CHALLENGES[companyFrom(loadProgress()).next].id).toBe('forgetful-server');
   });
 
   it('keeps the look of the owner, in the browser and in a save code', () => {

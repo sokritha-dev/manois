@@ -163,6 +163,7 @@ export function Shop({ name, chapter, show, weather }: { name: string; chapter: 
                   {has('open-the-shop') && <button type="button" onClick={() => add(FRUIT[0])}>Order a kilo</button>}
                   {has('growing-line') && <button type="button" className={`second${mark('growing-line')}`} onClick={() => say('Link copied. Send it to a friend.')}><Glyph d="M18 8a3 3 0 1 0-3-3M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8.600 10.700l7-4M8.600 13.300l7 4" />Share</button>}
                 </div>
+                {has('forgetful-server') && <p className={`order-number${mark('forgetful-server')}`}>Every order gets a number. Yours will be <b>No. 128</b>.</p>}
                 {has('bigger-server') && <OrderCheck mark={mark('bigger-server')} />}
                 {has('jealous-rival') && <p className={`promise${mark('jealous-rival')}`}><Glyph d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM8.500 12l2.500 2.500 4.500-5" />The lowest price in town. Find it cheaper and we pay the difference.</p>}
               </div>
@@ -208,10 +209,19 @@ export function Shop({ name, chapter, show, weather }: { name: string; chapter: 
             <section data-part="fruit" className="shelf">
               <h3>{has('photos') ? 'Fresh today' : 'Prices today'}</h3>
               <ul className={has('photos') ? 'grid' : 'prices'}>{shelf.map(card)}</ul>
+              {has('price-copier') && shelf.length > 0 && <p className={`compared${mark('price-copier')}`}><Glyph d="M4 12l5 5L20 6" />The best price in town, says fruit-prices.example</p>}
               {shelf.length === 0 && <p>Nothing called "{query.trim()}" today. Try pineapple or longan.</p>}
             </section>
 
             {has('day-and-night') && !text && <section data-part="lunch" className={`shelf${mark('day-and-night')}`}><h3>Lunch at the office</h3><ul className="grid">{LUNCH.map((p, i) => card(p, i + 3))}</ul></section>}
+
+            {has('lunch-bell') && !text && (
+              <section className={`weekly${mark('lunch-bell')}`}>
+                <Mark />
+                <div><h3>Order for the whole office</h3><p>One order, one delivery, before the lunch bell rings.</p></div>
+                <button type="button" onClick={() => { for (let i = 0; i < 5; i++) add(FRUIT[0]); }}>Add 5 boxes</button>
+              </section>
+            )}
 
             {has('friday-release') && !text && (
               <section className={`reviews${mark('friday-release')}`}>
@@ -243,6 +253,7 @@ export function Shop({ name, chapter, show, weather }: { name: string; chapter: 
                 <div>
                   <h3>One card, five countries</h3>
                   <p>It is yours, and nobody can take it away. Not even we can.</p>
+                  {has('card-gift') && <p className={`club-line${mark('card-gift')}`}><b>Signed by you:</b> only your phone can give this card away.</p>}
                   {has('slow-pages') && <button type="button" className={mark('slow-pages').trim()} onClick={() => say('On its way. Your sister has it in about 12 seconds.')}>Give it to a friend</button>}
                   {has('network-fees') && <p className={`club-line${mark('network-fees')}`}><b>In every box:</b> a new card to collect.</p>}
                 </div>

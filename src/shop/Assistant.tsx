@@ -133,11 +133,11 @@ export function Assistant({ has, mark, answered, wrong, delay, onOrder }: Props)
       <div className="chips">
         {chips.map((t) => <button key={t} type="button" className={t === 'order' ? mark('trick-question').trim() : ''} disabled={busy !== ''} onClick={() => ask(QUESTIONS[language][t]!)}>{QUESTIONS[language][t]}</button>)}
       </div>
-      <form className="expert-form" onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
+      {has('slow-thinker') && <form className={`expert-form${mark('slow-thinker')}`} onSubmit={(e: FormEvent) => { e.preventDefault(); ask(text); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={w.hint} aria-label={w.hint} maxLength={120} />
         <button disabled={busy !== ''}>{w.send}</button>
         {has('own-brain') && <button type="button" className={`voice${mark('own-brain')}`} disabled={busy !== ''} onClick={speak} title="Plays an example order"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>{w.speak}</button>}
-      </form>
+      </form>}
     </section>
   );
 }

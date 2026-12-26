@@ -18,7 +18,6 @@ const edit = (id: string, change: (d: Design) => void, from: 'start' | 'solution
   change(d);
   return judge(c, play(c, withFacts(c, d))).filter((r) => !r.passed).map((r) => r.key);
 };
-const join = (d: Design, from: string, to: string) => d.edges.push({ id: `${from}-${to}`, from, to });
 const node = (d: Design, id: string) => d.nodes.find((n) => n.id === id)!;
 
 describe('the assistant', () => {
@@ -95,7 +94,8 @@ describe('the assistant', () => {
 describe('the chapters about AI', () => {
   it('fail in the way the story says, and need every step of the solution', () => {
     // Questions and orders on the same server.
-    expect(edit('mango-expert', (d) => join(d, 'app', 'model'), 'start')).toContain('success');
+    expect(edit('mango-expert', () => {}, 'start')).toEqual(['success']);
+    expect(edit('slow-thinker', () => {}, 'start')).toContain('success');
     expect(edit('made-up-price', () => {}, 'start')).toEqual(['wrong']);
     // The small model alone is not cheap enough, and neither is the cache.
     expect(edit('first-ai-bill', (d) => { node(d, 'model').cfg.size = 'large'; })).toEqual(['cost']);

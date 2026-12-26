@@ -24,6 +24,8 @@ export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wron
 /** What the system must be able to do. Without this, a server may answer everything by itself. */
 export interface Needs {
   database: boolean;
+  /** A server may keep orders in its own memory. */
+  memory?: boolean;
   /** The name of the outside service that every write has to reach. */
   outside?: string;
   /** How many teams have to hear about each order. */
@@ -76,6 +78,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
   const outside = design.nodes.find((n) => n.kind === 'external');
   const questions = users.some((n) => Number(n.cfg.askPct) > 0);
   const cards = users.some((n) => Number(n.cfg.chainPct) > 0);
+  const gives = users.some((n) => Number(n.cfg.chainPct) > 0 && Number(n.cfg.sendPct) > 0);
   const node = design.nodes.find((n) => n.kind === 'rpc');
   const chain = design.nodes.find((n) => n.kind === 'chain');
   const brain = design.nodes.find((n) => n.kind === 'guard' && reachesModel(design, n.id)) ?? design.nodes.find((n) => n.kind === 'model' || n.kind === 'gpu');
@@ -128,7 +131,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       found.push({ level: 'bad', key: `no-worker:${n.id}`, short: 'No worker', nodeId: n.id, title: `No one takes jobs from ${n.name}`, why: 'Jobs go in and never come out.', tries: ['Connect the queue to a worker.'] });
     }
     if (n.kind === 'worker' && ins(n).length === 0) {
-      found.push({ level: 'warn', nodeId: n.id, title: `${n.name} has no jobs`, why: needs?.teams ? 'This team hears about nothing.' : 'A worker only takes jobs from a queue or an event stream.', tries: [needs?.teams ? 'Connect the event stream to it.' : 'Connect a queue to this worker.'] });
+      found.push({ level: 'warn', nodeId: n.id, title: `${n.name} has no jobs`, why: needs?.teams ? 'This team hears about nothing.' : 'Nobody gives it anything to do.', tries: [needs?.teams ? 'Connect the event stream to it.' : 'Connect a server or a queue to this worker.'] });
     }
     if (n.cfg.private === true && ins(n).some((i) => i.kind === 'users' || i.kind === 'dns')) {
       found.push({ level: 'bad', key: `private-door:${n.id}`, short: 'Closed to visitors', nodeId: n.id, title: `Visitors cannot get into ${n.name}`, why: 'It is in a private subnet, and nobody from the internet can enter that.', tries: ['Send visitors to a public part, such as a load balancer, and connect that to it.'] });
@@ -141,17 +144,17 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       found.push({ level: 'bad', key: `nothing-behind:${n.id}`, short: 'Nothing behind it', nodeId: n.id, title: `${n.name} cannot reach a blockchain`, why: n.kind === 'rpc' ? 'It is a door, and there is nothing behind it.' : 'It has nothing to read and put in order.', tries: [target ? `Connect it to ${target.name}.` : n.kind === 'rpc' ? 'Add a blockchain, and connect it.' : 'Connect it to a blockchain node.'] });
     }
     if (cards && runsCode(n) && called.includes(n) && busy.has(n.id) && !talks(n) && !outs(n).some((o) => ['server', 'lb', 'gateway'].includes(o.kind))) {
-      const sends = outs(n).some((o) => ['rpc', 'queue'].includes(o.kind) && reachesChain(design, o.id));
+      const sends = outs(n).some((o) => ['rpc', 'queue', 'worker'].includes(o.kind) && reachesChain(design, o.id));
       const looks = outs(n).some((o) => ['rpc', 'indexer'].includes(o.kind) && reachesChain(design, o.id));
       // One server that knows the way is enough.
       const alone = !called.some((x) => x !== n && reachesChain(design, x.id));
       if ((alone || sends || looks) && !(sends && looks)) {
         found.push({
           level: 'bad', key: `no-chain:${n.id}`, short: 'No blockchain', nodeId: n.id, title: sends ? `${n.name} cannot look up a card` : looks ? `${n.name} cannot send a card` : `${n.name} cannot reach a blockchain`,
-          why: sends ? 'It can send cards, but it has nobody to ask who owns one.' : looks ? 'An indexer only reads. A change has to go through a blockchain node.' : 'The digital cards live on a blockchain, and there is no road to one.',
-          tries: [node ? `Connect ${n.name} to ${node.name}.` : `Add a blockchain and a blockchain node. Connect ${n.name} to the node, and the node to the blockchain.`],
+          why: sends ? 'It can send cards, but it has nobody to ask who owns one.' : looks ? 'An indexer only reads. A change has to go through a blockchain node.' : chain && has(outs(n), 'chain') ? `A server cannot talk to ${chain.name} directly. It speaks another language, and needs a door.` : 'The digital cards live on a blockchain, and there is no road to one.',
+          tries: [chain && !node ? `Put a blockchain node on the road between ${n.name} and ${chain.name}.` : node ? `Connect ${n.name} to ${node.name}.` : `Add a blockchain and a blockchain node. Connect ${n.name} to the node, and the node to the blockchain.`],
         });
-      } else if (sends && !design.edges.some((e) => e.to === n.id && byId.get(e.from)?.kind === 'wallet')) {
+      } else if (sends && gives && !design.edges.some((e) => e.to === n.id && byId.get(e.from)?.kind === 'wallet')) {
         found.push({ level: 'bad', key: `no-wallet:${n.id}`, short: 'No signature', nodeId: n.id, title: `Nobody can sign for a card on ${n.name}`, why: 'Only the owner may give a card away, and nothing here can prove who the owner is.', tries: [`Add a wallet sign-in, and connect it to ${n.name}.`] });
       }
     }
@@ -160,10 +163,10 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
     if (needs && !chatOnly && !onlyFiles && (runsCode(n) || (n.kind === 'worker' && !needs.teams)) && ins(n).length > 0) {
       const next = outs(n);
       const passesOn = n.kind === 'server' && next.some((o) => ['server', 'lb', 'gateway'].includes(o.kind));
-      const later = runsCode(n) && has(next, 'queue') && !needs.teams;
+      const later = runsCode(n) && (has(next, 'queue') || has(next, 'worker')) && !needs.teams;
       if (needs.database && !passesOn && !has(next, 'db')) {
         const why = n.kind === 'worker' ? 'It does the job, but it has nowhere to write the result down.'
-          : later ? 'It can put orders in the queue, but it has nowhere to look up a price.'
+          : later ? 'It can hand orders on, but it has nowhere to look up a price.'
             : 'There is nowhere to look up a price, and nowhere to keep an order.';
         found.push({ level: 'bad', key: `no-database:${n.id}`, short: 'No database', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no database`, why, tries: [database ? `Connect ${n.name} to ${database.name}.` : `Add a database, and connect ${n.name} to it.`] });
       }
@@ -371,6 +374,11 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       return { ...base, title: `${caller} stops waiting for ${n.name}`, why: `${n.name} needs up to ${ms(Math.max(0, ...ctx.recent.map((s) => s.nodes[n.id]?.p95 ?? 0)))}, but ${caller} gives up after ${ms(Number(from?.cfg.depTimeout ?? 0))}.`, tries: ['Move that work to a queue and a worker, so nobody has to wait.'] };
     }
     case 'queue-full': return { ...base, title: `${n.name} is full`, why: `It can hold ${fmt(Number(n.cfg.capacity))} jobs, and new ones are refused.`, tries: ['Add worker copies, so jobs leave faster.', 'Let it hold more jobs.'] };
+    case 'no-hands': return { ...base, title: `${n.name} has no free hand`, why: `It can do ${fmt(Number(n.cfg.copies) * Number(n.cfg.slots))} jobs at once, and all of its hands are full. A server only asks once, so these orders are refused.`, tries: ['Let jobs wait somewhere when it is busy: put a queue between the server and the worker.', 'Give the worker more hands: more copies, or more jobs at once.'] };
+    case 'forgotten': {
+      const db = design.nodes.find((x) => x.kind === 'db');
+      return { ...base, title: `${n.name} forgot every order`, why: 'It kept the orders only in its own memory. After the restart, that memory is empty, and nobody can say if an order is ready.', tries: [db ? `Connect ${n.name} to ${db.name}.` : `Add a database, and connect ${n.name} to it.`] };
+    }
     case 'data-lost': {
       const safe = design.nodes.find((x) => x.kind === 'backup' && design.edges.some((e) => e.from === x.id && e.to === n.id));
       if (safe) return { ...base, title: `${n.name} had to be restored`, why: `Somebody deleted the data. For 4 seconds nothing worked, until the copy from ${safe.name} was back.`, tries: ['This is normal. Nobody can restore a backup in no time.'] };
@@ -597,7 +605,10 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
     if (missed.includes('cost') || (!whole && reached.cost > goals.cost)) found.push({ ...costFinding(ctx, goals.cost, reached.cost), level: whole ? 'bad' : 'warn' });
   }
   if (missed.includes('wrong') && reached) found.push(wrongFinding(ctx, reached.wrong));
-  if (missed.includes('lost') && reached) {
+  if (missed.includes('lost') && reached && needs?.memory && !design.edges.some((e) => named(design, e.to)?.kind === 'db')) {
+    const server = design.nodes.find((n) => n.kind === 'server');
+    found.push({ level: 'bad', key: 'lost', nodeId: server?.id, title: `${fmt(reached.lost)} orders are gone for good`, goals: ['lost'], why: 'They were only in the memory of the server. When a machine stops, its memory is empty.', tries: ['Write each order down somewhere else. Add a database, and connect the server to it.'] });
+  } else if (missed.includes('lost') && reached) {
     const db = design.nodes.find((n) => n.kind === 'db');
     const safe = design.nodes.find((n) => n.kind === 'backup' && design.edges.some((e) => e.from === n.id));
     const taken = design.nodes.some((n) => n.kind === 'attacker' && n.cfg.attack === 'ransom');
@@ -771,7 +782,7 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
   if ((n.kind === 'queue' || n.kind === 'stream') && now.waiting > 50 && now.oldestJobMs > 3000) {
     out.push({ level: now.oldestJobMs > 15000 ? 'bad' : 'warn', nodeId: n.id, title: `${n.name} is falling behind`, why: `${fmt(now.waiting)} jobs are waiting, the oldest for ${ms(now.oldestJobMs)}. Users do not see it yet.`, tries: ['Add worker copies, or let each do more jobs at once.', 'Check whether the workers wait for something slow.'] });
   }
-  if (n.kind === 'queue' && now.deadJobs > 0) {
+  if ((n.kind === 'queue' || n.kind === 'worker') && now.deadJobs > 0) {
     out.push({ level: 'warn', nodeId: n.id, title: `${fmt(now.deadJobs)} jobs gave up`, why: 'They failed too many times and were set aside. Someone has to look at them.', tries: ['Allow more tries per job.', 'Find out why the service behind the worker fails.'] });
   }
   if (n.kind === 'gateway' && of((s) => s.failed) > of((s) => s.rps) * 0.02 && avg((s) => s.reasons.limited ?? 0) > 0) {

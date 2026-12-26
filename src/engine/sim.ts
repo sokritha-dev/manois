@@ -176,7 +176,7 @@ export interface SimOptions {
   /** Real services have a long slow tail (log-normal). Exponential is used to check against queueing theory. */
   serviceTimes?: 'logNormal' | 'exponential' | 'fixed';
   /** Used by challenges. Requests fail when the data they need has nowhere to come from. */
-  strict?: { needsExternal: boolean; /** How many teams have to hear about each order. */ teams?: number };
+  strict?: { needsExternal: boolean; /** A server may keep orders in its own memory, for as long as it runs. */ memory?: boolean; /** How many teams have to hear about each order. */ teams?: number };
 }
 
 const HOP_MS = 1; // network time for one call, there and back
@@ -193,6 +193,12 @@ const BREAKER_OPEN_MS = 5000;
 const LUCKY_GUESS = 2000;
 /** One in this many unencrypted requests shows a listener something useful. */
 const OVERHEARD = 400;
+/** How long a machine needs to start again after somebody pulled the plug. */
+const PLUG_MS = 1500;
+/** A server gives a job to a worker, and gets a quick yes. */
+const HAND_OVER_MS = 3;
+/** How often a worker tries a job that it got straight from a server. */
+const OWN_TRIES = 3;
 /** One in this many trick questions makes a model say something it should not. */
 const GULLIBLE = 10;
 /** The share of trick questions that an AI guard stops. */
@@ -452,6 +458,16 @@ export class Simulation {
         this.after(ROLLOUT_MS, () => { bad.share = 1; });
         break;
       }
+      case 'restart':
+        // Whatever was only in the memory of the machine is gone.
+        for (const m of part.machines) {
+          this.crash(part, m, true);
+          this.after(PLUG_MS, () => this.start(part, m));
+        }
+        this.lostOrders += part.saved;
+        if (part.saved) part.wipedUntil = Infinity;
+        part.saved = 0;
+        break;
       case 'newName': part.nameOnly = true; break;
       case 'slow': part.slow = 8; break;
       case 'normalSpeed': part.slow = 1; break;
@@ -619,6 +635,7 @@ export class Simulation {
       case 'cache': return this.cacheReceive(part, request, finish);
       case 'queue': return this.queueReceive(part, request, finish);
       case 'stream': return this.streamReceive(part, request, finish);
+      case 'worker': return this.workerReceive(part, request, finish);
       case 'live': return this.liveReceive(part, request, finish);
       case 'external': return this.externalReceive(part, finish);
       case 'chain': return this.chainReceive(part, request, finish);
@@ -1042,6 +1059,8 @@ export class Simulation {
     } else {
       const missing = this.strict && this.missingParts(part, request);
       if (missing) return done(fail('unreachable', part, missing));
+      // It remembers nothing from before the restart, so it cannot say anything about those orders.
+      if (request.kind === 'read' && part.wipedUntil > this.now && !to('db').length) return done(fail('error', part, 'forgotten'));
       for (const edge of part.outs) {
         if (edge.to.node.kind === 'server' || edge.to.node.kind === 'lb' || edge.to.node.kind === 'gateway') {
           steps.push(must(edge));
@@ -1069,6 +1088,7 @@ export class Simulation {
         for (const edge of [...to('external'), ...to('nat')]) steps.push(must(edge));
         // A list of cards to send is no place for orders.
         const queues = to('queue').filter((e) => !onlyCards(e.to));
+        const hands = queues.length ? [] : to('worker').filter((e) => !onlySends(e.to));
         const streams = to('stream');
         const teams = this.strict?.teams;
         if (teams && !request.heard && !request.quiet) {
@@ -1076,7 +1096,9 @@ export class Simulation {
           this.expected += teams;
         }
         // An order that teams have to hear about is saved first.
-        if (db && (teams || !queues.length)) steps.push(must(db));
+        if (db && (teams || !(queues.length || hands.length))) steps.push(must(db));
+        for (const edge of hands) steps.push(must(edge));
+        if (!db && !queues.length && !hands.length && this.strict?.memory) part.saved++;
         if (queues.length) steps.push(must(queues[request.key % queues.length]));
         for (const edge of streams) steps.push(must(edge));
         if (cache) {
@@ -1123,7 +1145,7 @@ export class Simulation {
     const service = part.outs.find((e) => ['server', 'lb', 'gateway'].includes(e.to.node.kind) && e.to.chains);
     if (service) return this.dependency(part, service, request, done);
     if (request.kind === 'send' && !this.helped(part, 'wallet')) return done(fail('unreachable', part, 'no-wallet'));
-    const way = request.kind === 'send' ? to('queue') ?? to('rpc') : to('indexer') ?? to('rpc');
+    const way = request.kind === 'send' ? to('queue') ?? to('worker') ?? to('rpc') : to('indexer') ?? to('rpc');
     if (!way) return done(fail('unreachable', part, 'no-chain'));
     this.dependency(part, way, request, done);
   }
@@ -1242,8 +1264,9 @@ export class Simulation {
   private missingParts(part: Part, request: Request): 'no-database' | 'no-outside' | null {
     const has = (...kinds: DesignNode['kind'][]) => part.outs.some((e) => kinds.includes(e.to.node.kind));
     if (part.node.kind === 'server' && has('server', 'lb', 'gateway')) return null; // the next service answers
+    if (this.strict!.memory && part.node.kind === 'server') return null;
     if (request.kind === 'read' || request.kind === 'watch') return has('db') ? null : 'no-database';
-    if (has('queue') && !(this.strict!.teams && part.node.kind !== 'worker')) return null; // the worker is checked when it takes the job
+    if (has('queue', ...(part.node.kind === 'worker' ? [] : ['worker' as const])) && !(this.strict!.teams && part.node.kind !== 'worker')) return null; // the worker is checked when it takes the job
     if (!has('db')) return 'no-database';
     const wayOut = has('external') || part.outs.some((e) => e.to.node.kind === 'nat' && e.to.outs.length > 0);
     return this.strict!.needsExternal && !wayOut ? 'no-outside' : null;
@@ -1323,6 +1346,22 @@ export class Simulation {
     this.dispatch(part);
   }
 
+  /** A job straight from a server. The worker says yes at once, but only when somebody has a free hand. Nobody keeps a list. */
+  private workerReceive(part: Part, request: Request, done: Done): void {
+    const free = part.machines.reduce((a, m) => a + (m.state === 'up' ? this.slots(part) - m.busy : 0), 0);
+    if (free <= part.queue.length) {
+      this.after(REFUSED_MS, () => done(fail('overload', part, 'no-hands')));
+      return;
+    }
+    part.queue.push({ request, since: this.now, tries: 0 });
+    this.after(HAND_OVER_MS, () => done(good(part)));
+    this.ownJobs(part);
+  }
+
+  private ownJobs(part: Part): void {
+    if (part.queue.length) this.handOut(part, [{ to: part, count: 0, failed: 0, attacks: 0 } as unknown as Edge], part.queue);
+  }
+
   private dispatch(source: Part): void {
     if (source.machines[0]?.state !== 'up') return;
     if (source.node.kind === 'stream') {
@@ -1361,12 +1400,13 @@ export class Simulation {
         // A crash is not the job's fault, so it goes back without using up a try.
         if (result.outcome === 'crashed' && result.at === worker.node.id) item.tries--;
         count(this.jobFailures, result, item.request.kind);
-        if (item.tries >= num(queue.cfg, 'attempts')) queue.dead++;
+        if (item.tries >= (queue === worker ? OWN_TRIES : num(queue.cfg, 'attempts'))) queue.dead++;
         else line.push(item);
       } else if (item.request.heard && !item.request.heard.has(worker.node.id)) {
         item.request.heard.add(worker.node.id);
         this.delivered++;
       }
+      this.ownJobs(worker);
       for (const source of worker.ins) this.dispatch(source);
     };
     this.serve(worker, machine, done, (job) => {
@@ -1729,9 +1769,11 @@ export class Simulation {
   }
 }
 
+/** A worker that only sends cards. */
+const onlySends = (worker: Part): boolean => worker.chains && worker.outs.every((e) => e.to.node.kind === 'rpc');
 /** A queue whose workers only send cards. */
 function onlyCards(queue: Part): boolean {
-  return queue.chains && queue.outs.every((w) => w.to.outs.every((e) => e.to.node.kind === 'rpc'));
+  return queue.chains && queue.outs.every((w) => onlySends(w.to));
 }
 function num(cfg: Config, key: string): number {
   return Number(cfg[key] ?? 0);

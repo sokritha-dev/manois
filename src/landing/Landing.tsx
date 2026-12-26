@@ -142,7 +142,7 @@ export function Landing() {
         </section>
         <Security />
         <section className="chapters" id="chapters">
-          <h2>Forty ways to fail.</h2>
+          <h2>{CHALLENGES.length} ways to fail.</h2>
           <div className="levels-band">
             {LEVELS.map(({ title, level, text }) => (
               <div key={title}>

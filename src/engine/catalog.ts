@@ -126,7 +126,7 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'Runs your application code. Each copy handles a fixed number of requests at once, and the rest wait in line.',
     use: 'Every design needs at least one. Add copies behind a load balancer to handle more.',
     careful: 'A request holds its slot while it waits for the database. Slow databases make servers look full.',
-    sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer'],
+    sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'worker', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer', 'chain'],
     defaults: {
       copies: 1, slots: 50, ms: 20, line: 200, autoscale: false, maxCopies: 6, target: 70, boot: 6,
       depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true,
@@ -194,10 +194,10 @@ export const CATALOG: Record<Kind, Part> = {
     ],
   },
   worker: {
-    kind: 'worker', label: 'Worker', family: 'async', short: 'Does queued work',
-    what: 'Takes jobs from a queue and does the slow work in the background.',
-    use: 'Connect a queue to it, then connect it to the database or outside service it needs.',
-    careful: 'Users do not wait for workers, so problems here are easy to miss. Watch the queue length.',
+    kind: 'worker', label: 'Worker', family: 'async', short: 'Does slow work later',
+    what: 'Takes jobs from a server or a queue, and does the slow work in the background.',
+    use: 'Connect a server or a queue to it, then connect it to the database or outside service it needs.',
+    careful: 'A server only asks once, so a busy worker says no. With a queue in between, jobs wait. And users do not see problems here, so watch the length of the queue.',
     sendsTo: ['db', 'nat', 'external', 'cache', 'storage', 'rpc'],
     defaults: { copies: 1, slots: 10, ms: 30, depTimeout: 10000, private: false },
     fields: [
@@ -597,7 +597,7 @@ export function whyNotConnect(design: Design, from: string, to: string): string 
     if (allowed.length === 0) {
       return `${CATALOG[a.kind].label} only answers requests. Start the connection from the part that uses it.`;
     }
-    if (b.kind === 'worker') return 'Workers only take jobs from a queue or an event stream. Connect one of those to this worker.';
+    if (b.kind === 'worker') return 'Workers take jobs from a server, a queue or an event stream. Connect one of those to this worker.';
     if (a.kind === 'users' && ['db', 'cache', 'queue', 'external', 'model', 'gpu', 'vector', 'guard', 'stream'].includes(b.kind)) {
       return `Users should never reach a ${target} directly. Put an app server in between.`;
     }

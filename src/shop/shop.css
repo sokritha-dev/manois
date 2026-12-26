@@ -91,3 +91,5 @@
 .club .schools i { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #fff; overflow: hidden; } .club .schools i b { display: block; width: 68%; height: 100%; background: #3a479f; }
 
 @container (max-width: 430px) { .lights { display: none; } .address { padding-inline: 8px; } .shop .page > * { padding-inline: 16px; } }
+.shop .order-number { font-size: 14px; } .shop .order-number b { color: var(--deep); }
+.shop .compared { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--leaf); }

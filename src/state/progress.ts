@@ -23,10 +23,15 @@ export const DEFAULT_NAME = 'PineGo';
 const OLD_NAMES = ['mango & co', 'mango and co', 'mangogo', 'mango go', 'manois', 'pineapple'];
 const known = (id: unknown): id is string => CHALLENGES.some((c) => c.id === id);
 
+/** Chapters that were added later, each with the older one that follows it. */
+const ADDED: [added: string, next: string][] = [['forgetful-server', 'bigger-server'], ['price-copier', 'cafe-wifi'], ['lunch-bell', 'day-and-night'], ['slow-thinker', 'made-up-price'], ['card-gift', 'slow-pages']];
+
 function clean(raw: Partial<Progress>): Progress {
   const solved = Array.isArray(raw.solved) ? [...new Set(raw.solved.filter(known))] : [];
   // The first chapter was added later. Whoever is past it does not have to go back.
   if (solved.includes('open-the-shop') && !solved.includes('static-page')) solved.unshift('static-page');
+  // Some long chapters became two short ones. Whoever is past them does not have to go back.
+  for (const [added, next] of ADDED) if (solved.includes(next) && !solved.includes(added)) solved.splice(solved.indexOf(next), 0, added);
   const profits: Record<string, number> = {};
   for (const id of solved) {
     const value = (raw.profits as Record<string, unknown> | undefined)?.[id];
@@ -51,7 +56,7 @@ export function saveProgress(p: Partial<Progress>): void {
 }
 
 /** The work in a chapter. The number went up when every chapter began to go on with the design of the one before. */
-const NEWER: Record<string, number> = { 'moving-day': 6, 'machine-dies': 7, 'opening-night': 7, 'mango-expert': 7 };
+const NEWER: Record<string, number> = { 'moving-day': 6, 'machine-dies': 7, 'opening-night': 7, 'mango-expert': 8, 'open-the-shop': 8, 'guessed-passwords': 8, 'slow-checkout': 8, 'too-many-writes': 8, 'back-door': 8, 'second-city': 8, 'club-card': 8, 'slow-pages': 8 };
 export const draftKey = (id: string) => `chapter:${id}:${NEWER[id] ?? 3}`;
 /** The design that solved a chapter. The next chapter goes on with it. */
 export const builtKey = (id: string) => `built:${id}`;

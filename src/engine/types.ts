@@ -86,6 +86,8 @@ export type Cause =
   | 'starting'
   | 'line-full'
   | 'queue-full'
+  | 'no-hands' // a worker got a job straight from a server, and was busy
+  | 'forgotten' // a server kept the orders only in its own memory, and was restarted
   | 'gave-up' // the visitor stopped waiting
   | 'stopped-waiting' // one part stopped waiting for another
   | 'limited'
@@ -119,7 +121,7 @@ export interface Result {
 export type FaultAction = 'kill' | 'killOne' | 'restore' | 'slow' | 'normalSpeed' | 'errors' | 'noErrors'
   // Only used by the story: a machine that no one can repair, deleted data, and a broken new version.
   // From then on, people only know the name of the shop, so they need a part that looks it up.
-  | 'destroy' | 'wipe' | 'badRelease' | 'newName';
+  | 'destroy' | 'wipe' | 'badRelease' | 'newName' | 'restart';
 
 export interface InstanceView {
   state: 'up' | 'booting' | 'down' | 'draining';

@@ -14,8 +14,9 @@ Every request is simulated on its own: it arrives, takes a slot, waits in line, 
 
 ## What you can do
 
-- **One journey, 40 chapters.** What you build stays: every chapter goes on with your own design from the one before, tells you what the story changed, and never puts a part of the answer on the floor. Each begins with a new feature on the shop's website, such as photos, accounts or online payment, and shows what that feature does to the system behind it. The website works: search, fill a basket, order. Open it during a test to see your system through a customer's eyes.
+- **One journey, 45 chapters.** What you build stays: every chapter goes on with your own design from the one before, tells you what the story changed, and never puts a part of the answer on the floor. Each begins with a new feature on the shop's website, such as photos, accounts or online payment, and shows what that feature does to the system behind it. The website works: search, fill a basket, order. Open it during a test to see your system through a customer's eyes.
 - **Your company is kept.** Progress and unfinished work are saved in the browser, and a save code moves them to another device.
+- **One new thing at a time.** No chapter needs more than one new component.
 - **Guess, test, compare.** Say what will go wrong before the first test. After passing, see the cheapest and the fastest design we know, and what they do differently.
 - **Real names.** Every part shows what it is called at work, such as Redis or Kafka. You can search for those names too.
 - **You are the owner.** Choose a face, hair, clothes and one of more than 230 countries, with its flag, its team shirt and a hello in its language.
@@ -28,9 +29,9 @@ Every request is simulated on its own: it arrives, takes a slot, waits in line, 
 - **A party at every milestone.** When the business moves up, from stall to shop to tower, you get a celebration with your new building and everything you now know how to use.
 - **Real security.** Firewall, DDoS protection, robot check, sign-in service, staff VPN, certificates, secret store and threat detection. Each one stops some attacks and not others, exactly as in real life.
 - **Simple words.** Every technical word can be pressed to read a small explanation, and new words are explained next to the story.
-- **Artificial intelligence.** Five chapters add an assistant to the shop. Slow answers, made-up facts, the bill, prompt injection and an AI company that goes offline. The parts are a rented model, a vector database, an AI guard and your own GPU server.
+- **Artificial intelligence.** Six chapters add an assistant to the shop. Slow answers, made-up facts, the bill, prompt injection and an AI company that goes offline. The parts are a rented model, a vector database, an AI guard and your own GPU server.
 - **Networks.** DNS with failover and TTL, a VPC with public and private subnets drawn on the floor, NAT gateways, and a second data centre.
-- **Web3.** The last five chapters put a club card on a blockchain. Slow pages, network fees, a list that nobody can search, and a vault with a mistake in its program. The first lesson is when you do not need a blockchain at all.
+- **Web3.** The last six chapters put a club card on a blockchain. Slow pages, network fees, a list that nobody can search, and a vault with a mistake in its program. The first lesson is when you do not need a blockchain at all.
 - **A workshop at the end.** After the last chapter you build freely with 37 parts and 8 ready-made designs, and break machines while traffic is running.
 - **Find the limit.** A load test raises the traffic until your design no longer meets its goals.
 - **Get an explanation.** The advice panel names the bottleneck, says why, and suggests what to try.

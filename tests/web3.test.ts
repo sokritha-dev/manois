@@ -42,10 +42,11 @@ describe('the blockchain', () => {
 
 describe('the web3 chapters', () => {
   it('need a way to the blockchain and a signature', () => {
-    const road = (c: Company) => c.add('chain', 'c').add('rpc', 'n').link('app>n', 'n>c');
-    expect(missed('club-card', (c) => road(c).add('wallet', 'w').link('w>app'))).toEqual([]);
-    const c = chapter('club-card');
-    const mine = road(new Company(c.start())).design;
+    expect(missed('club-card', () => {})).toEqual(['success']);
+    expect(missed('club-card', (c) => c.add('rpc', 'n').link('app>n', 'n>chain'))).toEqual([]);
+    expect(missed('card-gift', (c) => c.add('wallet', 'w').link('w>app'))).toEqual([]);
+    const c = chapter('card-gift');
+    const mine = c.start();
     const sim = startRun(c, mine);
     sim.runUntil(60000);
     expect(explain(c, mine, sim.history, sim.totals(), ['success'])[0].title).toBe('Nobody can sign for a card on App server');
@@ -60,7 +61,7 @@ describe('the web3 chapters', () => {
     expect(missed('open-vault', (c) => c.set('chain', { audited: true }))).toEqual(['stolen']);
   });
   it('keep orders out of the queue for cards, and know both queues again', () => {
-    const d = chapter('slow-pages').solution();
+    const d = new Company(chapter('slow-pages').solution()).add('queue', 'cards').link('app>cards', 'cards>mint').cut('app>mint').design;
     for (const [old, now] of [['cards', 'q-1'], ['mint', 'w-1']]) {
       d.nodes.find((n) => n.id === old)!.id = now;
       for (const e of d.edges) { if (e.from === old) e.from = now; if (e.to === old) e.to = now; }

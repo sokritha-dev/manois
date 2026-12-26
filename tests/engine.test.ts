@@ -255,7 +255,8 @@ describe('design rules', () => {
     expect(whyNotConnect(d, 'u', 'd')).toMatch(/app server in between/);
     expect(whyNotConnect(d, 't', 's')).toMatch(/circle/);
     expect(whyNotConnect(d, 's', 't')).toMatch(/already/);
-    expect(whyNotConnect(d, 's', 'w')).toMatch(/queue/);
+    // A server may hand slow work to a worker itself. The queue comes in a later chapter.
+    expect(whyNotConnect(d, 's', 'w')).toBeNull();
     expect(whyNotConnect(d, 'd', 's')).toMatch(/only answers/);
   });
   it('repairs settings that are missing or out of range', () => {

@@ -62,13 +62,13 @@ describe('challenges', () => {
   }
 
   it('cannot be passed by leaving out the database, or by changing the story', () => {
-    const c = CHALLENGES.find((x) => x.id === 'open-the-shop')!;
+    const c = CHALLENGES.find((x) => x.id === 'bigger-server')!;
     const d = c.solution();
     const cheat = { nodes: d.nodes, edges: d.edges.filter((e) => e.to !== 'db') };
     // Only the page itself still works.
     expect(play(c, cheat).successRate).toBeLessThan(0.7);
     d.nodes[0].cfg.rps = 1;
-    expect(withFacts(c, d).nodes[0].cfg.rps).toBe(20);
+    expect(withFacts(c, d).nodes[0].cfg.rps).toBe(200);
   });
 });
 
@@ -195,12 +195,19 @@ describe('nothing disappears between two chapters', () => {
     expect(next.nodes.map((n) => n.name)).toEqual(expect.arrayContaining(['My memory', 'Second memory', 'Password thief']));
     expect(judge(now, play(now, next)).every((g) => g.passed)).toBe(false);
   });
+  it('needs at most one new component in every chapter', () => {
+    for (const c of CHALLENGES) {
+      const had = new Set(c.start().nodes.map((n) => n.id));
+      expect(c.solution().nodes.filter((n) => !had.has(n.id)).map((n) => n.name).length, c.id).toBeLessThanOrEqual(1);
+    }
+  });
   it('puts no part of the answer on the floor', () => {
     // People, attackers and other companies come with the story. So do the teams and the sensors, which are the problem and not the answer.
+    // The blockchain belongs to nobody, so the partners bring it, like the bank.
     const story = ['kitchen', 'drivers', 'books', 'sensors'];
     for (let i = 0; i < CHALLENGES.length; i++) {
       const had = i ? CHALLENGES[i - 1].solution().nodes.map((n) => n.id) : [];
-      const given = CHALLENGES[i].start().nodes.filter((n) => !had.includes(n.id) && !['users', 'attacker', 'external'].includes(n.kind) && !story.includes(n.id));
+      const given = CHALLENGES[i].start().nodes.filter((n) => !had.includes(n.id) && !['users', 'attacker', 'external'].includes(n.kind) && !(n.id === 'chain' && CHALLENGES[i].id === 'club-card') && !story.includes(n.id));
       expect(given.map((n) => n.name), CHALLENGES[i].id).toEqual([]);
     }
   });
@@ -244,9 +251,9 @@ describe('nothing disappears between two chapters', () => {
       const rps = Number(c.facts.users!.rps);
       const last = Number(CHALLENGES[i - 1]?.facts.users?.rps ?? 0);
       expect(!!c.calmer, c.id).toBe(rps < last);
-      // After a rush, more people stay than came before it.
+      // After a rush of ten seconds or a sale, more people stay than came before it.
       if (rps < last) {
-        const early = CHALLENGES.slice(0, i).map((x) => Number(x.facts.users!.rps));
+        const early = CHALLENGES.slice(0, i).filter((x) => x.facts.users!.pattern !== 'spike').map((x) => Number(x.facts.users!.rps));
         while (early.at(-1) === last) early.pop();
         expect(rps, c.id).toBeGreaterThanOrEqual(early.at(-1)!);
       }
