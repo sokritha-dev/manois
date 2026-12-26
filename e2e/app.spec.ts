@@ -1,0 +1,794 @@
+import { expect, test, type Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  (page as Page & { errors: string[] }).errors = errors;
+  // Most tests go straight to the test run. One of them answers the question first.
+  await page.addInitScript(() => { if (localStorage.getItem('system-playground:asks') === null) localStorage.setItem('system-playground:asks', 'false'); });
+  await page.goto('/#home');
+});
+test.afterEach(({ page }) => {
+  expect((page as Page & { errors: string[] }).errors).toEqual([]);
+});
+
+const part = (page: Page, name: string) => page.locator('.react-flow__node').filter({ has: page.locator('.plaque strong', { hasText: name }) });
+/** Puts a company in the browser before the page opens. It has solved everything before this chapter, or the whole story. */
+const company = async (page: Page, now: string | null, more: Record<string, unknown> = {}) => {
+  await page.evaluate(([n, extra, ids]) => {
+    localStorage.setItem('system-playground:solved', JSON.stringify((ids as string[]).slice(0, n as number)));
+    for (const [k, v] of Object.entries(extra as object)) localStorage.setItem(`system-playground:${k}`, JSON.stringify(v));
+  }, [now ? IDS.indexOf(now) : IDS.length, more, IDS] as const);
+  await page.goto('/?again#journey');
+};
+const IDS = ['static-page', 'open-the-shop', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'cafe-wifi', 'slow-checkout', 'day-and-night', 'month-end', 'machine-dies', 'in-the-dark', 'dangerous-search', 'friday-release', 'database-dies', 'wrong-button', 'master-key', 'leaked-key', 'friend-in-trouble', 'jealous-rival', 'too-many-writes', 'three-teams', 'flash-sale', 'live-driver', 'back-door', 'ransom-note', 'second-city', 'opening-night', 'mango-expert', 'made-up-price', 'first-ai-bill', 'trick-question', 'own-brain', 'club-card', 'slow-pages', 'network-fees', 'card-search', 'open-vault'];
+const workshop = async (page: Page, design = 'First web app') => {
+  await company(page, null);
+  await page.getByRole('button', { name: 'Designs' }).click();
+  await page.locator('.level', { hasText: design }).click();
+  await page.waitForTimeout(400);
+};
+const add = async (page: Page, name: string) => {
+  await page.locator('.palette button', { hasText: name }).first().click();
+  await page.getByRole('button', { name: 'Tidy up' }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+};
+const link = async (page: Page, from: string, to: string) => {
+  const a = (await part(page, from).locator('.react-flow__handle-right').boundingBox())!;
+  const b = (await part(page, to).locator('.react-flow__handle-left').boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move((a.x + b.x) / 2, a.y + 30, { steps: 5 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
+  await page.mouse.up();
+};
+
+test('begins with a pineapple stall, and remembers everything @phone', async ({ page, isMobile }) => {
+  await expect(page.getByRole('button', { name: /playground/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start with a pineapple stall' }).first().click();
+  await expect(page.locator('.shop')).toContainText('every day from 6 to 11');
+  await expect(page.locator('.shop')).not.toContainText('Basket');
+  await page.locator('#company-name').fill('Svay Srok');
+  await expect(page.locator('.address')).toContainText('freepages.example/~svaysrok');
+  await page.getByRole('button', { name: 'Open for business' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('.figures')).toContainText('$0a month, goal $5');
+  if (isMobile) return;
+
+  // Only the customers are there. The rest is up to the player.
+  await expect(page.locator('.react-flow__node')).toHaveCount(1);
+  await add(page, 'Web hosting');
+  // One page needs no server, so it costs about a dollar.
+  await expect(page.locator('.figures')).toContainText('$1a month, goal $5');
+  await link(page, 'Customers', 'Web hosting');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Next: The first order' }).click();
+  // The story and the goals come first, then what is new on the website.
+  await expect(page.locator('.intro form h2')).toHaveText('The first order');
+  await expect(page.locator('.intro .job')).toContainText('Servers cost at most');
+  await expect(page.locator('.intro')).toContainText('New on your site: order button');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.waitForTimeout(400);
+  await add(page, 'App server');
+  await add(page, 'Database');
+  await link(page, 'Customers', 'App server');
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+  await page.reload();
+  // The unfinished work is still there, and the introduction does not come back.
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+  await expect(page.locator('.intro')).toHaveCount(0);
+  await link(page, 'App server', 'Database');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+
+  await page.goto('/#home');
+  await expect(page.locator('.back')).toContainText('Svay Srok is open. 120 customers');
+  await page.getByRole('button', { name: 'Continue with chapter 3' }).first().click();
+  await expect(page.locator('.intro')).toContainText('is it ready?');
+});
+
+test('the owner you make on the front page is your picture in the playground @phone', async ({ page }) => {
+  await page.goto('/#home');
+  const pick = async (tab: string, option: string) => {
+    await page.locator('.look-tabs').getByRole('button', { name: tab }).click();
+    await page.locator('.look-options').getByRole('button', { name: option, exact: true }).click();
+  };
+  await page.locator('.look-gender').getByRole('button', { name: 'Woman', exact: true }).click();
+  await pick('Hair', 'Bun');
+  await pick('Clothes', 'Krama');
+  await pick('Extras', 'Glasses');
+  await page.locator('.look-tabs').getByRole('button', { name: 'Country' }).click();
+  await page.locator('#find-country').fill('japan');
+  await page.locator('.look-flags button').click();
+  await expect(page.locator('.look-hello')).toContainText('こんにちは!');
+  const drawn = () => page.locator('.portrait .owner-art').first().innerHTML().then((h) => h.replace(/\b(checks|face)\w+/g, ''));
+  await page.getByRole('button', { name: 'Start with a pineapple stall' }).first().click();
+  await expect(page.locator('.shop .logo')).toHaveText('PineGo');
+  await page.getByRole('button', { name: 'Open for business' }).click();
+  const before = await drawn();
+  await page.reload();
+  expect(await drawn()).toBe(before);
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: 'Change your look' }).click();
+  await pick('Hair', 'Curly');
+  expect(await drawn()).not.toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('a save code brings the company to another browser', async ({ page, browser }) => {
+  await company(page, 'cafe-wifi', { name: 'Svay Srok', profits: { 'guessed-passwords': 6835 } });
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  const code = await page.locator('#save-code').inputValue();
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(new URL('/#journey', page.url()).href);
+  await other.keyboard.press('Escape');
+  await other.locator('.owner').click();
+  await other.locator('#load-code').fill('nonsense');
+  await other.locator('.saving form button').click();
+  await expect(other.locator('.error')).toBeVisible();
+  await other.locator('#load-code').fill(code);
+  await other.locator('.saving form button').click();
+  await expect(other.locator('.owner')).toContainText('Svay Srok$6,835 a month');
+  await other.context().close();
+});
+
+test('chapters open one after another, unless you ask for all of them', async ({ page }) => {
+  await company(page, 'moving-day');
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await expect(page.getByRole('button', { name: /The jealous rival/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Open every chapter' }).click();
+  await page.getByRole('button', { name: /The jealous rival/ }).click();
+  await expect(page.locator('.intro')).toContainText('lowest price promise');
+  // The page scrolls to its newest feature by itself.
+  await expect(page.locator('.shop .new')).toBeInViewport();
+  await expect(page.locator('html')).toHaveClass(/night/);
+});
+
+test('the workshop opens after the last chapter', async ({ page }) => {
+  await workshop(page, 'Online shop');
+  await expect(part(page, 'Shoppers')).toBeVisible();
+  await expect(page.locator('.figures')).toContainText(/Traffic\d{3}/, { timeout: 8000 });
+});
+
+test('refuses a connection that makes no sense, and says why', async ({ page }) => {
+  await workshop(page);
+  await link(page, 'Users', 'Database');
+  await expect(page.locator('.toast')).toContainText('Put an app server in between');
+  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+});
+
+test('adds, edits, copies, removes, undoes and tidies up', async ({ page }) => {
+  await workshop(page);
+  await page.locator('.palette button', { hasText: 'Remembers recent' }).click();
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await part(page, 'App server').click();
+  await page.locator('#connect-to').selectOption({ label: 'Cache' });
+  await expect(page.locator('.react-flow__edge')).toHaveCount(3);
+  await page.locator('#set-copies').fill('99');
+  await page.locator('#set-copies').press('Enter');
+  await expect(page.locator('#set-copies')).toHaveValue('12');
+  await page.locator('#part-name').fill('Kitchen');
+  await expect(part(page, 'Kitchen')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(page.locator('.react-flow__node')).toHaveCount(5);
+  await page.locator('.dock').click();
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.react-flow__node')).toHaveCount(5);
+  await page.keyboard.press('Control+Shift+z');
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Tidy up' }).click();
+  await page.reload();
+  await expect(part(page, 'Kitchen')).toBeVisible();
+});
+
+test('drags a part from the list, and parts snap to the floor', async ({ page }) => {
+  await workshop(page);
+  await page.locator('.palette button', { hasText: 'Holds work' }).dragTo(page.locator('.canvas'), { targetPosition: { x: 330, y: 110 } });
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  const node = part(page, 'Queue');
+  const before = (await node.boundingBox())!;
+  await page.mouse.move(before.x + 80, before.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 330, before.y + 70, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await node.boundingBox())!.x - before.x).toBeGreaterThan(100);
+  const where = await page.evaluate(() => JSON.parse(localStorage.getItem('system-playground:lab')!).nodes.map((n: { x: number }) => n.x % 165));
+  expect(where.every((x: number) => x === 0)).toBe(true);
+});
+
+test('breaking a part shows up, and repairing it helps', async ({ page }) => {
+  await workshop(page, 'Online shop');
+  await part(page, 'Shop server').click();
+  await page.getByRole('button', { name: 'Turn all off' }).click();
+  await expect(page.locator('.inspector .badge')).toHaveText('Down', { timeout: 8000 });
+  await page.getByRole('button', { name: 'Repair it' }).click();
+  await expect(page.locator('.inspector .badge')).not.toHaveText('Down', { timeout: 8000 });
+});
+
+test('finds the limit of a design', async ({ page }) => {
+  await workshop(page);
+  await page.getByRole('button', { name: 'Find the limit' }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.locator('.limit-result')).toContainText('It handles about', { timeout: 40000 });
+});
+
+test('settings open over the floor on a phone @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).tap();
+  await page.waitForTimeout(500);
+  await part(page, 'Database').tap();
+  await expect(page.locator('.side.open .inspector')).toBeVisible();
+  await page.locator('.sheet-close').tap();
+  await expect(page.locator('.side.open')).toHaveCount(0);
+});
+
+test('the front page shows a live system @phone', async ({ page }) => {
+  await page.locator('#crowd').fill('1000');
+  await expect(page.locator('.dare strong')).toHaveText(/people see an error|It is down/, { timeout: 15000 });
+  await expect(page.locator('.hero .says').filter({ hasText: /so hot|need a break/ })).toBeVisible({ timeout: 15000 });
+  await page.locator('#crowd').fill('400');
+  await expect(page.locator('.hero .says').filter({ hasText: 'You are the machine.' })).toBeVisible({ timeout: 40000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('on the front page, each attack needs its own defence @phone', async ({ page }) => {
+  await page.goto('/?again#security');
+  const number = async () => Number((await page.locator('.served b').innerText()).replace(/[%,]/g, ''));
+  const wall = page.locator('.security');
+  await expect.poll(number, { timeout: 15000 }).toBeLessThan(60);
+  await page.locator('#defence-https').check();
+  await expect(page.locator('.attack-verdict')).toContainText('does not stop this attack');
+  await page.locator('#defence-firewall').check();
+  await expect.poll(number, { timeout: 15000 }).toBeGreaterThan(90);
+  await expect(wall).toHaveClass(/safe/);
+
+  await page.locator('.attacks button', { hasText: 'SQL injection' }).click();
+  await expect(wall).not.toHaveClass(/safe/);
+  await expect(page.locator('.served')).toContainText('your data was read');
+  await page.locator('#defence-safeQueries').check();
+  await page.waitForTimeout(2500);
+  expect(await number()).toBe(0);
+  await expect(page.locator('.attack-verdict')).toContainText('chapter 15');
+  for (const id of ['twoStep', 'private', 'guard']) await page.locator(`#defence-${id}`).check();
+  await expect(page.locator('.security-head')).toContainText('All six are stopped');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('an attacker finds the front door, and safe queries stop a data thief', async ({ page }) => {
+  await workshop(page);
+  await part(page, 'App server').click();
+  await page.locator('#set-safeQueries').uncheck();
+  await page.locator('.palette button', { hasText: 'Attacker' }).click();
+  await expect(page.locator('.react-flow__edge')).toHaveCount(3);
+  await page.locator('#set-attack').selectOption('inject');
+  await expect(page.locator('.verdict')).toContainText('Your data is being stolen', { timeout: 10000 });
+  await part(page, 'App server').click();
+  await page.locator('#set-safeQueries').check();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.verdict')).not.toContainText('Your data is being stolen', { timeout: 20000 });
+});
+
+test('in the story, an attacker cannot simply be removed', async ({ page }) => {
+  await company(page, 'guessed-passwords');
+  await expect(page.locator('.intro')).toContainText('customer accounts');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await part(page, 'Password thief').click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('belongs to the story');
+  await expect(part(page, 'Password thief')).toBeVisible();
+});
+
+test('sends security headers', async ({ request }) => {
+  const headers = (await request.get('/')).headers();
+  expect(headers['content-security-policy']).toContain("script-src 'self'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+});
+
+test('the website can be used, and shows what the system does to customers', async ({ page }) => {
+  await company(page, 'dangerous-search');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.getByRole('button', { name: 'Website', exact: true }).click();
+  const shop = page.locator('.visit .shop');
+  await shop.getByLabel('Search the shop').fill('dragon');
+  await expect(shop.locator('.product')).toHaveCount(1);
+  await shop.getByRole('button', { name: 'Add Dragon fruit' }).click();
+  await shop.getByRole('button', { name: /Basket/ }).click();
+  await shop.getByRole('button', { name: 'Pay $1.60' }).click();
+  await expect(shop.getByText('Thank you!')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // In the food blogger chapter the page is on web hosting, so it stays up while the server loses orders.
+  await page.goto('/?reset#home');
+  await page.evaluate(() => localStorage.clear());
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await page.getByRole('button', { name: 'Website', exact: true }).click();
+  await expect(page.locator('.visit > p')).toContainText(/the page loads, but \d+ of 100 orders fail/, { timeout: 20000 });
+  await expect(shop.locator('.broken')).toHaveCount(0);
+
+  // Without web hosting there is no page at all.
+  await page.goto('/?reset#home');
+  await page.evaluate(() => localStorage.clear());
+  await company(page, 'static-page');
+  await page.getByRole('button', { name: 'Open for business' }).click();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await page.getByRole('button', { name: 'Website', exact: true }).click();
+  await expect(shop.locator('.broken')).toBeVisible({ timeout: 20000 });
+});
+
+test('every chapter points at its new feature on the website', async ({ page }) => {
+  test.setTimeout(90000);
+  for (const id of IDS) {
+    await page.goto('/?reset#home');
+    await page.evaluate(() => localStorage.clear());
+    await company(page, id);
+    await expect(page.locator('.shop .new'), id).toHaveCount(1);
+    await expect(page.locator('.shop .new'), id).toBeInViewport({ ratio: 0.3 });
+  }
+});
+
+test('every panel can be hidden and brought back, and stays that way', async ({ page }) => {
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  const width = async () => (await page.locator('.canvas').boundingBox())!.width;
+  const before = await width();
+  await page.getByRole('button', { name: 'Hide parts' }).click();
+  await page.getByRole('button', { name: 'Hide story and goals' }).click();
+  await page.getByRole('button', { name: 'Hide problems' }).click();
+  await page.getByRole('button', { name: 'Make the numbers smaller' }).click();
+  expect(await width()).toBeGreaterThan(before + 400);
+  await expect(page.locator('.charts')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.palette')).toHaveCount(0);
+  await expect(page.locator('.mission')).toHaveCount(0);
+
+  // Settings and results still appear when they are needed.
+  await part(page, 'App server').click();
+  await expect(page.locator('.inspector')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.side')).toBeHidden();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('Not there yet')).toBeVisible({ timeout: 30000 });
+
+  await page.getByRole('button', { name: 'Show parts' }).click();
+  await expect(page.locator('.palette')).toBeVisible();
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.locator('#view-numbers').check();
+  await expect(page.locator('.charts')).toBeVisible();
+});
+
+test('says clearly what is happening, next to the goals', async ({ page }) => {
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.verdict h2')).toHaveText('Ready to test');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.verdict.bad')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('.figures .missed').first()).toContainText('goal 99%');
+});
+
+test('on a phone the floor stays free, and the story is one tap away @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).tap();
+  await expect(page.locator('.mission')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show story and goals' }).tap();
+  await expect(page.locator('.mission')).toBeVisible();
+  await page.getByRole('button', { name: 'Hide story and goals' }).tap();
+  await expect(page.locator('.mission')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('moves the private servers behind the wall, on the network map', async ({ page }) => {
+  await company(page, 'back-door');
+  await expect(page.locator('.intro')).toContainText('partner portal');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.network-map polygon.public')).toHaveCount(11);
+  await part(page, 'App server').click();
+  await page.locator('#set-private').check();
+  await expect(page.locator('.network-map polygon.private')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.verdict')).toContainText('App server cannot reach Map service', { timeout: 15000 });
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.locator('#view-network').uncheck();
+  await expect(page.locator('.network-map')).toHaveCount(0);
+});
+
+test('customers always start from the name of the shop', async ({ page }) => {
+  await company(page, 'photos');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await part(page, 'Your name (DNS)').click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(page.locator('.toast')).toContainText('only know your name');
+  await expect(part(page, 'Your name (DNS)')).toBeVisible();
+});
+
+test('says exactly why chapter 2 fails when the database is gone', async ({ page }) => {
+  await company(page, 'open-the-shop');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await add(page, 'App server');
+  await part(page, 'Customers').click();
+  await page.locator('.inspector').getByRole('combobox').last().selectOption({ label: 'App server' });
+  // Nothing is said before the test.
+  await expect(part(page, 'App server')).toContainText('Not started');
+  await expect(page.locator('.verdict h2')).toHaveText('Ready to test');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(part(page, 'App server')).toContainText('No database');
+  await expect(page.locator('.verdict h2')).toHaveText('App server has no database', { timeout: 10000 });
+  await expect(page.locator('.reasons')).toContainText('every price lookup and every order', { timeout: 40000 });
+  await expect(page.locator('.served')).toContainText('100% failed');
+  // The reason is always there. What to do about it is only told on request.
+  await expect(page.locator('.reasons')).not.toContainText('Add a database');
+  await page.locator('.reasons').getByRole('button', { name: 'Give me a tip' }).click();
+  await expect(page.locator('.reasons')).toContainText('Add a database');
+});
+
+test('the list of parts uses the names from the story', async ({ page }) => {
+  await company(page, 'open-the-shop');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  const hosting = page.locator('.palette button', { hasText: 'Web hosting' });
+  await expect(hosting).toBeInViewport({ ratio: 1 });
+  await part(page, 'Web hosting').click();
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(part(page, 'Web hosting')).toHaveCount(0);
+  await hosting.click();
+  await expect(part(page, 'Web hosting')).toHaveCount(1);
+});
+
+test('dots follow their road when a part moves after the test', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.mission')).toContainText('Not there yet', { timeout: 40000 });
+  // The largest distance between a dot and the road it belongs to.
+  const astray = () => page.evaluate(() => Math.max(...[...document.querySelectorAll('.react-flow__edge')].flatMap((edge) => {
+    const road = edge.querySelector<SVGPathElement>('path[stroke="none"]')!;
+    const points = Array.from({ length: 400 }, (_, i) => road.getPointAtLength((i / 399) * road.getTotalLength()));
+    return [...edge.querySelectorAll<SVGCircleElement>('.dots circle')].filter((c) => c.style.display !== 'none')
+      .map((c) => Math.min(...points.map((p) => Math.hypot(p.x - Number(c.getAttribute('cx')), p.y - Number(c.getAttribute('cy'))))));
+  })));
+  expect(await astray()).toBeLessThan(3);
+  const node = part(page, 'Web hosting');
+  await expect(page.locator('.dots circle:visible').first()).toBeVisible();
+  const before = (await node.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 330, before.y + 40, { steps: 6 });
+  // While it is dragged, and after it is dropped.
+  await expect.poll(astray).toBeLessThan(3);
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect(Math.abs((await node.boundingBox())!.x - before.x)).toBeGreaterThan(40);
+  expect(await astray()).toBeLessThan(3);
+});
+
+test('a part on top of a selected road can still be clicked', async ({ page }) => {
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.locator('.palette button', { hasText: 'Load balancer' }).click();
+  await part(page, 'Customers').click();
+  await part(page, 'Load balancer').click({ timeout: 3000 });
+  await expect(page.locator('#part-name')).toHaveValue('Load balancer');
+});
+
+test('the assistant on the website answers, speaks Khmer and takes a spoken order', async ({ page }) => {
+  await company(page, 'own-brain');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.getByRole('button', { name: 'Website', exact: true }).click();
+  const talk = page.locator('.talk');
+  await page.locator('.expert input').fill('How much is it?');
+  await page.locator('.expert').getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(talk).toContainText('$1.20 a kilo');
+  await expect(talk).toContainText('Price list, this morning');
+  await page.getByRole('button', { name: 'Say your order' }).click();
+  await expect(talk).toContainText('Two kilos of honey pineapple are in your basket');
+  await expect(page.locator('.basket em')).toHaveText('2');
+  await page.getByRole('button', { name: 'ខ្មែរ' }).click();
+  await expect(page.locator('.expert h3')).toHaveText('សួរអ្នកជំនាញម្នាស់');
+});
+
+test('questions fill the shop server until they get their own', async ({ page }) => {
+  await company(page, 'mango-expert');
+  await expect(page.locator('.intro')).toContainText('pineapple expert');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.locator('#find-part').fill('answers questions');
+  await expect(page.locator('.palette button', { hasText: 'AI model' })).toBeInViewport({ ratio: 1 });
+  await add(page, 'AI model');
+  await part(page, 'NAT gateway').click();
+  await page.locator('#connect-to').selectOption({ label: 'AI model' });
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.reasons')).toContainText('App server is stuck waiting for AI model', { timeout: 40000 });
+  await page.locator('.reasons').getByRole('button', { name: 'Give me a tip' }).first().click();
+  await expect(page.locator('.reasons')).toContainText('Give the questions a server of their own');
+});
+
+test('a finished company keeps its workshop when new chapters arrive', async ({ page }) => {
+  await company(page, 'mango-expert');
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await expect(page.getByRole('button', { name: 'Continue: Ask the pineapple expert' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open your workshop' }).click();
+  await expect(page.getByRole('button', { name: 'Designs' })).toBeVisible();
+});
+
+test('without monitoring there is nothing to see', async ({ page }) => {
+  await company(page, 'in-the-dark');
+  await expect(page.locator('.intro')).toContainText('shop status');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.verdict h2')).toHaveText('You are working in the dark');
+  await expect(page.locator('.figures')).toContainText('nobody knows');
+  await expect(part(page, 'App server')).toContainText('No numbers');
+  await page.locator('.palette button', { hasText: 'Monitoring' }).click();
+  await page.locator('#connect-to').selectOption({ label: 'App server' });
+  await expect(page.locator('.figures')).toContainText('goal 80%');
+  await page.locator('input[type=range]#set-alertAfter, #set-alertAfter').first().fill('3');
+  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 40000 });
+});
+
+test('what you built stays, from chapter to chapter @phone', async ({ page, isMobile }) => {
+  await company(page, 'bigger-server', { asks: false });
+  // Nobody played chapter 2 in this browser, and the game says so.
+  await expect(page.locator('.intro')).toContainText('These parts are from our design, not yours');
+  // The words that are new get a small explanation.
+  await expect(page.locator('.intro .new-words')).toContainText('one question from a phone');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.react-flow__node')).toHaveCount(4);
+  await part(page, 'App server').click();
+  await page.locator('#part-name').fill('Kitchen computer');
+  await page.locator('#set-slots').fill('25');
+  await page.locator('#set-slots').press('Enter');
+  if (isMobile) await page.locator('.sheet-close').tap();
+  else await page.keyboard.press('Escape');
+  if (!isMobile) await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Next: The food blogger' }).click();
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(part(page, 'Kitchen computer')).toHaveCount(1);
+
+  // Going back and building something else changes the next chapter too, even when it was open before.
+  if (isMobile) return;
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: /Is it ready yet/ }).click();
+  await part(page, 'Kitchen computer').click();
+  await page.locator('#part-name').fill('Blue computer');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await page.getByRole('button', { name: 'Next: The food blogger' }).click({ timeout: 30000 });
+  await expect(page.locator('.intro')).toContainText('Everything you built is still here');
+  await expect(page.locator('.intro')).toContainText('older work in this chapter');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(part(page, 'Blue computer')).toHaveCount(1);
+  await page.keyboard.press('Control+z');
+  await expect(part(page, 'Kitchen computer')).toHaveCount(1);
+});
+
+test('every milestone can be celebrated again @phone', async ({ page }) => {
+  await company(page, 'moving-day', { name: 'Svay Srok' });
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  // Only the stage that is finished has a party.
+  await expect(page.getByRole('button', { name: 'See the celebration' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'See the celebration' }).click();
+  await expect(page.getByRole('heading', { name: 'Congratulations, Svay Srok!' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Next: A name that people remember' }).click();
+  await expect(page.locator('.party')).toHaveCount(0);
+});
+
+test('the chapter about the name begins with the design of the day before, and the player finds the rest', async ({ page }) => {
+  await company(page, 'moving-day');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  // The same four roads, the same parts, and nothing new.
+  await expect(page.locator('.react-flow__node')).toHaveCount(5);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(4);
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.reasons')).toContainText('Customers still use the old address', { timeout: 40000 });
+  await page.getByRole('button', { name: 'Change the design' }).click();
+  await page.locator('.palette button').filter({ hasText: /^DNS/ }).click();
+  await page.keyboard.press('Escape');
+  await part(page, 'Customers').click();
+  await page.locator('#connect-to').selectOption({ label: 'DNS' });
+  await expect(page.locator('.react-flow__edge')).toHaveCount(5);
+  // Only the name is missing. The server is the same one as before.
+  for (const to of ['Web hosting', 'Load balancer']) {
+    await part(page, 'DNS').click();
+    await page.locator('#connect-to').selectOption({ label: to });
+  }
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Run the test|Test again/ }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 40000 });
+});
+
+test('there are many security parts, and one of them stops the listener', async ({ page }) => {
+  await company(page, 'cafe-wifi');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  const security = page.locator('.palette section', { has: page.getByRole('heading', { name: 'Security', exact: true }) });
+  await expect(security.getByRole('button')).toHaveCount(8);
+  await security.getByRole('button', { name: /Certificate manager/ }).click();
+  await page.locator('#connect-to').selectOption({ label: 'CDN' });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.results')).toBeVisible({ timeout: 40000 });
+  await expect(page.locator('.results .miss')).toHaveCount(0);
+});
+
+test('a club card needs a blockchain, a way to it, and a signature', async ({ page }) => {
+  await company(page, 'club-card');
+  await expect(page.locator('.intro')).toContainText('club card');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  const web3 = page.locator('.palette section', { has: page.getByRole('heading', { name: 'Web3', exact: true }) });
+  await expect(web3.getByRole('button')).toHaveCount(5);
+  const use = async (name: RegExp, from: string, to: string) => {
+    await web3.getByRole('button', { name }).click();
+    await page.keyboard.press('Escape');
+    if (!from) return;
+    await part(page, from).first().click();
+    await page.locator('#connect-to').selectOption({ label: to });
+    await page.keyboard.press('Escape');
+  };
+  await use(/^Blockchain A list/, '', '');
+  await use(/Blockchain node/, 'Blockchain node', 'Blockchain');
+  await use(/Wallet sign-in/, 'Wallet sign-in', 'App server');
+  await part(page, 'App server').click();
+  await page.locator('#connect-to').selectOption({ label: 'Blockchain node' });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.results')).toBeVisible({ timeout: 80000 });
+  await expect(page.locator('.results .miss')).toHaveCount(0);
+});
+
+test('a technical word explains itself', async ({ page }) => {
+  await company(page, 'photos');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /hint/ }).click();
+  const word = page.locator('.hints .term', { hasText: 'CDN' }).first();
+  await word.click();
+  await expect(page.locator('.hints .meaning')).toContainText('keeps copies of your files');
+  await word.click();
+  await expect(page.locator('.hints .meaning')).toHaveCount(0);
+});
+
+test('roads say what they carry', async ({ page }) => {
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.carries', { hasText: 'pages, photos' })).toBeVisible();
+  await expect(page.locator('.carries', { hasText: 'prices, orders' })).toBeVisible();
+});
+
+test('the secret store has to reach every part, and then the leaked key is dead', async ({ page }) => {
+  await company(page, 'leaked-key');
+  await expect(page.locator('.intro')).toContainText('deal for other websites');
+  await expect(page.locator('.shop .widget.new')).toBeVisible();
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.waitForTimeout(400);
+  await add(page, 'Secret store');
+  const give = async (to: string) => {
+    await part(page, 'Secret store').click();
+    await page.locator('#connect-to').selectOption({ label: to });
+  };
+  await give('App server');
+  await give('Invoice function');
+  await page.locator('#set-every').fill('5');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.verdict')).toContainText('Your secret key is being used', { timeout: 30000 });
+  await expect(page.getByText('Not there yet')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.aside')).toContainText('Payment worker still uses the old one');
+  await page.getByRole('button', { name: 'Change the design' }).click();
+  await give('Payment worker');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Run the test|Test again/ }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+});
+
+test('locked copies and a closed door beat the ransom', async ({ page }) => {
+  await company(page, 'ransom-note');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await part(page, 'Backup').click();
+  await page.locator('#set-locked').check();
+  await part(page, 'Database').first().click();
+  await page.locator('#set-private').check();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+});
+
+test('guesses first, then compares with other designs', async ({ page }) => {
+  await company(page, 'growing-line', { asks: true });
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByRole('heading', { name: 'What will go wrong first?' })).toBeVisible();
+  await page.locator('.guess-options button', { hasText: 'App server' }).click();
+  await expect(page.locator('.guessed.right')).toContainText('That was right', { timeout: 30000 });
+  // The question comes once in each chapter.
+  await page.getByRole('button', { name: 'Test again' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Not there yet')).toBeVisible({ timeout: 30000 });
+  for (let i = 0; i < 9 && !(await page.getByRole('button', { name: 'Show a solution' }).count()); i++) {
+    const change = page.getByRole('button', { name: 'Change the design' });
+    if (await change.count()) await change.click();
+    await page.getByRole('button', { name: /hint/ }).click();
+  }
+  await page.getByRole('button', { name: 'Show a solution' }).click();
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  // The food blogger is the last chapter of the market stall, so there is a party first.
+  await expect(page.locator('.party')).toContainText('Your market stall is now a small shop', { timeout: 30000 });
+  await expect(page.locator('.party')).toContainText('Load balancer');
+  await page.getByRole('button', { name: 'Stay here' }).click();
+  await expect(page.locator('.compare')).toContainText('Cheapest we know');
+  await page.locator('.owner').click();
+  await expect(page.locator('.figures-row')).toContainText('1 of 1');
+});
+
+test('a part can be found by the name of a product', async ({ page }) => {
+  await company(page, 'same-page');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await page.locator('#find-part').fill('redis');
+  await expect(page.locator('.palette button:has(.part-art), .palette section button')).toHaveCount(1);
+  await expect(page.locator('.palette section')).toContainText('Such as Redis');
+  await page.locator('.palette section button').click();
+  await expect(page.locator('.at-work')).toContainText('Memcached');
+});
+
+test('on a phone every part, the guide and the load test are within reach @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).tap();
+  await page.getByRole('button', { name: 'All parts' }).tap();
+  await page.getByPlaceholder('Find a part').fill('redis');
+  await page.locator('.palette.open section button').filter({ hasText: 'Cache' }).tap();
+  await expect(page.locator('.palette.open')).toHaveCount(0);
+  await expect(part(page, 'Cache')).toBeVisible();
+  if (await page.locator('.side.open').count()) await page.locator('.sheet-close').tap();
+  await page.getByRole('button', { name: 'View', exact: true }).tap();
+  const menu = await page.locator('.view-menu').boundingBox();
+  expect(menu!.x).toBeGreaterThanOrEqual(0);
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.locator('.view-menu').getByRole('button', { name: 'Guide' }).tap();
+  await expect(page.locator('dialog[open]')).toBeVisible();
+});
+
+test('a phone on its side keeps room for the floor @phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).tap();
+  for (const [width, height] of [[667, 375], [844, 390], [932, 430]]) {
+    await page.setViewportSize({ width, height });
+    const floor = await page.locator('main').boundingBox();
+    expect(floor!.height).toBeGreaterThan(height * 0.8);
+    expect(floor!.width).toBeGreaterThan(width * 0.5);
+    await expect(page.getByRole('button', { name: 'Run the test' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

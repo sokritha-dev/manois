@@ -1,0 +1,44 @@
+{
+  "name": "system-playground",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Drag, connect and break distributed systems in the browser. Every request is simulated.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "tsc --noEmit && vite build --mode single",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests e2e",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "find-designs": "esbuild scripts/find-designs.ts --bundle --platform=node --format=esm --log-level=error | node --input-type=module -",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@fontsource-variable/onest": "^5.3.2",
+    "@xyflow/react": "^13.1.0",
+    "country-flag-icons": "^1.6.20",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "license": "MIT",
+  "author": "Yen Sokritha"
+}

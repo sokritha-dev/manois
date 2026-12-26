@@ -1,0 +1,681 @@
+import type { Attack, Config, Design, DesignNode, Kind } from './types';
+
+export type Family = 'traffic' | 'edge' | 'compute' | 'data' | 'async' | 'outside' | 'guard' | 'threat' | 'network' | 'ai' | 'operations' | 'web3';
+
+interface FieldBase {
+  key: string;
+  label: string;
+  help: string;
+  /** Hidden until the person asks for all settings. */
+  advanced?: boolean;
+  /** Only shown when this other setting has this value. */
+  when?: { key: string; is: string | boolean };
+}
+export type Field =
+  | (FieldBase & { type: 'number'; min: number; max: number; step: number; unit?: string; log?: boolean })
+  | (FieldBase & { type: 'toggle' })
+  | (FieldBase & { type: 'choice'; options: { value: string; label: string }[] });
+
+export interface Part {
+  kind: Kind;
+  label: string;
+  family: Family;
+  /** One line for the parts list. */
+  short: string;
+  what: string;
+  use: string;
+  careful: string;
+  /** Which parts it may send requests to. */
+  sendsTo: Kind[];
+  defaults: Config;
+  fields: Field[];
+}
+
+const APP: Kind[] = ['cdn', 'waf', 'shield', 'captcha', 'gateway', 'lb', 'server', 'function'];
+/** Parts that work on other parts. No request ever goes through them. */
+export const TOOLS: Kind[] = ['monitor', 'backup', 'release', 'vault', 'login', 'vpn', 'certs', 'detect', 'wallet', 'multisig'];
+const HTTPS: Field = { key: 'https', type: 'toggle', label: 'HTTPS', help: 'Encrypts what visitors send, with a certificate. It matters on the first part they reach. Without it, anyone on the same Wi-Fi can read their passwords.' };
+
+export const CATALOG: Record<Kind, Part> = {
+  users: {
+    kind: 'users',
+    label: 'Users',
+    family: 'traffic',
+    short: 'Sends requests',
+    what: 'The people and apps that use your system. All traffic starts here.',
+    use: 'Every design needs one. Change how much traffic arrives, and what it asks for.',
+    careful: 'Users give up when an answer takes too long, but your servers keep doing the work they no longer want.',
+    sendsTo: ['dns', ...APP, 'storage', 'live'],
+    defaults: {
+      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10,
+    },
+    fields: [
+      { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How much traffic arrives at the busiest moment of the pattern.' },
+      {
+        key: 'pattern', type: 'choice', label: 'Traffic pattern', help: 'How traffic changes over time.',
+        options: [
+          { value: 'steady', label: 'Steady' },
+          { value: 'ramp', label: 'Growing' },
+          { value: 'spike', label: 'Sudden spikes' },
+          { value: 'wave', label: 'Day and night' },
+          { value: 'once', label: 'One big rush' },
+        ],
+      },
+      { key: 'staticPct', type: 'number', label: 'Pages, images and files', min: 0, max: 100, step: 1, unit: '%', help: 'Share of all requests that ask for a file that rarely changes.' },
+      { key: 'readPct', type: 'number', label: 'Reads', min: 0, max: 100, step: 1, unit: '%', help: 'Of the remaining requests, the share that only load data. The rest change data.' },
+      { key: 'askPct', type: 'number', label: 'Questions for AI', min: 0, max: 100, step: 1, unit: '%', help: 'Of the requests that are not files, the share that ask an AI assistant something. They need an AI model.' },
+      { key: 'chainPct', type: 'number', label: 'Digital cards', min: 0, max: 100, step: 1, unit: '%', help: 'Of the other requests, the share that is about a digital card. They need a blockchain.' },
+      { key: 'sendPct', type: 'number', label: 'Cards sent', min: 0, max: 100, step: 1, unit: '%', advanced: true, help: 'Of those, the share that gives a card to somebody else. The rest only ask who owns it.' },
+      { key: 'watchers', type: 'number', label: 'People watching a live map', min: 0, max: 50000, step: 500, help: 'Each of them wants to see every change at once. Without a real-time server, their phones ask again every 3 seconds.' },
+      { key: 'timeout', type: 'number', label: 'Gives up after', min: 200, max: 30000, step: 100, unit: 'ms', help: 'How long a user waits before giving up.' },
+      { key: 'retries', type: 'number', label: 'Retries', min: 0, max: 5, step: 1, help: 'How many times a failed request is sent again.' },
+      { key: 'backoff', type: 'toggle', label: 'Wait between retries', advanced: true, help: 'Waits longer after each failure, with some randomness. Without it, retries hit a struggling system at once.' },
+      { key: 'keys', type: 'number', label: 'Different items', min: 100, max: 100000, step: 100, log: true, advanced: true, help: 'How many products, posts or profiles exist. A few are very popular and most are rarely asked for.' },
+    ],
+  },
+  cdn: {
+    kind: 'cdn', label: 'CDN', family: 'edge', short: 'Serves files near users',
+    what: 'A network of servers around the world that keeps copies of photos and files close to users.',
+    use: 'Put it in front when a large share of requests ask for images, video or scripts.',
+    careful: 'It only answers for files. Reads and writes pass straight through.',
+    sendsTo: ['waf', 'shield', 'captcha', 'gateway', 'lb', 'server', 'function', 'storage'],
+    defaults: { hitPct: 95, latency: 8, https: true },
+    fields: [
+      HTTPS,
+      { key: 'hitPct', type: 'number', label: 'Files already copied', min: 0, max: 100, step: 1, unit: '%', help: 'How often the CDN already has the file. Otherwise it fetches the original.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 100, step: 1, unit: 'ms', advanced: true, help: 'Time to answer from a nearby copy.' },
+    ],
+  },
+  gateway: {
+    kind: 'gateway', label: 'API gateway', family: 'edge', short: 'Limits traffic at the door',
+    what: 'A front door that checks each request and turns away traffic above a limit.',
+    use: 'Use it to protect what is behind it. Refusing some requests quickly is better than failing all of them slowly.',
+    careful: 'Refused requests still count as failures for those users. Set the limit just below what your system can handle.',
+    sendsTo: ['lb', 'server', 'function', 'live'],
+    defaults: { limit: 1000, burst: 200, latency: 2, perVisitor: 0, https: true },
+    fields: [
+      HTTPS,
+      { key: 'perVisitor', type: 'number', label: 'Limit per visitor', min: 0, max: 100, step: 1, unit: '/s', help: 'The most requests a second from one address. It stops a few addresses from trying again and again. 0 means no limit.' },
+      { key: 'limit', type: 'number', label: 'Allowed requests per second', min: 10, max: 20000, step: 10, log: true, help: 'Requests above this rate get "too many requests" straight away.' },
+      { key: 'burst', type: 'number', label: 'Burst size', min: 1, max: 5000, step: 1, log: true, advanced: true, help: 'How many extra requests may arrive at once before the limit applies (a token bucket).' },
+      { key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time the gateway adds to every request.' },
+    ],
+  },
+  lb: {
+    kind: 'lb', label: 'Load balancer', family: 'edge', short: 'Spreads requests over servers',
+    what: 'Shares requests between several servers and stops sending to ones that are down.',
+    use: 'You need one as soon as you run more than one copy of a server.',
+    careful: 'It takes a moment to notice a dead server. Until the next health check, some requests still go there and fail.',
+    sendsTo: ['server', 'gateway', 'function', 'live'],
+    defaults: { algorithm: 'least', health: 2, https: true },
+    fields: [
+      HTTPS,
+      {
+        key: 'algorithm', type: 'choice', label: 'How it chooses', help: 'Fewest busy copes best when some requests are slow.',
+        options: [
+          { value: 'round', label: 'Take turns' },
+          { value: 'least', label: 'Fewest busy' },
+          { value: 'random', label: 'Random' },
+        ],
+      },
+      { key: 'health', type: 'number', label: 'Health check delay', min: 1, max: 30, step: 1, unit: 's', advanced: true, help: 'How long it takes to notice that a server is down.' },
+    ],
+  },
+  server: {
+    kind: 'server', label: 'App server', family: 'compute', short: 'Runs your code',
+    what: 'Runs your application code. Each copy handles a fixed number of requests at once, and the rest wait in line.',
+    use: 'Every design needs at least one. Add copies behind a load balancer to handle more.',
+    careful: 'A request holds its slot while it waits for the database. Slow databases make servers look full.',
+    sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer'],
+    defaults: {
+      copies: 1, slots: 50, ms: 20, line: 200, autoscale: false, maxCopies: 6, target: 70, boot: 6,
+      depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true,
+    },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'How many identical servers run. More than one needs a load balancer in front.' },
+      { key: 'slots', type: 'number', label: 'Requests at once', min: 5, max: 200, step: 5, help: 'How many requests one copy works on at the same time. Bigger servers cost more.' },
+      { key: 'ms', type: 'number', label: 'Own work per request', min: 1, max: 1000, step: 1, unit: 'ms', log: true, help: 'Time your code needs, without waiting for other parts.' },
+      { key: 'autoscale', type: 'toggle', label: 'Add copies automatically', help: 'Starts more copies when busy and removes them when quiet.' },
+      { key: 'maxCopies', type: 'number', label: 'Most copies', min: 1, max: 12, step: 1, when: { key: 'autoscale', is: true }, help: 'Autoscaling never goes above this.' },
+      { key: 'target', type: 'number', label: 'Scale when busier than', min: 20, max: 95, step: 5, unit: '%', when: { key: 'autoscale', is: true }, advanced: true, help: 'Lower means more spare room and a higher cost.' },
+      { key: 'boot', type: 'number', label: 'Start-up time', min: 1, max: 60, step: 1, unit: 's', when: { key: 'autoscale', is: true }, advanced: true, help: 'How long a new copy needs before it takes traffic.' },
+      { key: 'safeQueries', type: 'toggle', label: 'Safe database queries', help: 'Keeps text from visitors apart from database commands (parameterized queries). Without it, an attacker can type a command and read your data.' },
+      { key: 'twoStep', type: 'toggle', label: 'Two-step sign-in', help: 'Asks for a second proof, such as a code. A guessed password is then not enough.' },
+      { key: 'leastAccess', type: 'toggle', label: 'Staff see only their own work', help: 'Each account can open only what that job needs (least privilege). Without it, every staff password opens everything.' },
+      HTTPS,
+      { key: 'private', type: 'toggle', label: 'Private subnet', help: 'A closed part of your own network (VPC). Only your own parts can reach it. To call outside services from here, it needs a NAT gateway.' },
+      { key: 'line', type: 'number', label: 'Waiting line', min: 0, max: 5000, step: 10, advanced: true, help: 'How many requests may wait per copy. When it is full, new ones are refused.' },
+      { key: 'depTimeout', type: 'number', label: 'Stops waiting after', min: 50, max: 30000, step: 50, unit: 'ms', log: true, advanced: true, help: 'How long it waits for a database or another service before it gives up.' },
+      { key: 'breaker', type: 'toggle', label: 'Circuit breaker', advanced: true, help: 'When half of recent calls to a part fail, stops calling it for 5 seconds and fails fast.' },
+      { key: 'crash', type: 'toggle', label: 'Crashes when overloaded', advanced: true, help: 'If the waiting line stays full for 5 seconds the copy crashes, then restarts after 8 seconds.' },
+    ],
+  },
+  cache: {
+    kind: 'cache', label: 'Cache', family: 'data', short: 'Remembers recent answers',
+    what: 'Keeps recent answers in memory, so the database is not asked the same thing twice.',
+    use: 'Best when many people read the same items. Connect the server to both the cache and the database.',
+    careful: 'It starts empty. After a restart, every read goes to the database at once.',
+    sendsTo: [],
+    defaults: { size: 2000, ttl: 60, latency: 1 },
+    fields: [
+      { key: 'size', type: 'number', label: 'Items it can hold', min: 100, max: 100000, step: 100, log: true, help: 'When full, it forgets the item that was used longest ago.' },
+      { key: 'ttl', type: 'number', label: 'Keeps items for', min: 1, max: 600, step: 1, unit: 's', log: true, help: 'After this time the item is loaded from the database again.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 20, step: 1, unit: 'ms', advanced: true, help: 'Time for one lookup.' },
+    ],
+  },
+  db: {
+    kind: 'db', label: 'Database', family: 'data', short: 'Stores your data',
+    what: 'Stores data safely. It handles a limited number of queries at once, one per connection.',
+    use: 'Add read replicas when reads are the problem. Connect a server to two databases to split the data between them.',
+    careful: 'Replicas only help reads. Every write still goes to the main database.',
+    sendsTo: [],
+    defaults: { slots: 20, readMs: 10, writeMs: 20, replicas: 0, line: 500, lag: 100, private: true },
+    fields: [
+      { key: 'slots', type: 'number', label: 'Connections', min: 5, max: 100, step: 5, help: 'How many queries run at the same time on each database machine.' },
+      { key: 'replicas', type: 'number', label: 'Read replicas', min: 0, max: 5, step: 1, help: 'Extra copies that share the reads. One takes over if the main database dies.' },
+      { key: 'readMs', type: 'number', label: 'Read time', min: 1, max: 500, step: 1, unit: 'ms', log: true, help: 'A missing index can turn a 5 ms read into 200 ms.' },
+      { key: 'writeMs', type: 'number', label: 'Write time', min: 1, max: 500, step: 1, unit: 'ms', log: true, help: 'Writes usually take longer than reads.' },
+      { key: 'private', type: 'toggle', label: 'Private subnet', help: 'A closed part of your own network (VPC). Only your own parts can reach it. A database that is open to the internet will be found and copied.' },
+      { key: 'line', type: 'number', label: 'Waiting line', min: 0, max: 5000, step: 10, advanced: true, help: 'How many queries may wait for a connection.' },
+      { key: 'lag', type: 'number', label: 'Replica delay', min: 0, max: 5000, step: 50, unit: 'ms', advanced: true, help: 'How far replicas run behind. Reading an item just after it changed can return old data.' },
+    ],
+  },
+  queue: {
+    kind: 'queue', label: 'Queue', family: 'async', short: 'Holds work for later',
+    what: 'Holds jobs so the user gets an answer now and the work happens later.',
+    use: 'Use it for slow work such as payments, emails and reports. Workers take jobs from it at their own pace.',
+    careful: 'If jobs arrive faster than workers finish them, the queue grows without end.',
+    sendsTo: ['worker'],
+    defaults: { capacity: 10000, latency: 2, attempts: 3 },
+    fields: [
+      { key: 'capacity', type: 'number', label: 'Jobs it can hold', min: 100, max: 100000, step: 100, log: true, help: 'When full, new jobs are refused.' },
+      { key: 'attempts', type: 'number', label: 'Tries per job', min: 1, max: 10, step: 1, advanced: true, help: 'After this many failures, a job is set aside as a dead job.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time to accept a job.' },
+    ],
+  },
+  worker: {
+    kind: 'worker', label: 'Worker', family: 'async', short: 'Does queued work',
+    what: 'Takes jobs from a queue and does the slow work in the background.',
+    use: 'Connect a queue to it, then connect it to the database or outside service it needs.',
+    careful: 'Users do not wait for workers, so problems here are easy to miss. Watch the queue length.',
+    sendsTo: ['db', 'nat', 'external', 'cache', 'storage', 'rpc'],
+    defaults: { copies: 1, slots: 10, ms: 30, depTimeout: 10000, private: false },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'Workers need no load balancer. Each takes the next job when it is free.' },
+      { key: 'slots', type: 'number', label: 'Jobs at once', min: 1, max: 100, step: 1, help: 'How many jobs one copy works on at the same time.' },
+      { key: 'ms', type: 'number', label: 'Own work per job', min: 1, max: 5000, step: 1, unit: 'ms', log: true, help: 'Time the job needs, without waiting for other parts.' },
+      { key: 'private', type: 'toggle', label: 'Private subnet', advanced: true, help: 'A closed part of your own network (VPC). To call outside services from here, it needs a NAT gateway.' },
+      { key: 'depTimeout', type: 'number', label: 'Stops waiting after', min: 50, max: 30000, step: 50, unit: 'ms', log: true, advanced: true, help: 'How long it waits for a database or outside service.' },
+    ],
+  },
+  storage: {
+    kind: 'storage', label: 'File storage', family: 'data', short: 'Hosts pages and photos',
+    what: 'Keeps pages, photos and other files, and hands them out as they are. It can host a simple website on its own, for about a dollar a month.',
+    use: 'Use it alone for a page that is the same for everyone. When you grow, put a CDN in front, so your app servers never touch the files.',
+    careful: 'It cannot run code. It cannot take an order, sign someone in or remember anything about a visitor.',
+    sendsTo: [],
+    defaults: { latency: 60 },
+    fields: [
+      { key: 'latency', type: 'number', label: 'Response time', min: 5, max: 500, step: 5, unit: 'ms', help: 'Time to fetch one file.' },
+    ],
+  },
+  external: {
+    kind: 'external', label: 'Outside service', family: 'outside', short: 'Payments, email, maps',
+    what: 'Something you do not control, such as a payment company or an email service. It is called for every write.',
+    use: 'Call it from a worker when users do not need the result at once.',
+    careful: 'It will be slow or down one day. Plan for it with short timeouts and a circuit breaker.',
+    sendsTo: [],
+    defaults: { latency: 300, errorPct: 1, limit: 0 },
+    fields: [
+      { key: 'latency', type: 'number', label: 'Response time', min: 10, max: 10000, step: 10, unit: 'ms', log: true, help: 'How long it usually takes to answer.' },
+      { key: 'errorPct', type: 'number', label: 'Error rate', min: 0, max: 100, step: 1, unit: '%', help: 'How often it answers with an error.' },
+      { key: 'limit', type: 'number', label: 'Its rate limit', min: 0, max: 5000, step: 10, unit: '/s', advanced: true, help: 'Calls above this rate are refused. 0 means no limit.' },
+    ],
+  },
+  attacker: {
+    kind: 'attacker', label: 'Attacker', family: 'threat', short: 'Tries to break in',
+    what: 'Someone who wants to take your system down, steal accounts or read your data.',
+    use: 'Add one to a system you think is safe. It goes to the same front door as your users.',
+    careful: 'One defence is never enough. Each kind of attack needs a different answer.',
+    sendsTo: ['dns', ...APP, 'db', 'chain'],
+    defaults: { attack: 'flood', rps: 1500, addresses: 2000, delay: 0 },
+    fields: [
+      {
+        key: 'attack', type: 'choice', label: 'Kind of attack', help: 'What the attacker is after.',
+        options: [
+          { value: 'flood', label: 'Flood of traffic' },
+          { value: 'password', label: 'Guess passwords' },
+          { value: 'inject', label: 'Trick the database' },
+          { value: 'listen', label: 'Listen on public Wi-Fi' },
+          { value: 'trick', label: 'Trick the AI' },
+          { value: 'insider', label: 'Use a stolen staff password' },
+          { value: 'key', label: 'Use a leaked secret key' },
+          { value: 'ransom', label: 'Lock the data for ransom' },
+          { value: 'drain', label: 'Empty the blockchain vault' },
+        ],
+      },
+      { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How hard the attacker pushes.' },
+      { key: 'addresses', type: 'number', label: 'Different addresses', min: 1, max: 10000, step: 1, log: true, help: 'How many computers the attack comes from. Many addresses make each one look like a normal visitor.' },
+      { key: 'delay', type: 'number', label: 'Starts after', min: 0, max: 60, step: 1, unit: 's', advanced: true, help: 'Quiet time before the attack begins.' },
+    ],
+  },
+  dns: {
+    kind: 'dns', label: 'DNS', family: 'network', short: 'Turns your name into an address',
+    what: 'The phone book of the internet. It turns a name like pineapple.example into the address of a server.',
+    use: 'Use your own name, and you can change what is behind it without telling a single customer. With two places behind it, it can send people to the one that works.',
+    careful: 'Visitors remember the answer for a while (the TTL). After a change, some still go to the old address until they forget it.',
+    sendsTo: [...APP, 'live', 'storage'],
+    defaults: { routing: 'simple', ttl: 300, latency: 20 },
+    fields: [
+      {
+        key: 'routing', type: 'choice', label: 'When there are several places', help: 'The first place you connected is the main one.',
+        options: [
+          { value: 'simple', label: 'Take turns' },
+          { value: 'failover', label: 'Main, then spare' },
+          { value: 'share', label: 'Share, skip broken' },
+        ],
+      },
+      { key: 'ttl', type: 'number', label: 'Visitors remember it for', min: 1, max: 3600, step: 1, unit: 's', log: true, help: 'The TTL, or time to live. Short means changes arrive quickly. Long means fewer lookups.' },
+      { key: 'latency', type: 'number', label: 'Lookup time', min: 1, max: 200, step: 1, unit: 'ms', advanced: true, help: 'Only the first request waits for this. After that, visitors remember the address.' },
+    ],
+  },
+  nat: {
+    kind: 'nat', label: 'NAT gateway', family: 'network', short: 'The way out of a private subnet',
+    what: 'A door that only opens outwards. Private machines use it to call services on the internet, and nobody can come in through it.',
+    use: 'Put it between private servers or workers and an outside service.',
+    careful: 'It is one more part that can fail, and it is not free. Leave out what does not need the internet.',
+    sendsTo: ['external', 'model'],
+    defaults: { latency: 1 },
+    fields: [{ key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time it adds to every call.' }],
+  },
+  waf: {
+    kind: 'waf', label: 'Firewall', family: 'guard', short: 'Stops attacks at the door',
+    what: 'Looks at every request and stops the ones that look like an attack (a web application firewall).',
+    use: 'Put it in front of everything that visitors can reach.',
+    careful: 'It recognises patterns, so some attacks get through, and strict rules stop real users too. Your own code must be safe as well.',
+    sendsTo: ['shield', 'captcha', 'cdn', 'gateway', 'lb', 'server'],
+    defaults: { strict: 'medium', latency: 3, https: true },
+    fields: [
+      HTTPS,
+      {
+        key: 'strict', type: 'choice', label: 'How strict', help: 'Stricter rules stop more attacks, and more real users by mistake.',
+        options: [
+          { value: 'low', label: 'Relaxed' },
+          { value: 'medium', label: 'Balanced' },
+          { value: 'high', label: 'Strict' },
+        ],
+      },
+      { key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time it needs to look at a request.' },
+    ],
+  },
+  function: {
+    kind: 'function', label: 'Serverless function', family: 'compute', short: 'Code without a server',
+    what: 'You only upload your code. The cloud company starts as many copies as it needs, and you pay for each call.',
+    use: 'Best for work that comes rarely, or in one big rush. When nobody calls, it costs nothing.',
+    careful: 'The first call after a quiet time has to wait for a copy to start (a cold start). With steady heavy traffic, a server is cheaper.',
+    sendsTo: ['cache', 'db', 'queue', 'stream', 'storage', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer'],
+    defaults: { ms: 20, cold: 800, depTimeout: 10000, private: false, https: true },
+    fields: [
+      { key: 'ms', type: 'number', label: 'Own work per request', min: 1, max: 1000, step: 1, unit: 'ms', log: true, help: 'Time your code needs, without waiting for other parts.' },
+      { key: 'cold', type: 'number', label: 'Cold start', min: 0, max: 5000, step: 50, unit: 'ms', help: 'How long a new copy needs before it can work. A copy stays warm for about 15 seconds after its last call.' },
+      { key: 'depTimeout', type: 'number', label: 'Stops waiting after', min: 50, max: 30000, step: 50, unit: 'ms', log: true, advanced: true, help: 'How long it waits for a database or another service before it gives up.' },
+    ],
+  },
+  stream: {
+    kind: 'stream', label: 'Event stream', family: 'async', short: 'One message, many readers',
+    what: 'A long list of everything that happened, such as "order 1284 was paid". Each worker you connect reads the whole list at its own speed.',
+    use: 'Use it when several teams or programs must hear about the same thing. A new reader needs no change in your server.',
+    careful: 'It is not a queue. In a queue each job goes to one worker, in a stream every reader gets everything.',
+    sendsTo: ['worker'],
+    defaults: { capacity: 20000, latency: 3, attempts: 3 },
+    fields: [
+      { key: 'capacity', type: 'number', label: 'Messages it keeps', min: 100, max: 100000, step: 100, log: true, help: 'How far behind a reader may fall before messages are refused.' },
+      { key: 'attempts', type: 'number', label: 'Tries per message', min: 1, max: 10, step: 1, advanced: true, help: 'After this many failures, a reader sets the message aside.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time to accept a message.' },
+    ],
+  },
+  live: {
+    kind: 'live', label: 'Real-time server', family: 'edge', short: 'Sends news at once',
+    what: 'Keeps a line open to every phone (a WebSocket) and sends the news as soon as there is some. Nobody has to ask again and again.',
+    use: 'Use it for live maps, chats and games. Connect your users to it, and connect it to the place where the news is.',
+    careful: 'Each open line takes a little memory, even when nothing happens. One machine holds about 10,000 of them.',
+    sendsTo: ['db', 'cache'],
+    defaults: { copies: 1, latency: 5 },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Machines', min: 1, max: 12, step: 1, help: 'Each one keeps 10,000 lines open.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 100, step: 1, unit: 'ms', advanced: true, help: 'Time to send one update.' },
+    ],
+  },
+  monitor: {
+    kind: 'monitor', label: 'Monitoring', family: 'operations', short: 'Watches, and wakes you up',
+    what: 'Collects numbers and logs from the parts you connect it to. When one stops working, it calls the person on duty, who repairs it.',
+    use: 'Connect it to every part that would hurt when it fails.',
+    careful: 'An alarm that rings for every small thing is soon ignored. An alarm that waits too long comes after your customers have called.',
+    sendsTo: ['server', 'db', 'lb', 'gateway', 'waf', 'shield', 'captcha', 'cdn', 'cache', 'queue', 'worker', 'live', 'stream', 'dns', 'nat', 'gpu'],
+    defaults: { alertAfter: 30 },
+    fields: [{ key: 'alertAfter', type: 'number', label: 'Alarm after', min: 2, max: 60, step: 1, unit: 's', help: 'How long a part must be down before the alarm rings. After that, a person needs about 4 seconds to repair it. In real life these are minutes.' }],
+  },
+  backup: {
+    kind: 'backup', label: 'Backup', family: 'operations', short: 'Older copies of your data',
+    what: 'Makes a copy of a database again and again, and keeps the old ones. After a mistake you can go back to the last good copy.',
+    use: 'Every database that matters needs one. Replicas do not replace it, because they copy each mistake at once.',
+    careful: 'Everything that was saved after the last copy is lost. More copies lose less, and cost more. A backup that nobody ever tried to restore is only a hope.',
+    sendsTo: ['db'],
+    defaults: { every: 60, locked: false },
+    fields: [{ key: 'every', type: 'number', label: 'Makes a copy every', min: 2, max: 60, step: 1, unit: 's', help: 'In real life this is minutes or hours. More often means less is lost.' },
+      { key: 'locked', type: 'toggle', label: 'Locked copies', help: 'Nobody can change or delete an old copy for some time, not even you (an immutable backup). It costs $15 more.' }],
+  },
+  shield: {
+    kind: 'shield', label: 'DDoS protection', family: 'guard', short: 'Swallows floods of fake visitors',
+    what: 'A very big network that stands in front of yours. When thousands of computers send fake requests at once (a DDoS attack), it takes them, so your own parts never see them.',
+    use: 'Put it at the very front, before the CDN or the load balancer.',
+    careful: 'It only stops floods. A thief who sends a few clever requests walks right through.',
+    sendsTo: ['waf', 'captcha', 'cdn', 'gateway', 'lb', 'server'],
+    defaults: { latency: 1, https: true },
+    fields: [HTTPS, { key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time it adds to every request.' }],
+  },
+  captcha: {
+    kind: 'captcha', label: 'Robot check', family: 'guard', short: 'Lets people in, and keeps robots out',
+    what: 'Asks each visitor to prove that they are a person, for example with "I am not a robot" (a CAPTCHA). Programs that guess passwords or send fake requests stop here.',
+    use: 'Put it in front of the part that takes sign-ins and orders.',
+    careful: 'A few real people fail the test and leave. And it does nothing against a real person with bad plans.',
+    sendsTo: ['waf', 'shield', 'cdn', 'gateway', 'lb', 'server'],
+    defaults: { latency: 5, https: true },
+    fields: [HTTPS, { key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 50, step: 1, unit: 'ms', advanced: true, help: 'Time it adds to every request.' }],
+  },
+  login: {
+    kind: 'login', label: 'Sign-in service', family: 'guard', short: 'One safe sign-in for all servers',
+    what: 'Checks who somebody is, in one place for all of your servers. It always asks for a second proof, such as a code on the phone, so a guessed or stolen password is not enough.',
+    use: 'Connect it to every server that people sign in to.',
+    careful: 'It knows who you are, but not what you may see. A server that you forget still has its own weak sign-in.',
+    sendsTo: ['server', 'function'],
+    defaults: {},
+    fields: [],
+  },
+  vpn: {
+    kind: 'vpn', label: 'Staff VPN', family: 'guard', short: 'A private tunnel for your team',
+    what: 'A private tunnel into your network. The pages for your staff only open for computers that come through it, so a stolen password from somewhere else opens nothing.',
+    use: 'Connect it to the servers where your staff work.',
+    careful: 'It protects staff pages only. Your customers never use it, so attacks on the shop go on. And one stolen laptop is inside.',
+    sendsTo: ['server', 'function'],
+    defaults: {},
+    fields: [],
+  },
+  certs: {
+    kind: 'certs', label: 'Certificate manager', family: 'guard', short: 'HTTPS that never runs out',
+    what: 'Gets a certificate for your website, and a new one before the old one ends. Every door it is connected to speaks HTTPS, so nobody on the way can read along.',
+    use: 'Connect it to the first part that your visitors reach.',
+    careful: 'It protects messages on their way. What happens inside your server is another story.',
+    sendsTo: ['cdn', 'waf', 'shield', 'captcha', 'gateway', 'lb', 'server', 'function'],
+    defaults: {},
+    fields: [],
+  },
+  detect: {
+    kind: 'detect', label: 'Threat detection', family: 'guard', short: 'Notices thieves who are inside',
+    what: 'Watches for strange behaviour, such as one account that opens a hundred orders a minute. After a short time it is sure, and locks the thief out.',
+    use: 'Connect it to your servers and databases, as the last layer.',
+    careful: 'It only acts after something was stolen. It makes the damage small, but it does not close the hole.',
+    sendsTo: ['server', 'function', 'db'],
+    defaults: { after: 10 },
+    fields: [{ key: 'after', type: 'number', label: 'Acts after', min: 2, max: 60, step: 1, unit: 's', help: 'How long it watches before it is sure. In real life these are minutes or hours. Faster costs more.' }],
+  },
+  vault: {
+    kind: 'vault', label: 'Secret store', family: 'guard', short: 'Keeps keys, and changes them',
+    what: 'Keeps passwords and secret keys out of your code. Parts ask it for the key when they start, and it replaces the key again and again (key rotation).',
+    use: 'Connect it to every part that runs your code.',
+    careful: 'The old key can only be switched off when nobody uses it any more. One forgotten part keeps it alive.',
+    sendsTo: ['server', 'worker', 'function'],
+    defaults: { every: 60 },
+    fields: [{ key: 'every', type: 'number', label: 'New key every', min: 2, max: 60, step: 1, unit: 's', help: 'In real life this is days or hours. A stolen key works until the next change. More changes cost more.' }],
+  },
+  release: {
+    kind: 'release', label: 'Release pipeline', family: 'operations', short: 'Brings out new versions safely',
+    what: 'Tests each new version of your code and puts it on the servers. It can start with a few customers and go back by itself when something breaks (a canary release).',
+    use: 'Connect it to the servers that get new versions.',
+    careful: 'Tests find the mistakes you thought of. Real customers find the others, so let only a few of them try first.',
+    sendsTo: ['server', 'function'],
+    defaults: { firstTo: '100', rollback: false },
+    fields: [
+      {
+        key: 'firstTo', type: 'choice', label: 'New versions go first to', help: 'The others stay on the old version for a while. After 10 seconds without a stop, everyone gets the new one.',
+        options: [{ value: '100', label: 'Everyone at once' }, { value: '50', label: 'Half of the customers' }, { value: '10', label: 'One in ten customers' }, { value: '1', label: 'One in a hundred' }],
+      },
+      { key: 'rollback', type: 'toggle', label: 'Go back when it breaks', help: 'Puts the old version back by itself when the new one makes too many errors.' },
+    ],
+  },
+  model: {
+    kind: 'model', label: 'AI model', family: 'ai', short: 'Answers questions, rented',
+    what: 'A large language model from an AI company. You send it a text, it writes an answer, and you pay for every question.',
+    use: 'Connect the server that talks to your customers to it. Connect a second model, and the server asks that one when the first fails.',
+    careful: 'It is slow, it costs money each time, and it sounds sure even when it is wrong. Give it facts with a vector database.',
+    sendsTo: [],
+    defaults: { size: 'large', limit: 500, errorPct: 0 },
+    fields: [
+      {
+        key: 'size', type: 'choice', label: 'Which model', help: 'The large one takes about 2.4 seconds and $12 for 1,000 questions. The small one takes 0.7 seconds and 60 cents, but makes more mistakes.',
+        options: [{ value: 'small', label: 'Small and quick' }, { value: 'large', label: 'Large and clever' }],
+      },
+      { key: 'limit', type: 'number', label: 'Its rate limit', min: 0, max: 5000, step: 10, unit: '/s', advanced: true, help: 'Questions above this rate are refused. 0 means no limit.' },
+      { key: 'errorPct', type: 'number', label: 'Error rate', min: 0, max: 100, step: 1, unit: '%', advanced: true, help: 'How often it answers with an error.' },
+    ],
+  },
+  chain: {
+    kind: 'chain', label: 'Blockchain', family: 'web3', short: 'A list that nobody owns',
+    what: 'A shared list that thousands of computers keep together. Everybody can read it, and nobody can quietly change what is written, not even you.',
+    use: 'Use it when people who do not trust each other must share one list, such as who owns what. Reach it through a blockchain node.',
+    careful: 'It is slow and expensive compared with a database, and a mistake stays there forever. When everybody already trusts you, a database is better.',
+    sendsTo: [],
+    defaults: { network: 'main', audited: false },
+    fields: [
+      {
+        key: 'network', type: 'choice', label: 'Network', help: 'The main network writes a page every 12 seconds and is expensive. A layer 2 collects many changes, and writes them down together. All numbers are examples.',
+        options: [{ value: 'main', label: 'Main network' }, { value: 'layer2', label: 'Layer 2 (faster, cheaper)' }],
+      },
+      { key: 'audited', type: 'toggle', label: 'Checked by strangers', help: 'Other experts read your program before it goes online (a smart contract audit). After that, nobody can repair it any more.' },
+    ],
+  },
+  rpc: {
+    kind: 'rpc', label: 'Blockchain node', family: 'web3', short: 'Your door to the blockchain',
+    what: 'A computer that follows the blockchain. Your servers ask it who owns a card, and give it new changes to send out.',
+    use: 'Put it between your servers and the blockchain.',
+    careful: 'It answers a limited number of requests a second. And it finds one card at a time, so long lists take forever.',
+    sendsTo: ['chain'],
+    defaults: { limit: 150 },
+    fields: [{ key: 'limit', type: 'number', label: 'Requests per second', min: 50, max: 2000, step: 50, log: true, help: 'How much you may ask. More costs more.' }],
+  },
+  indexer: {
+    kind: 'indexer', label: 'Indexer', family: 'web3', short: 'Makes the blockchain quick to search',
+    what: 'Reads every new page of the blockchain, and keeps a copy in order, like the index at the back of a book. "Which cards does Dara have?" then takes milliseconds.',
+    use: 'Connect your servers to it for look-ups, and connect it to a blockchain node.',
+    careful: 'It is a few seconds behind. And it only reads: sending a card still goes through the node.',
+    sendsTo: ['rpc'],
+    defaults: { latency: 15 },
+    fields: [{ key: 'latency', type: 'number', label: 'Response time', min: 1, max: 200, step: 1, unit: 'ms', advanced: true, help: 'Time for one look-up.' }],
+  },
+  wallet: {
+    kind: 'wallet', label: 'Wallet sign-in', family: 'web3', short: 'Customers sign with their own key',
+    what: 'Lets customers prove who they are with a key on their own phone, instead of a password on your server. Only the owner of a card can sign to send it.',
+    use: 'Connect it to the servers that send cards.',
+    careful: 'You cannot reset a key. A customer who loses the phone and the secret words loses the cards.',
+    sendsTo: ['server', 'function'],
+    defaults: {},
+    fields: [],
+  },
+  multisig: {
+    kind: 'multisig', label: 'Shared key', family: 'web3', short: 'Needs three people to say yes',
+    what: 'A lock with several keys (a multisig). The company vault on the blockchain only opens when three of five people sign, so one stolen key opens nothing.',
+    use: 'Connect it to the blockchain.',
+    careful: 'It protects against a stolen key, not against a mistake in your program. And find the three people before you need them.',
+    sendsTo: ['chain'],
+    defaults: {},
+    fields: [],
+  },
+  gpu: {
+    kind: 'gpu', label: 'Own AI server', family: 'ai', short: 'Your own model on a GPU',
+    what: 'A machine with a graphics card (GPU) that runs an open model for you. You pay for the machine, not for each question.',
+    use: 'It pays off when you have many questions all day, when data may not leave your company, or as a spare for a rented model.',
+    careful: 'It costs the same when nobody asks anything. It answers a fixed number of questions at once, and the rest wait.',
+    sendsTo: [],
+    defaults: { copies: 1, slots: 24, ms: 1200, line: 200 },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Machines', min: 1, max: 12, step: 1, help: 'They share the questions by themselves.' },
+      { key: 'slots', type: 'number', label: 'Questions at once', min: 8, max: 64, step: 8, help: 'How many answers one machine writes at the same time. This needs a bigger graphics card, which costs more.' },
+      { key: 'ms', type: 'number', label: 'Time per answer', min: 100, max: 10000, step: 50, unit: 'ms', log: true, help: 'How long one answer takes to write.' },
+      { key: 'line', type: 'number', label: 'Waiting line', min: 0, max: 5000, step: 10, advanced: true, help: 'How many questions may wait for each machine.' },
+    ],
+  },
+  vector: {
+    kind: 'vector', label: 'Vector database', family: 'ai', short: 'Finds facts by meaning',
+    what: 'Keeps your own texts, such as prices and delivery rules, and finds the ones that fit a question, even when the words are different.',
+    use: 'The server looks here first and sends the facts to the model with the question. This is called RAG (retrieval-augmented generation).',
+    careful: 'It is only as good as the texts in it. An old price list gives an old price.',
+    sendsTo: [],
+    defaults: { latency: 40 },
+    fields: [{ key: 'latency', type: 'number', label: 'Response time', min: 5, max: 500, step: 5, unit: 'ms', help: 'Time to find the best texts.' }],
+  },
+  guard: {
+    kind: 'guard', label: 'AI guard', family: 'ai', short: 'Stops trick questions',
+    what: 'Reads every question before the model does, and every answer before the customer does. It stops texts that try to trick the model (prompt injection).',
+    use: 'Put it between your server and the model.',
+    careful: 'It misses a few. Never let the assistant see or do anything that would hurt when it is tricked.',
+    sendsTo: ['model', 'gpu'],
+    defaults: { latency: 60 },
+    fields: [{ key: 'latency', type: 'number', label: 'Added delay', min: 0, max: 500, step: 5, unit: 'ms', help: 'Time it needs to read the question and the answer.' }],
+  },
+};
+
+/** What one call of a function costs. An example, like all prices here. */
+export const FUNCTION_PRICE = 0.000003;
+/** How many phones one real-time server can keep a line open to. */
+export const CONNECTIONS = 10000;
+/** How long people need to repair something after the alarm. */
+export const REPAIR_SECONDS = 4;
+
+/** Two sizes of rented AI model. Prices are per question, about 1,000 words in and 200 out. All numbers are examples. */
+export const MODELS: Record<string, { ms: number; price: number; wrong: number; grounded: number }> = {
+  small: { ms: 700, price: 0.0006, wrong: 0.25, grounded: 0.03 },
+  large: { ms: 2400, price: 0.012, wrong: 0.12, grounded: 0.005 },
+};
+/** Two kinds of blockchain network: the time between two pages, how many changes fit in a second, and what each one costs. All numbers are examples. */
+export const NETWORKS: Record<string, { block: number; perSecond: number; fee: number }> = {
+  main: { block: 12000, perSecond: 15, fee: 0.3 },
+  layer2: { block: 2000, perSecond: 400, fee: 0.002 },
+};
+/** A model that runs on your own machines is about as clever as a small rented one. */
+export const OWN_MODEL = { wrong: 0.25, grounded: 0.03 };
+/** The test shows the busiest hour of the day. A month has thirty of those, and we count only them. */
+export const BUSY_SECONDS = 30 * 3600;
+
+/** Share of each attack a firewall stops, and share of real requests it stops by mistake. */
+export const FIREWALL: Record<string, Record<Attack | 'mistake', number>> = {
+  low: { flood: 0.6, password: 0.2, inject: 0.75, listen: 0, trick: 0.1, insider: 0, key: 0, ransom: 0, drain: 0, mistake: 0 },
+  medium: { flood: 0.9, password: 0.5, inject: 0.93, listen: 0, trick: 0.2, insider: 0, key: 0, ransom: 0, drain: 0, mistake: 0.002 },
+  high: { flood: 0.98, password: 0.75, inject: 0.99, listen: 0, trick: 0.35, insider: 0.02, key: 0, ransom: 0, drain: 0, mistake: 0.03 },
+};
+
+/** The same for the two other guards at the door. They have one job each, and no settings for it. */
+export const DOOR_GUARDS: Record<'shield' | 'captcha', Record<Attack | 'mistake', number>> = {
+  shield: { flood: 0.995, password: 0, inject: 0, listen: 0, trick: 0, insider: 0, key: 0, ransom: 0, drain: 0, mistake: 0 },
+  captcha: { flood: 0.9, password: 0.97, inject: 0.4, listen: 0, trick: 0.3, insider: 0, key: 0, ransom: 0, drain: 0, mistake: 0.003 },
+};
+
+export const KINDS = Object.keys(CATALOG) as Kind[];
+
+/** Explains why a connection is not allowed, or returns null when it is. */
+export function whyNotConnect(design: Design, from: string, to: string): string | null {
+  const a = design.nodes.find((n) => n.id === from);
+  const b = design.nodes.find((n) => n.id === to);
+  if (!a || !b) return 'That part no longer exists.';
+  if (from === to) return 'A part cannot send requests to itself.';
+  if (design.edges.some((e) => e.from === from && e.to === to)) return 'These two are already connected.';
+  const allowed = CATALOG[a.kind].sendsTo;
+  if (!allowed.includes(b.kind)) {
+    const target = CATALOG[b.kind].label.toLowerCase();
+    if (TOOLS.includes(b.kind)) return `${b.name} works on other parts. Start the connection there.`;
+    if (TOOLS.includes(a.kind)) return `${CATALOG[a.kind].label} has nothing to do with a ${target}.`;
+    if (b.kind === 'users' || b.kind === 'attacker') return `${b.name} only sends requests. Start the connection there.`;
+    if (allowed.length === 0) {
+      return `${CATALOG[a.kind].label} only answers requests. Start the connection from the part that uses it.`;
+    }
+    if (b.kind === 'worker') return 'Workers only take jobs from a queue or an event stream. Connect one of those to this worker.';
+    if (a.kind === 'users' && ['db', 'cache', 'queue', 'external', 'model', 'gpu', 'vector', 'guard', 'stream'].includes(b.kind)) {
+      return `Users should never reach a ${target} directly. Put an app server in between.`;
+    }
+    return `${CATALOG[a.kind].label} cannot send requests to ${target}.`;
+  }
+  if (reaches(design, to, from)) return 'That would send requests around in a circle.';
+  return null;
+}
+
+function reaches(design: Design, start: string, goal: string): boolean {
+  const seen = new Set<string>();
+  const todo = [start];
+  while (todo.length) {
+    const id = todo.pop()!;
+    if (id === goal) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const e of design.edges) if (e.from === id) todo.push(e.to);
+  }
+  return false;
+}
+
+/** Fills in missing settings and keeps every number inside its allowed range. */
+export function cleanConfig(kind: Kind, cfg: Config): Config {
+  const part = CATALOG[kind];
+  const out: Config = { ...part.defaults };
+  for (const field of part.fields) {
+    const value = cfg[field.key];
+    if (field.type === 'number' && typeof value === 'number' && Number.isFinite(value)) {
+      out[field.key] = Math.min(field.max, Math.max(field.min, value));
+    } else if (field.type === 'toggle' && typeof value === 'boolean') {
+      out[field.key] = value;
+    } else if (field.type === 'choice' && field.options.some((o) => o.value === value)) {
+      out[field.key] = value;
+    }
+  }
+  return out;
+}
+
+export function makeNode(kind: Kind, id: string, x: number, y: number, cfg: Config = {}, name?: string): DesignNode {
+  return { id, kind, name: name ?? CATALOG[kind].label, x, y, cfg: cleanConfig(kind, cfg) };
+}
+
+/** Example monthly prices. They are made up, but keep the same order as real ones. */
+export function monthlyCost(kind: Kind, cfg: Config, machines: number): number {
+  const n = (key: string) => Number(cfg[key]);
+  switch (kind) {
+    case 'server': return machines * (n('slots') / 50) * 40;
+    case 'worker': return machines * (10 + n('slots') * 1.5);
+    case 'db': return machines * (n('slots') / 20) * 100;
+    case 'cache': return 25 + (n('size') / 10000) * 20;
+    case 'cdn': return 30;
+    case 'gateway': return 25;
+    case 'waf': return 35;
+    case 'rpc': return Math.round(20 + n('limit') * 5);
+    case 'indexer': return 90;
+    case 'wallet': return 10;
+    case 'multisig': return 15;
+    case 'shield': return 60;
+    case 'captcha': return 25;
+    case 'login': return 45;
+    case 'vpn': return 30;
+    case 'certs': return 5;
+    case 'detect': return Math.round(20 + 200 / n('after'));
+    case 'dns': return 1;
+    case 'nat': return 30;
+    case 'monitor': return 30;
+    case 'backup': return Math.round(10 + 300 / n('every')) + (cfg.locked ? 15 : 0);
+    case 'vault': return Math.round(20 + 200 / n('every'));
+    case 'release': return 20;
+    case 'stream': return 60;
+    case 'live': return machines * 45;
+    case 'gpu': return machines * (300 + n('slots') * 25);
+    case 'vector': return 90;
+    case 'guard': return 200;
+    case 'lb': return 20;
+    case 'queue': return 15;
+    case 'storage': return 1;
+    default: return 0;
+  }
+}
