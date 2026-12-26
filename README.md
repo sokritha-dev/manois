@@ -20,6 +20,7 @@ Every request is simulated on its own: it arrives, takes a slot, waits in line, 
 - **Real names.** Every part shows what it is called at work, such as Redis or Kafka. You can search for those names too.
 - **You are the owner.** Choose a face, hair, clothes and one of more than 230 countries, with its flag, its team shirt and a hello in its language.
 - **Works on a phone.** Upright, on its side, and on a tablet.
+- **Yellow or black.** Switch the background of the playground whenever you like.
 - **Your view.** Hide or show the parts, the story, the tips and the numbers, and the page remembers it.
 - **Goals, budgets and profit.** What you do not spend on servers is profit, so a cheaper design pays.
 - **Attacks.** Floods, password thieves and data thieves. Defend with a firewall, limits per visitor, safe queries, two-step sign-in, HTTPS and private subnets.

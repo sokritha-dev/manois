@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { showsNetwork, useStore, type PanelName } from '../state/store';
+import { isDark, showsNetwork, useStore, type PanelName } from '../state/store';
 import { Icon } from './icons';
 
 const NAMES: Record<PanelName, string> = { parts: 'Parts', story: 'Story and goals', side: 'Problems', numbers: 'Numbers' };
@@ -34,7 +34,8 @@ export function ViewMenu() {
   const chapter = useStore((s) => s.challenge !== null);
   const network = useStore(showsNetwork);
   const asks = useStore((s) => s.asks);
-  const { togglePanel, setNetwork, setAsks, show, arrange } = useStore.getState();
+  const dark = useStore(isDark);
+  const { togglePanel, setNetwork, setAsks, setDark, show, arrange } = useStore.getState();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -61,6 +62,7 @@ export function ViewMenu() {
           <button className="phone-only tidy-item" onClick={() => go(arrange)}>Tidy up</button>
           {shown.map((p) => <label key={p} className={p === 'side' ? 'only-wide' : ''}>{NAMES[p]}<input id={`view-${p}`} type="checkbox" role="switch" checked={panels[p]} onChange={(e) => togglePanel(p, e.target.checked)} /></label>)}
           <label className="apart">Network map (VPC)<input id="view-network" type="checkbox" role="switch" checked={network} onChange={(e) => setNetwork(e.target.checked)} /></label>
+          <label>Black background<input id="view-dark" type="checkbox" role="switch" checked={dark} onChange={(e) => setDark(e.target.checked)} /></label>
           <label>Guess before a test<input id="view-guess" type="checkbox" role="switch" checked={asks} onChange={(e) => setAsks(e.target.checked)} /></label>
           <button onClick={() => shown.forEach((p) => togglePanel(p, !some))}>{some ? 'Show only the floor' : 'Show everything'}</button>
         </div>

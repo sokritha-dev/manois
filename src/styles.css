@@ -1,5 +1,5 @@
 :root {
-  /* One bright look for the business, and a dark one (.night) for when it is under attack. */
+  /* One bright look for the business, and a dark one (.night) for when it is under attack, or when the player likes it better. */
   color-scheme: light;
   --ground: light-dark(#ffd640, #17171b);
   --panel: light-dark(#ffffff, #26262d);
@@ -238,7 +238,7 @@ input[role='switch']:checked { background: var(--accent); } input[role='switch']
 .minimise { width: 34px; height: 34px; min-height: 0; } .mission .minimise:hover { background: var(--raised); }
 .palette > header, .advice > header { display: flex; justify-content: space-between; align-items: center; } .palette > header { position: sticky; top: -14px; z-index: 2; background: var(--panel); margin: -8px 0 -6px; padding: 3px 0 3px 4px; } .palette > header h2 { font-size: 17px !important; font-weight: 700; color: var(--ink); padding: 0 !important; }
 .closed-panels { position: absolute; top: 10px; left: 0; display: flex; flex-wrap: wrap; gap: 8px; z-index: 4; } .closed-panels button { background: var(--panel); box-shadow: var(--shadow); min-height: 38px; padding-inline: 12px; font-size: 14px; }
-.view { position: relative; margin-inline-end: 6px; } .view > button { background: none; padding-inline: 12px; } .view > button:hover, .view > [aria-expanded='true'] { background: rgb(127 127 127 / 0.18); }
+.wide-icon { display: inline-flex; } .view { position: relative; margin-inline-end: 6px; } .view > button { background: none; padding-inline: 12px; } .view > button:hover, .view > [aria-expanded='true'] { background: rgb(127 127 127 / 0.18); }
 .view-menu { position: absolute; right: 0; top: 46px; z-index: 40; width: 250px; padding: 10px 14px 14px; border-radius: 16px; background: var(--panel); box-shadow: 0 14px 40px rgb(0 0 0 / 0.3); display: grid; } .view-menu label { display: flex; justify-content: space-between; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; } .view-menu button { margin-top: 8px; }
 .parts-off { grid-template-columns: 0 minmax(0, 1fr) 322px; column-gap: 0; } .parts-off .aside { margin-left: 14px; } .parts-off main { grid-column: 1 / 3; }
 .story-off.side-off { grid-template-columns: 206px minmax(0, 1fr) 0; column-gap: 0; } .story-off.side-off main { margin-left: 14px; } .story-off.side-off .aside { display: none; }
@@ -466,7 +466,7 @@ button.big { min-height: 52px; padding-inline: 26px; font-size: 17px; border-rad
 .phone-only.phone-only, .palette .all-parts, .palette-shade { display: none; }
 @media (max-width: 1180px) { .view-menu .phone-only.tidy-item.tidy-item { display: flex; } }
 @media (max-width: 760px), (max-height: 520px) and (max-width: 1180px) {
-  .phone-only.phone-only { display: inline-flex; } .view .wide-icon { display: none; }
+  .light-switch { display: none; } .phone-only.phone-only { display: inline-flex; } .view .wide-icon { display: none; }
   .view { margin: 0; position: static; } .view > button { width: 44px; min-height: 44px; padding: 0; justify-content: center; } .top { position: relative; } .top .round { width: 40px; height: 40px; }
   .view-menu { top: 58px; right: 0; width: min(300px, calc(100vw - 16px)); max-height: calc(100dvh - 76px); overflow-y: auto; } .view-menu .phone-only.phone-only { display: flex; margin: 0; min-height: 46px; padding-inline: 0; justify-content: start; background: none; border-radius: 0; font-weight: 600; } .view-menu .phone-only.tidy-item { border-bottom: 1px solid var(--rule); }
   .owner { min-width: 0; } .owner b { display: block; max-width: 24vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

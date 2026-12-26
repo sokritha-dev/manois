@@ -53,6 +53,9 @@ export interface State {
   guess: Guess | null;
   /** Whether the question before the first test of a chapter is asked. */
   asks: boolean;
+  /** The background: black, yellow, or null to let the story decide. Then it is yellow, and black under attack. */
+  dark: boolean | null;
+  setDark: (dark: boolean) => void;
   progress: Progress;
   /** Goes up when the canvas should fit everything on screen. */
   fit: number;
@@ -121,7 +124,7 @@ export const useStore = create<State>((set, get) => {
 
   return {
     design: { nodes: [], edges: [] }, past: [], future: [], selected: null, sim: new Simulation({ nodes: [], edges: [] }),
-    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, network: load<boolean | null>('network', null), message: null, challenge: null, outcome: null, guess: null, asks: load('asks', true),
+    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, network: load<boolean | null>('network', null), message: null, challenge: null, outcome: null, guess: null, asks: load('asks', true), dark: load<boolean | null>('dark', null),
     progress: loadProgress(), fit: 0,
 
     addNode: (kind, at) => {
@@ -306,6 +309,12 @@ export const useStore = create<State>((set, get) => {
       if (!guess && challenge) keep({ guesses: { ...progress.guesses, [challenge.id]: null } });
       set({ guess: guess ?? null, panel: null, running: true });
     },
+    setDark: (wanted) => {
+      // Yellow on a normal day is what the story does anyway, so the light can still go out under attack.
+      const dark = !wanted && !underAttack(get()) ? null : wanted;
+      save('dark', dark);
+      set({ dark });
+    },
     setAsks: (asks) => {
       save('asks', asks);
       set({ asks });
@@ -368,6 +377,10 @@ function middle(design: Design): { x: number; y: number } {
 /** In one chapter nobody collects any numbers, until a monitoring part watches something. */
 export const isBlind = (s: State): boolean => !!s.challenge?.blind && !s.outcome
   && !s.design.edges.some((e) => s.design.nodes.some((n) => n.id === e.from && n.kind === 'monitor'));
+
+const underAttack = (s: State): boolean => s.design.nodes.some((n) => n.kind === 'attacker');
+/** Whether the background is black now. */
+export const isDark = (s: State): boolean => s.dark ?? underAttack(s);
 
 /** Whether the private network is drawn on the floor. */
 export const showsNetwork = (s: State): boolean => s.network ?? s.challenge?.network ?? false;

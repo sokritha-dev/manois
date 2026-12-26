@@ -823,3 +823,33 @@ test('the page with all words reads well on a phone, and leads to the game @phon
   await expect(page.locator('.hero h1')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('the background can be yellow or black, and stays that way @phone', async ({ page, isMobile }) => {
+  await company(page, 'growing-line');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  const html = page.locator('html');
+  const flip = async (to: 'Black' | 'Yellow') => {
+    if (!isMobile) return page.getByRole('button', { name: `${to} background` }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).tap();
+    await page.locator('#view-dark').setChecked(to === 'Black');
+    await page.getByRole('button', { name: 'View', exact: true }).tap();
+  };
+  await expect(html).not.toHaveClass(/night/);
+  await flip('Black');
+  await expect(html).toHaveClass(/night/);
+  await page.reload();
+  await expect(html).toHaveClass(/night/);
+  // The front page keeps its own colours.
+  await page.goto('/?home');
+  await expect(html).not.toHaveClass(/night/);
+  await company(page, 'growing-line');
+  await flip('Yellow');
+  await expect(html).not.toHaveClass(/night/);
+  // Under attack the light still goes out, and the player can turn it on again.
+  await page.goto('/?home');
+  await company(page, 'guessed-passwords', { chapter: 'guessed-passwords' });
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(html).toHaveClass(/night/);
+  await flip('Yellow');
+  await expect(html).not.toHaveClass(/night/);
+});

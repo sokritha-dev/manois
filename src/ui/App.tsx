@@ -1,6 +1,6 @@
 import { ReactFlowProvider } from '@xyflow/react';
 import { useEffect } from 'react';
-import { startClock, useStore } from '../state/store';
+import { isDark, startClock, useStore } from '../state/store';
 import { Canvas } from './Canvas';
 import { Dialogs } from './Dialogs';
 import { Dock, Transport } from './Dock';
@@ -42,7 +42,8 @@ function TopBar() {
   const progress = useStore((s) => s.progress);
   const workshop = useStore((s) => s.challenge === null);
   const company = companyFrom(progress);
-  const { undo, redo, show, setSheet, select } = useStore.getState();
+  const dark = useStore(isDark);
+  const { undo, redo, show, setSheet, select, setDark } = useStore.getState();
   return (
     <header className="top">
       <h1><a href="#home" aria-label="Manois, front page"><Logo size={34} /><Brand /></a></h1>
@@ -54,6 +55,7 @@ function TopBar() {
       </nav>
       <div className="tools">
         <ViewMenu />
+        <button className="round light-switch" onClick={() => setDark(!dark)} aria-label={dark ? 'Yellow background' : 'Black background'} title={dark ? 'Yellow background' : 'Black background'}><Icon name={dark ? 'sun' : 'moon'} /></button>
         <button className="owner" onClick={() => show('company')} aria-label={`Your company, ${progress.name}`}><span className="portrait"><OwnerArt owner={progress.owner} /></span><span><b>{progress.name}</b><small>{company.profit ? `${money(company.profit)} a month` : 'Just opened'}</small></span></button>
         <button className="round" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo"><Icon name="undo" /></button>
         <button className="round" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo"><Icon name="redo" /></button>
@@ -65,8 +67,8 @@ function TopBar() {
 
 export function App() {
   const message = useStore((s) => s.message);
-  // Under attack, the light goes out.
-  const night = useStore((s) => s.design.nodes.some((n) => n.kind === 'attacker'));
+  // Under attack, the light goes out, unless the player chose a background.
+  const night = useStore(isDark);
   useEffect(() => {
     document.documentElement.classList.toggle('night', night);
     return () => document.documentElement.classList.remove('night');
