@@ -65,7 +65,7 @@ function Hero() {
     <section className={`hero${failing > 0.9 ? ' cracked down' : failing > 0.02 ? ' cracked' : ''}`}>
       <h1><span className="w1">Break</span> <span className="w2">it</span> here, <span className="nw">not in production.</span></h1>
       <div className="hero-text">
-        <p>Start a small business, build the system behind its website, and keep it running while the whole country shows up.</p>
+        <p>Learn system design by playing. Start a small business, build the system behind its website, and keep it running while the whole country shows up.</p>
         <div className="go"><Start long /></div>
         <WelcomeBack />
       </div>
@@ -156,7 +156,7 @@ export function Landing() {
       </main>
       <footer>
         <h2>What would break first in yours?</h2>
-        <div className="last"><Start long /><p>Runs in your browser and remembers your progress. No account needed.</p></div>
+        <div className="last"><Start long /><p>Runs in your browser and remembers your progress. No account needed.{import.meta.env.MODE !== 'single' && <> <a href="./system-design-words/">All the words, explained simply</a></>}</p></div>
         <div className="street" aria-hidden="true">{STAGES.map((s, i) => <Building key={s.name} stage={i} />)}</div>
       </footer>
     </div>

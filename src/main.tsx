@@ -1,11 +1,13 @@
 import '@fontsource-variable/onest';
 import '@xyflow/react/dist/base.css';
-import { StrictMode, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Landing } from './landing/Landing';
 import { resume, useStore } from './state/store';
-import { App } from './ui/App';
+
+// The front page does not wait for the playground.
+const App = lazy(() => import('./ui/App').then((m) => ({ default: m.App })));
 
 /** Old links said #playground. */
 const isJourney = () => location.hash === '#journey' || location.hash === '#playground';
@@ -32,7 +34,7 @@ function Root() {
     document.documentElement.classList.toggle('playing', playing);
     if (playing) scrollTo(0, 0);
   }, [playing]);
-  return playing ? <App /> : <Landing />;
+  return playing ? <Suspense><App /></Suspense> : <Landing />;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

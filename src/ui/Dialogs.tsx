@@ -4,6 +4,7 @@ import { CATALOG, KINDS } from '../engine/catalog';
 import { DEFAULT_LIMITS, findLimit, type LoadPoint } from '../engine/loadtest';
 import { openLab, useStore, type State } from '../state/store';
 import { count, ms, share } from './format';
+import { GLOSSARY as WORDS } from '../content/glossary';
 import { REAL_NAMES } from '../content/names';
 import { Guess } from './Guess';
 import { Icon } from './icons';
@@ -134,47 +135,6 @@ function LoadTest() {
   );
 }
 
-const WORDS: [string, string][] = [
-  ['Throughput', 'How many requests are answered each second.'],
-  ['Latency', 'How long one answer takes. Averages hide the slow ones, so look at percentiles.'],
-  ['p95', '95% of requests are faster than this. The other 5% are your unhappy users.'],
-  ['Bottleneck', 'The part that fills up first. Making anything else faster does not help.'],
-  ['Utilization', 'How much of a part is in use. Above about 80%, waiting time rises steeply.'],
-  ['Little\'s law', 'Requests inside = arrivals per second × seconds each one stays. 200 a second for 0.5 seconds means 100 at once.'],
-  ['Cascading failure', 'One slow part fills up everything that waits for it.'],
-  ['Load shedding', 'Refusing some requests early, so the rest are served well.'],
-  ['Injection', 'Typing database commands into a form. Safe queries make them harmless.'],
-  ['DDoS', 'A flood of fake requests from many computers at once.'],
-  ['DNS', 'Turns a name into an address. Visitors remember the answer for a while.'],
-  ['TTL', 'Time to live: how long an answer may be remembered before it is asked for again.'],
-  ['VPC', 'Your own closed network in the cloud. You decide what can come in and go out.'],
-  ['Subnet', 'A part of a VPC. A public subnet can be reached from the internet, a private one cannot.'],
-  ['NAT gateway', 'Lets private machines call the internet, and lets nobody in.'],
-  ['Language model', 'A program that writes text, one word after another. It predicts what sounds right, not what is true.'],
-  ['Hallucination', 'An answer that a model made up. It sounds as sure as a true one.'],
-  ['RAG', 'Look up the facts first, then send them to the model with the question. Short for retrieval-augmented generation.'],
-  ['Vector database', 'Finds texts by meaning. "Broken fruit" also finds "bruised pineapple".'],
-  ['Token', 'A piece of a word. AI companies count tokens to work out the price of a question.'],
-  ['Prompt injection', 'Hiding orders for a model inside a normal text, so that it breaks its rules.'],
-  ['GPU', 'A graphics card. It does the many small calculations of a model at the same time.'],
-  ['Bulkhead', 'A wall between two kinds of work, so that one can fail without the other.'],
-  ['HTTPS', 'Encrypts what travels between a visitor and your front door, and proves who you are.'],
-  ['Region and zone', 'Groups of data centres. Use more than one, and a flood in one does not stop you.'],
-  ['Defence in depth', 'Several layers, so that one mistake is not a disaster.'],
-  ['Monitoring', 'Collecting numbers and logs all the time, and calling somebody when they look wrong.'],
-  ['RPO and RTO', 'How much work you may lose, and how long you may take to come back.'],
-  ['Least privilege', 'Everyone can open only what their job needs. One stolen password then opens little.'],
-  ['Key rotation', 'Changing a secret key again and again, so a stolen one soon opens nothing.'],
-  ['Ransomware', 'A program that locks your data and asks for money. It looks for your backups first.'],
-  ['Immutable backup', 'A copy that nobody can change for a while, not even you.'],
-  ['Canary release', 'A few customers get the new version first. When it breaks, only they notice.'],
-  ['Rollback', 'Putting the old version back.'],
-  ['Publish and subscribe', 'One message, many readers. Each reader gets all of them.'],
-  ['Polling', 'Asking "Is there any news?" again and again.'],
-  ['WebSocket', 'A line that stays open, so the server can speak first.'],
-  ['Cold start', 'The wait while a new copy of a serverless function starts.'],
-  ['Failover', 'A spare takes over when the main machine dies.'],
-];
 
 function Guide() {
   return (

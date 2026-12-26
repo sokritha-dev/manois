@@ -1,0 +1,17 @@
+/* The page with all parts and words. Plain reading, in the colours of the front page. */
+.words-page { --edge: max(20px, calc((100vw - 1080px) / 2)); min-height: 100%; background: #fff; color: #17171b; color-scheme: light; font-size: 17px; line-height: 1.55; }
+.words-page > header { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--edge); background: #ffd640; }
+.words-page .brand { display: flex; align-items: center; gap: 10px; color: inherit; font-weight: 700; text-decoration: none; }
+.words-page .play { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 12px; background: #17171b; color: #fff; font-weight: 650; text-decoration: none; } .words-page .play:hover { background: #3a3a42; }
+.words-page main { padding: 0 var(--edge) 40px; }
+.words-page h1 { margin: 0 calc(var(--edge) * -1); padding: clamp(28px, 6vw, 72px) var(--edge) 18px; background: #ffd640; font-size: clamp(40px, 7vw, 84px); font-weight: 800; letter-spacing: -0.045em; line-height: 0.96; text-wrap: balance; }
+.words-page .lead { max-width: none; margin: 0 calc(var(--edge) * -1); padding: 0 var(--edge) clamp(28px, 5vw, 56px); background: #ffd640; font-size: clamp(18px, 1.8vw, 21px); }
+.words-page nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 24px 0 0; } .words-page nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 15px; border-radius: 12px; background: #f1efe8; color: inherit; font-weight: 600; font-size: 15px; text-decoration: none; } .words-page nav a:hover { background: #ffd640; }
+.words-page h2 { margin: clamp(48px, 7vw, 88px) 0 20px; font-size: clamp(30px, 4vw, 46px); font-weight: 780; letter-spacing: -0.035em; line-height: 1.02; }
+.words-page h3 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+.words-page p { max-width: 66ch; margin: 0 0 8px; }
+.part-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 36px 48px; } .part-list article { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 18px; scroll-margin-top: 20px; } .part-list svg { width: 104px; height: 104px; } .words-page .also { font-size: 15px; color: #55585f; }
+.words-page dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px 48px; margin: 0; } .words-page dt { font-weight: 700; } .words-page dd { margin: 2px 0 0; }
+.words-page .now { margin-top: 72px; padding: 1px 0 0; } .words-page .now p { margin-bottom: 18px; }
+.words-page > footer { padding: 26px var(--edge) 40px; border-top: 1px solid #e6e3d8; font-size: 15px; } .words-page footer a { color: inherit; }
+@media (max-width: 560px) { .part-list article { grid-template-columns: 68px minmax(0, 1fr); gap: 14px; } .part-list svg { width: 68px; height: 68px; } }

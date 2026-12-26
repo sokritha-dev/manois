@@ -21,6 +21,7 @@ const company = async (page: Page, now: string | null, more: Record<string, unkn
     for (const [k, v] of Object.entries(extra as object)) localStorage.setItem(`system-playground:${k}`, JSON.stringify(v));
   }, [now ? IDS.indexOf(now) : IDS.length, more, IDS] as const);
   await page.goto('/?again#journey');
+  await page.locator('.app').waitFor();
 };
 const IDS = ['static-page', 'open-the-shop', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'cafe-wifi', 'slow-checkout', 'day-and-night', 'month-end', 'machine-dies', 'in-the-dark', 'dangerous-search', 'friday-release', 'database-dies', 'wrong-button', 'master-key', 'leaked-key', 'friend-in-trouble', 'jealous-rival', 'too-many-writes', 'three-teams', 'flash-sale', 'live-driver', 'back-door', 'ransom-note', 'second-city', 'opening-night', 'mango-expert', 'made-up-price', 'first-ai-bill', 'trick-question', 'own-brain', 'club-card', 'slow-pages', 'network-fees', 'card-search', 'open-vault'];
 const workshop = async (page: Page, design = 'First web app') => {
@@ -127,6 +128,7 @@ test('a save code brings the company to another browser', async ({ page, browser
   const code = await page.locator('#save-code').inputValue();
   const other = await (await browser.newContext()).newPage();
   await other.goto(new URL('/#journey', page.url()).href);
+  await other.locator('.app').waitFor();
   await other.keyboard.press('Escape');
   await other.locator('.owner').click();
   await other.locator('#load-code').fill('nonsense');
@@ -791,4 +793,33 @@ test('a phone on its side keeps room for the floor @phone', async ({ page, isMob
     await expect(page.getByRole('button', { name: 'Run the test' })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test('search engines find text, a title and a picture without running anything', async ({ request }) => {
+  for (const [path, words] of [['/', ['Break', 'The food blogger', 'Then someone attacks']], ['/system-design-words/', ['Load balancer', 'When to use it', 'Cascading failure']]] as const) {
+    const html = await (await request.get(path)).text();
+    for (const w of words) expect(html).toContain(w);
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    const title = html.match(/<title>(.*?)<\/title>/)![1];
+    const about = html.match(/<meta name="description" content="(.*?)"/)![1];
+    expect(title.length).toBeLessThan(65);
+    expect(about.length).toBeGreaterThan(70);
+    expect(about.length).toBeLessThan(170);
+    expect(html).toContain(`<link rel="canonical" href="https://manois.vercel.app${path}"`);
+    expect(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])['@graph'].length).toBeGreaterThan(1);
+  }
+  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://manois.vercel.app/sitemap.xml');
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('system-design-words/');
+  for (const file of ['/og.png', '/favicon.svg', '/apple-touch-icon.png', '/site.webmanifest']) expect((await request.get(file)).ok(), file).toBe(true);
+});
+
+test('the page with all words reads well on a phone, and leads to the game @phone', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto('/system-design-words/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('System design, in simple words');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Play the game' }).first().click();
+  await expect(page.locator('.hero h1')).toBeVisible();
+  expect(errors).toEqual([]);
 });

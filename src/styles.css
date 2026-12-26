@@ -511,3 +511,6 @@ button.big { min-height: 52px; padding-inline: 26px; font-size: 17px; border-rad
   .link { min-height: 36px !important; } .number input { min-height: 36px; }
   .side, .float, .palette, .dock, .dialog, dialog { overscroll-behavior: contain; }
 }
+
+/* The front page is already in the HTML. Somebody who goes straight to the playground should not see it flash. */
+#journey { position: absolute; } :root:has(#journey:target) .landing { visibility: hidden; }
