@@ -1013,11 +1013,11 @@
      "copies": 2
     },
     "safe": {
-     "every": 24
+     "every": 7
     }
    },
    "without": [],
-   "cost": 1185,
+   "cost": 1215,
    "p95": 134,
    "success": 1
   },
@@ -1037,13 +1037,10 @@
     },
     "db": {
      "slots": 10
-    },
-    "safe": {
-     "every": 7
     }
    },
    "without": [],
-   "cost": 1935,
+   "cost": 1952,
    "p95": 150,
    "success": 0.9958355484671274
   },
@@ -1063,22 +1060,19 @@
     },
     "db": {
      "slots": 10
-    },
-    "safe": {
-     "every": 6
     }
    },
    "without": [],
-   "cost": 619,
+   "cost": 731,
    "p95": 128,
-   "success": 0.9953573375228446
+   "success": 0.9955092589639402
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 739,
+   "cost": 839,
    "p95": 123,
-   "success": 0.9985750414008242
+   "success": 0.9984109010898516
   }
  },
  "sick-star": {
@@ -1086,45 +1080,22 @@
    "set": {
     "app": {
      "copies": 4
-    },
-    "db": {
-     "slots": 10
     }
    },
    "without": [],
-   "cost": 615,
-   "p95": 128,
-   "success": 0.942847804124324
+   "cost": 767,
+   "p95": 123,
+   "success": 0.9422441653846613
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 747,
+   "cost": 848,
    "p95": 119,
-   "success": 0.9496403306454977
+   "success": 0.94926606982029
   }
  },
  "christmas-eve": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 1
-    }
-   },
-   "without": [],
-   "cost": 699,
-   "p95": 162,
-   "success": 0.9395687283698643
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 835,
-   "p95": 150,
-   "success": 0.986379832828266
-  }
- },
- "the-big-fight": {
   "cheap": {
    "set": {
     "app": {
@@ -1132,16 +1103,179 @@
     }
    },
    "without": [],
-   "cost": 2417,
-   "p95": 123,
-   "success": 0.9938204776914454
+   "cost": 860,
+   "p95": 162,
+   "success": 0.986154957759004
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 2497,
-   "p95": 101,
-   "success": 0.9997322734762696
+   "cost": 937,
+   "p95": 144,
+   "success": 0.986417779553957
+  }
+ },
+ "the-big-fight": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 3453,
+   "p95": 114,
+   "success": 0.9793432877619084
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 3551,
+   "p95": 98,
+   "success": 0.9984109494815683
+  }
+ },
+ "the-long-list": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 5
+    },
+    "safe": {
+     "every": 6
+    }
+   },
+   "without": [],
+   "cost": 2239,
+   "p95": 250,
+   "success": 0.9948612212529738
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 2298,
+   "p95": 162,
+   "success": 0.9981844965561174
+  }
+ },
+ "same-front-page": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 6
+    }
+   },
+   "without": [],
+   "cost": 917,
+   "p95": 206,
+   "success": 0.9936305400760377
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 955,
+   "p95": 183,
+   "success": 0.9952231124261588
+  }
+ },
+ "mad-television": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 6
+    }
+   },
+   "without": [],
+   "cost": 941,
+   "p95": 150,
+   "success": 0.9933854419130715
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 985,
+   "p95": 150,
+   "success": 0.9948882855279324
+  }
+ },
+ "which-part": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 5
+    }
+   },
+   "without": [],
+   "cost": 943,
+   "p95": 176,
+   "success": 0.8769895429328882
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1006,
+   "p95": 150,
+   "success": 0.879553641691391
+  }
+ },
+ "one-film-many-sizes": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 5
+    }
+   },
+   "without": [],
+   "cost": 1348,
+   "p95": 169,
+   "success": 0.9926388215057558
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1404,
+   "p95": 144,
+   "success": 0.9952181445340121
+  }
+ },
+ "every-press": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 6
+    }
+   },
+   "without": [],
+   "cost": 1855,
+   "p95": 293,
+   "success": 0.9929449646157471
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1892,
+   "p95": 198,
+   "success": 0.9942987357686667
+  }
+ },
+ "what-tonight": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 6
+    }
+   },
+   "without": [],
+   "cost": 5964,
+   "p95": 123,
+   "success": 0.9977459138313515
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 5988,
+   "p95": 114,
+   "success": 0.9982446053414878
   }
  }
 }

@@ -33,12 +33,13 @@ export const TALES: Record<TaleId, Tale> = {
   },
   netkon: {
     id: 'netkon', title: 'The film company', about: 'From films by post to 65 million people at the same moment. The company is invented, but its problems really happened at Netflix.', shop: 'NetKon', stages: FILM_STAGES, chapters: FILMS,
-    finished: 'From a room full of discs to a live show for the whole world. Solve a chapter again with a smaller bill to raise your profit.',
+    finished: 'From a room full of discs to a button that knows what you like. Solve a chapter again with a smaller bill to raise your profit.',
     note: 'NetKon is an invented company. Its name is "net" and "kon", the Khmer word for film. This game is not connected to Netflix.',
     moves: [
       { now: 'You leave the post room.', text: 'You know who has every disc, people can press play, and three dark days cannot happen to you again. Now you move to rented computers in the cloud.' },
-      { now: 'Your films are everywhere.', text: 'A monkey pulled your plugs, the stars were slow, and a whole region went dark at Christmas. People kept watching.' },
-      { now: 'You finished the film story.', text: 'You began with 925 discs in one room. Tonight the whole world watched the same fight. You can say why every part is there, and which bad day it comes from.' },
+      { now: 'Your films live in the cloud.', text: 'A monkey pulled your plugs, the stars were slow, and a whole region went dark at Christmas. People kept watching.' },
+      { now: 'You are on every screen.', text: 'Each viewer has a page of their own, a mad television could not stop you, and new films are ready in every size. Now the rest of the world wants to watch too.' },
+      { now: 'You finished the film story.', text: 'You began with 925 discs in one room. Now the whole world watches the same fight, and asks you what to see tomorrow. You can say why every part is there, and which bad day it comes from.' },
     ],
   },
 };

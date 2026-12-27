@@ -59,7 +59,9 @@ export function Party() {
         <div className="row">
           {next
             ? <button className="primary big" data-first onClick={() => openChapter(next.id)}>Next: {next.title}</button>
-            : <button className="primary big" data-first onClick={() => openLab()}>Open your workshop</button>}
+            : id === 'netkon'
+              ? <button className="primary big" data-first onClick={() => show('today')}>Compare it with Netflix today</button>
+              : <button className="primary big" data-first onClick={() => openLab()}>Open your workshop</button>}
           <button className="link" onClick={() => show(null)}>Stay here</button>
         </div>
       </div>

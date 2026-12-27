@@ -115,7 +115,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       const nat = outs(n).find((o) => o.kind === 'nat');
       found.push({ level: 'bad', key: `no-way-out:${n.id}`, short: 'No way out', nodeId: n.id, title: `${n.name} cannot reach ${target.name}`, why: 'It is in a private subnet, and a private subnet has no road to the internet.', tries: [nat ? `Connect ${nat.name} to ${target.name}.` : `Add a NAT gateway. Connect ${n.name} to it, and connect it to ${target.name}.`] });
     }
-    if (needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue')) {
+    if (needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
       found.push({ level: 'bad', key: `no-teams:${n.id}`, short: 'Tells nobody', nodeId: n.id, title: `${n.name} ${plural(n.name, 'tells', 'tell')} nobody about new orders`, why: 'The orders are saved, but no team hears about them.', tries: ['Add an event stream, and connect the teams to it.'] });
     }
     if (n.kind === 'live' && outs(n).length === 0) {
@@ -635,12 +635,19 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
     });
   }
   if (missed.includes('unheard') && reached) {
-    const queue = design.nodes.find((n) => n.kind === 'queue' && design.edges.some((e) => e.to === n.id));
+    // Only the parts behind the main visitors. A list of other work, such as films to prepare, has nothing to do with the teams.
+    const heard = new Set(design.nodes.filter((n) => n.kind === 'users').slice(0, 1).map((n) => n.id));
+    for (let size = 0; size !== heard.size;) {
+      size = heard.size;
+      for (const e of design.edges) if (heard.has(e.from)) heard.add(e.to);
+    }
+    const queue = design.nodes.find((n) => n.kind === 'queue' && heard.has(n.id));
     const stream = design.nodes.find((n) => n.kind === 'stream');
-    const deaf = design.nodes.filter((n) => n.kind === 'worker' && !design.edges.some((e) => e.to === n.id && named(design, e.from)?.kind === 'stream'));
+    const called = design.nodes.filter((n) => n.kind === 'worker' && design.edges.some((e) => e.to === n.id && named(design, e.from)?.kind === 'server' && heard.has(e.from)));
+    const deaf = design.nodes.filter((n) => n.kind === 'worker' && (heard.has(n.id) || !design.edges.some((e) => e.to === n.id)) && !design.edges.some((e) => e.to === n.id && named(design, e.from)?.kind === 'stream'));
     found.push({
       level: 'bad', key: 'unheard', nodeId: (queue ?? stream)?.id, title: 'Teams miss orders', goals: ['unheard'],
-      why: `${Math.round(reached.unheard * 100)}% of the messages never reached the team that needed them. ${queue ? `${queue.name} is a queue, and a queue gives each order to only one team.` : stream && deaf.length ? `${listed(deaf.map((n) => n.name))} ${deaf.length > 1 ? 'are' : 'is'} not connected to ${stream.name}.` : 'Nobody tells them about new orders.'}`,
+      why: `${Math.round(reached.unheard * 100)}% of the messages never reached the team that needed them. ${queue ? `${queue.name} is a queue, and a queue gives each order to only one team.` : stream && deaf.length ? `${listed(deaf.map((n) => n.name))} ${deaf.length > 1 ? 'are' : 'is'} not connected to ${stream.name}.` : called.length ? 'The server tells them one by one. When one of them sleeps, nobody keeps the message for later.' : 'Nobody tells them about new orders.'}`,
       tries: [stream ? `Connect every team to ${stream.name}.` : 'Use an event stream. Every reader gets every message.', ...(queue ? [`Remove ${queue.name}.`] : [])],
     });
   }

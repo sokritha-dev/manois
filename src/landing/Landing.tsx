@@ -133,7 +133,7 @@ function FilmStory() {
     <section className="film-story" id="films">
       <div className="film-head">
         <h2>Now build a film company.</h2>
-        <p>A second story, in {chapters.length} chapters. You begin with a room full of discs in 1998, and end with a live show that the whole world watches. Its problems happened at Netflix, and after each chapter you read what they really did.</p>
+        <p>A second story, in {chapters.length} chapters. You begin with a room full of discs in 1998, and end with a system for the whole world: films in many sizes, a front door for a thousand kinds of screens, and a button that knows what you like. Its problems happened at Netflix, and after each chapter you read what they really did. At the end, you see your design next to theirs, and how to build a small one yourself.</p>
         <button className="solid" onClick={start}>Open the cinema</button>
         <p className="small">{note}</p>
       </div>

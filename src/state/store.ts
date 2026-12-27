@@ -12,7 +12,7 @@ import { nextChapter } from './company';
 import { baseKey, builtKey, draftKey, loadProgress, saveProgress, TALE_IDS, type Progress } from './progress';
 import { fromText, load, save } from './storage';
 
-export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | null;
+export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | 'today' | null;
 export type PanelName = 'parts' | 'story' | 'side' | 'numbers';
 export type Panels = Record<PanelName, boolean>;
 export interface Outcome {

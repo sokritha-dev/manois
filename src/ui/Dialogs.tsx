@@ -11,6 +11,7 @@ import { Icon } from './icons';
 import { Party } from './Milestone';
 import { PartArt } from './PartArt';
 import { Company, Intro } from './Company';
+import { Today } from './Today';
 import { Website } from './Website';
 
 function Dialog({ title, label, wide, children }: { title: string; label?: string; wide?: boolean; children: ReactNode }) {
@@ -43,6 +44,7 @@ function Panel({ name }: { name: State['panel'] }) {
     case 'intro': return <Dialog title="" label="Next chapter" wide><Intro /></Dialog>;
     case 'guess': return <Dialog title="What will go wrong first?" wide><Guess /></Dialog>;
     case 'party': return <Dialog title="" label="Congratulations" wide><Party /></Dialog>;
+    case 'today': return <Dialog title="Your design and Netflix today" wide><Today /></Dialog>;
     case 'website': return <Dialog title="Your website" wide><Website /></Dialog>;
     case 'designs': return <Designs />;
     case 'company': return <Dialog title="Your company" wide><Company /></Dialog>;

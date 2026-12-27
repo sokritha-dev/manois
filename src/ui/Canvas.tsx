@@ -45,7 +45,7 @@ const PartView = memo(function PartView({ data, selected }: NodeProps<PartNode>)
     <div className={`part family-${info.family} is-${state}${selected ? ' selected' : ''}`}>
       {part.kind !== 'users' && part.kind !== 'attacker' && <Handle type="target" position={Position.Left} />}
       {info.sendsTo.length > 0 && <Handle type="source" position={Position.Right} className={pointer ? 'start-here' : ''} />}
-      <PartArt kind={part.kind} state={{ machines, fill: sim.fill(part.id), waiting: stats?.waiting ?? 0, active: running && !!stats?.rps }} />
+      <PartArt kind={part.kind} id={part.id} state={{ machines, fill: sim.fill(part.id), waiting: stats?.waiting ?? 0, active: running && !!stats?.rps }} />
       {extra > 0 && <span className="more">+{extra}</span>}
       <div className="plaque">
         <strong>{part.name}</strong>

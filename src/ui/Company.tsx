@@ -131,6 +131,7 @@ export function Company() {
             ? <button className="primary" onClick={() => openLab()}>Open your workshop</button>
             : <button className="primary" onClick={() => openChapter(current.id)}>Continue: {current.title}</button>}
           {!finished && solved.includes('opening-night') && <button onClick={() => openLab()}>Open your workshop</button>}
+          {tale.id === 'netkon' && solved.includes(tale.chapters[tale.chapters.length - 1].id) && <button onClick={() => useStore.getState().show('today')}>Your design and Netflix today</button>}
           <button className="change-look" aria-expanded={dressing} onClick={() => setDressing(!dressing)}>{dressing ? 'Done' : 'Change your look'}</button>
         </div>
       </div>

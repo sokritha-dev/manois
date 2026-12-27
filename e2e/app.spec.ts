@@ -151,7 +151,7 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await page.goto('/?again#films');
   await expect(page.locator('.film-story')).toContainText('not connected to Netflix');
   await page.getByRole('button', { name: 'Open the cinema' }).click();
-  await expect(page.locator('.intro')).toContainText('Chapter 1 of 9');
+  await expect(page.locator('.intro')).toContainText('Chapter 1 of 16');
   await expect(page.locator('.intro .cinema')).toContainText('NetKon');
   await page.locator('#company-name').fill('Kon Thmey');
   await page.getByRole('button', { name: 'Open for business' }).click();
@@ -175,7 +175,24 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await expect(page.locator('.owner')).toHaveAttribute('aria-label', 'Your company, Svay Srok');
   await page.keyboard.press('Escape');
   await page.locator('.owner').click();
-  await expect(page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /film company/ })).toContainText(isMobile ? '9 chapters' : '1 of 9 chapters');
+  await expect(page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /film company/ })).toContainText(isMobile ? '16 chapters' : '1 of 16 chapters');
+});
+
+test('the end of the film story puts the design next to the real one @phone', async ({ page }) => {
+  await page.goto('/#journey');
+  await page.evaluate((solved) => {
+    localStorage.setItem('system-playground:tale', '"netkon"');
+    localStorage.setItem('system-playground:netkon:solved', JSON.stringify(solved));
+  }, ['film-by-post', 'press-play', 'three-dark-days', 'many-small', 'the-monkey', 'the-long-list', 'next-door', 'sick-star', 'christmas-eve', 'same-front-page', 'mad-television', 'which-part', 'one-film-many-sizes', 'every-press', 'the-big-fight', 'what-tonight']);
+  await page.goto('/?again#journey');
+  await page.locator('.app').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: 'Your design and Netflix today' }).click();
+  await expect(page.locator('.jobs li')).toHaveCount(9);
+  await expect(page.locator('.today')).toContainText('EVCache');
+  await expect(page.locator('.today')).toContainText('Build a small one yourself');
+  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
 });
 
 test('the video box and the monkey are only in the film story', async ({ page }) => {

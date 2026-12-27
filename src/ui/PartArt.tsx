@@ -583,14 +583,27 @@ const DRAWINGS: Record<Kind, (s: ArtState) => ReactNode> = {
   },
 };
 
+/** Not every flood comes from a thief. This one comes from televisions with a mistake in them. */
+const MadTelevision = ({ active }: { active: boolean }) => (
+  <>
+    <Box x={-12} y={-10} w={24} d={20} h={5} tone="part" />
+    <Box x={-40} y={-5} z={8} w={80} d={10} h={50} tone="part" />
+    <g transform={onLeft(-36, 5, 54)}>
+      <rect className="laptop" width={72} height={42} rx={3} />
+      <path className={active ? 'eyes on' : 'eyes'} d="M18 12 30 18M54 12 42 18" strokeWidth="4" />
+      <path className={active ? 'eyes on' : 'eyes'} d="M22 32 29 27 36 32 43 27 50 32" fill="none" strokeWidth="4" />
+    </g>
+  </>
+);
+
 /** Only the drawing, centred on 0,0, to place inside another SVG. */
 export const PartDrawing = ({ kind, state = IDLE }: { kind: Kind; state?: ArtState }) => <g className={`art-${kind}`}>{DRAWINGS[kind](state)}</g>;
 
-export function PartArt({ kind, state = IDLE, size = 150 }: { kind: Kind; state?: ArtState; size?: number }) {
+export function PartArt({ kind, id, state = IDLE, size = 150 }: { kind: Kind; id?: string; state?: ArtState; size?: number }) {
   return (
     <svg className={`art art-${kind}`} width={size} height={size * 0.8} viewBox="-75 -76 150 120" aria-hidden="true">
       <polygon className="plate" points={`${pt(-46, -46, -1)} ${pt(46, -46, -1)} ${pt(46, 46, -1)} ${pt(-46, 46, -1)}`} />
-      {DRAWINGS[kind](state)}
+      {id === 'tvs' ? <MadTelevision active={state.active} /> : DRAWINGS[kind](state)}
     </svg>
   );
 }

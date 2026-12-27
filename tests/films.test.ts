@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyEvents, goalsOf, judge, play, startRun, withFacts } from '../src/content/challenges';
 import { explain } from '../src/content/explain';
 import { FILMS } from '../src/content/films';
+import { AT_NETFLIX, JOBS, mineFor } from '../src/content/netflix';
 import { milestoneOf } from '../src/content/milestones';
 import { roadLabels } from '../src/content/roads';
 import { featureOf } from '../src/content/site';
@@ -76,15 +77,16 @@ describe('the film story', () => {
       return explain(c, d, sim.history, sim.totals(), judge(c, sim.totals()).filter((g) => !g.passed).map((g) => g.key))[0].title;
     };
     expect(FILMS.map((c) => why(c.id))).toEqual([
-      'App server has no database', 'Web hosting cannot send so many films', 'The data in Database is gone', 'App server gets more than it can handle', 'Chaos monkey switches off App server',
-      'CDN has no room for more films', 'App server is stuck waiting for Star service', 'Load balancer stopped working', 'Video box is full',
+      'App server has no database', 'Web hosting cannot send so many films', 'The data in Database is gone', 'App server gets more than it can handle', 'Chaos monkey switches off App server', 'Database is the bottleneck',
+      'CDN has no room for more films', 'App server is stuck waiting for Star service', 'Load balancer stopped working', 'Database is the bottleneck', 'App server gets more than it can handle', 'Your name (DNS) stopped working',
+      'Cutting machine has no free hand', 'Picture team stopped working', 'Video box is full', 'App server has no AI model',
     ]);
   });
   it('needs at most one new component in every chapter, and keeps everything that was there', () => {
     FILMS.forEach((c, i) => {
       const had = c.start().nodes.map((n) => n.id);
       expect(c.solution().nodes.filter((n) => !had.includes(n.id)).length, c.id).toBeLessThanOrEqual(1);
-      if (i) expect(FILMS[i - 1].solution().nodes.filter((n) => !had.includes(n.id)), c.id).toEqual([]);
+      if (i) expect(FILMS[i - 1].solution().nodes.filter((n) => n.kind !== 'attacker' && !had.includes(n.id)), c.id).toEqual([]);
       const rps = Number(c.facts.users!.rps);
       if (i) expect(rps, c.id).toBeGreaterThanOrEqual(Number(FILMS[i - 1].facts.users!.rps));
     });
@@ -112,6 +114,35 @@ describe('the film story', () => {
     }
     expect(FILMS.map((c) => Number(c.year))).toEqual([...FILMS.map((c) => Number(c.year))].sort((a, b) => a - b));
     expect(TALES.netkon.note).toContain('not connected to Netflix');
+  });
+  it('cannot be solved by only buying more of the same', () => {
+    const grown = (id: string, sizes: Record<string, Config>) => {
+      const d = withFacts(chapter(id), chapter(id).start());
+      for (const [part, cfg] of Object.entries(sizes)) Object.assign(node(d, part).cfg, cfg);
+      return judge(chapter(id), play(chapter(id), d)).every((g) => g.passed);
+    };
+    expect(grown('the-long-list', { db: { replicas: 2 } })).toBe(false);
+    expect(grown('same-front-page', { db: { replicas: 2 }, db2: { replicas: 1 } })).toBe(false);
+    expect(grown('mad-television', { app: { copies: 12 } })).toBe(false);
+    expect(grown('one-film-many-sizes', { cutter: { copies: 3 } })).toBe(false);
+  });
+  it('blames the call to a sleeping team, and not the list of films to cut', () => {
+    const c = chapter('every-press');
+    const d = withFacts(c, c.start());
+    const sim = startRun(c, d);
+    for (let s = 0; s < 60; s++) {
+      applyEvents(c, d, sim, s, s + 1);
+      sim.runUntil((s + 1) * 1000);
+    }
+    const all = explain(c, d, sim.history, sim.totals(), ['success', 'unheard']);
+    expect(all.find((f) => f.goals?.includes('unheard'))!.why).toContain('one by one');
+    expect(all.some((f) => f.title.includes('nobody'))).toBe(false);
+  });
+  it('ends with a page that has the real name of every job', () => {
+    const last = FILMS[FILMS.length - 1].solution();
+    for (const { job, kinds } of JOBS) for (const k of kinds) expect(mineFor(last, k).length, job).toBeGreaterThan(0);
+    const used = new Set(last.nodes.map((n) => n.kind).filter((k) => k !== 'users'));
+    for (const k of used) expect(AT_NETFLIX[k], k).toBeDefined();
   });
   it('uses its own words', () => {
     expect(goalsOf(chapter('three-dark-days')).join()).toContain('orders are lost');

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { isFree } from '../content/challenges';
 import { REAL_NAMES } from '../content/names';
+import { AT_NETFLIX } from '../content/netflix';
 import { explain } from '../content/explain';
 import { CATALOG, monthlyCost, whyNotConnect, type Field } from '../engine/catalog';
 import { diagnose, type Finding } from '../engine/diagnose';
@@ -103,7 +104,7 @@ function Inspector({ node }: { node: DesignNode }) {
   return (
     <div className={`inspector family-${part.family}`}>
       <header>
-        <PartArt kind={node.kind} size={74} state={{ machines, fill: sim.fill(node.id), waiting: stats?.waiting ?? 0, active: false }} />
+        <PartArt kind={node.kind} id={node.id} size={74} state={{ machines, fill: sim.fill(node.id), waiting: stats?.waiting ?? 0, active: false }} />
         <div>
           <label className="name"><span className="hidden">Name</span><input id="part-name" value={node.name} maxLength={40} onChange={(e) => rename(node.id, e.target.value)} /></label>
           <p><span className={`badge is-${state}`}>{HEALTH_TEXT[state]}</span> {cost > 0 && <span>{money(cost)} a month</span>}</p>
@@ -183,6 +184,12 @@ function Inspector({ node }: { node: DesignNode }) {
           <div className="at-work">
             <p><b>At work.</b> Also called {REAL_NAMES[node.kind]!.also}. For example:</p>
             <ul>{REAL_NAMES[node.kind]!.products.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        )}
+        {challenge?.tale === 'netkon' && AT_NETFLIX[node.kind] && (
+          <div className="at-netflix">
+            <p><b>At Netflix: {AT_NETFLIX[node.kind]!.name}.</b> {AT_NETFLIX[node.kind]!.text}</p>
+            <p><b>In your own project.</b> {AT_NETFLIX[node.kind]!.yours}</p>
           </div>
         )}
         <p><b>When to use it.</b> {part.use}</p>

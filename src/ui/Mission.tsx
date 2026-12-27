@@ -89,7 +89,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
           ) : null}
           <div className="row">
             {outcome.passed && next && <button className="primary" onClick={() => openChapter(next.id)}>Next: {next.title}</button>}
-            {outcome.passed && !next && <button className="primary" onClick={() => useStore.getState().show('company')}>See your company</button>}
+            {outcome.passed && !next && <button className="primary" onClick={() => useStore.getState().show(tale.id === 'netkon' ? 'today' : 'company')}>{tale.id === 'netkon' ? 'Compare it with Netflix today' : 'See your company'}</button>}
             {!outcome.passed && <button className="primary" onClick={() => useStore.setState({ outcome: null, peek: false })}>Change the design</button>}
           </div>
         </>

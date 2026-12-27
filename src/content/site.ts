@@ -261,6 +261,11 @@ Object.assign(FEATURES, {
     why: 'Your page now shows for how many days nothing went wrong. The team is proud of the number.',
     means: 'From now on, everybody can see it when you fail.',
   },
+  'the-long-list': {
+    name: 'What you watched',
+    why: '"What was the name of that film with the bus?" Now people can look back at everything they ever watched.',
+    means: 'The list of each viewer gets longer every evening, and nobody ever deletes anything.',
+  },
   'next-door': {
     name: 'Sharp pictures (HD)',
     why: 'New televisions are huge, and on them your films look like soup. Now they are sharp.',
@@ -276,10 +281,40 @@ Object.assign(FEATURES, {
     why: 'Everybody is home for the holidays. You put together some films that all of them like.',
     means: 'It will be the busiest evening of the year, and nobody at your company wants to work.',
   },
+  'same-front-page': {
+    name: 'Rows made for you',
+    why: 'You liked the crab? Then you may like these four too. Every viewer sees other rows.',
+    means: 'One page for everybody was easy. Now you make a new one for each of 13 million people.',
+  },
+  'mad-television': {
+    name: 'On every screen',
+    why: 'People watch on phones, on game consoles, and on televisions that you have never heard of.',
+    means: 'You do not write the software for all of them. Some of it will be bad.',
+  },
+  'which-part': {
+    name: 'Is it only me?',
+    why: 'When the picture stops, people ask their neighbours. Now your page says if everything works.',
+    means: 'To tell them, you have to know it yourself.',
+  },
+  'one-film-many-sizes': {
+    name: 'Choose the picture',
+    why: 'Small for the bus, normal for the sofa, very sharp for the big television.',
+    means: 'Every film must be ready in many sizes, before the first person asks for it.',
+  },
+  'every-press': {
+    name: 'The five most loved',
+    why: 'People like to watch what others watch. This list is new every hour.',
+    means: 'To count, somebody has to hear about every press of a button.',
+  },
   'the-big-fight': {
     name: 'A live show',
     why: 'Sport is what people still watch at the same moment. You want to be there too.',
     means: 'Nobody can put a live picture into the boxes the night before.',
+  },
+  'what-tonight': {
+    name: 'Choose for me',
+    why: 'One button, and the film begins. No more twenty minutes of looking.',
+    means: 'Somebody has to guess what one person likes, a few hundred times every second.',
   },
 } satisfies Record<string, Feature>);
 
