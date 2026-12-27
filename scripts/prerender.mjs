@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { build } from 'vite';
 
-const SITE = (process.env.SITE_URL ?? 'https://manois.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL ?? 'https://manois.dev').replace(/\/$/, '');
 const TEMP = resolve('node_modules/.prerender');
 
 await build({ logLevel: 'error', publicDir: false, ssr: { noExternal: true }, build: { ssr: 'src/seo/entry.tsx', outDir: TEMP, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'entry.mjs' } } } });

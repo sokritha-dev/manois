@@ -1,6 +1,6 @@
 # <img src="docs/logo/manois-icon.svg" width="44" align="center" alt="" /> Manois
 
-**[Play it now](https://manois.vercel.app/)** · [All parts and words, explained simply](https://manois.vercel.app/system-design-words/)
+**[Play it now](https://manois.dev/)** · [All parts and words, explained simply](https://manois.dev/system-design-words/)
 
 Manois is a system design playground. The name means pineapple in Khmer.
 
@@ -54,7 +54,7 @@ npm run dev
 
 There is no server and no account. Everything is saved in the browser.
 
-The build also writes the front page and the words page as plain HTML, with a sitemap, so search engines can read them. Set `SITE_URL` when your site has another address than `https://manois.vercel.app`.
+The build also writes the front page and the words page as plain HTML, with a sitemap, so search engines can read them. Set `SITE_URL` when your site has another address than `https://manois.dev`.
 
 To host it on Vercel, import the repository. `vercel.json` sets the build and the security headers, including a content security policy. On another host, copy those headers.
 

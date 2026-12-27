@@ -802,10 +802,10 @@ test('search engines find text, a title and a picture without running anything',
     expect(title.length).toBeLessThan(65);
     expect(about.length).toBeGreaterThan(70);
     expect(about.length).toBeLessThan(170);
-    expect(html).toContain(`<link rel="canonical" href="https://manois.vercel.app${path}"`);
+    expect(html).toContain(`<link rel="canonical" href="https://manois.dev${path}"`);
     expect(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1])['@graph'].length).toBeGreaterThan(1);
   }
-  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://manois.vercel.app/sitemap.xml');
+  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: https://manois.dev/sitemap.xml');
   expect(await (await request.get('/sitemap.xml')).text()).toContain('system-design-words/');
   for (const file of ['/og.png', '/favicon.svg', '/apple-touch-icon.png', '/site.webmanifest']) expect((await request.get(file)).ok(), file).toBe(true);
 });
