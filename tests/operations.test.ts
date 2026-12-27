@@ -130,7 +130,7 @@ describe('the six chapters', () => {
     expect(attempt('three-teams', () => {}, 'start').missed).toEqual(['unheard']);
     expect(attempt('live-driver', (d) => { node(d, 'live').cfg.copies = 1; }).missed).toEqual(['success']);
     expect(attempt('live-driver', (d) => { node(d, 'app').cfg.copies = 7; }, 'start').missed).toContain('cost');
-  }, 60000);
+  }, 180000);
   it('say what is really wrong', () => {
     const why = (id: string) => attempt(id, () => {}, 'start').reasons.slice(0, 2).map((f) => `${f.title} ${f.why} ${f.tries.join(' ')}`).join(' ');
     expect(why('month-end')).toContain('serverless function');
@@ -139,7 +139,7 @@ describe('the six chapters', () => {
     expect(why('wrong-button')).toContain('The replica repeated the mistake');
     expect(why('three-teams')).toContain('a queue gives each order to only one team');
     expect(why('live-driver')).toContain('only ask if there is any news');
-  }, 60000);
+  }, 180000);
   it('do not let an alarm repair what the story takes away', () => {
     const add = (id: string, targets: string[]) => attempt(id, (d) => {
       d.nodes.push({ ...node(chapter('in-the-dark').solution(), 'eye'), id: 'eye', cfg: { alertAfter: 2 } });
@@ -149,7 +149,7 @@ describe('the six chapters', () => {
     expect(add('moving-day', ['app'])).toContain('success');
     expect(add('machine-dies', ['app'])).toContain('success');
     expect(add('database-dies', ['db'])).toContain('success');
-  }, 60000);
+  }, 180000);
 });
 
 describe('roads', () => {

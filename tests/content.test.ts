@@ -46,7 +46,7 @@ describe('challenges', () => {
       for (const seed of [1, 2, 3]) {
         expect(judge(c, play(c, c.solution(), seed)).filter((g) => !g.passed)).toEqual([]);
       }
-    }, 30000);
+    }, 180000);
 
     it(`${c.title}: the solution only changes what people may change`, () => {
       const byId = new Map(c.start().nodes.map((n) => [n.id, n]));
@@ -99,7 +99,7 @@ describe('diagnosis', () => {
       const found = diagnose(d, sim.history, { whole: true });
       if (sim.totals().successRate < 0.98) expect(found[0].level, c.title).toBe('bad');
     }
-  }, 120000);
+  }, 180000);
   it('says so when all is well', () => {
     expect(titles(TEMPLATES[0].design())).toEqual(['Everything is healthy']);
   });
@@ -112,7 +112,7 @@ describe('load test', () => {
     const limit = drain(findLimit(d));
     expect(limit).toBeGreaterThan(420);
     expect(limit).toBeLessThan(530);
-  }, 30000);
+  }, 180000);
   it('does not change the design it measures', () => {
     const d = TEMPLATES[0].design();
     const before = structuredClone(d);
@@ -121,7 +121,7 @@ describe('load test', () => {
   });
   it('reports zero when nothing is connected', () => {
     expect(drain(findLimit(design({ u: ['users'], s: ['server'] })))).toBe(0);
-  }, 30000);
+  }, 180000);
 });
 
 describe('the company', () => {

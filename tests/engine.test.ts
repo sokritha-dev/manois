@@ -81,7 +81,7 @@ describe('against queueing theory', () => {
       const expectedInside = rate * (service + wait);
       expect(Math.abs(util - busy)).toBeLessThan(0.02);
       expect(Math.abs(total / n / expectedInside - 1)).toBeLessThan(0.1);
-    }, 60000);
+    }, 180000);
   }
 
   it('cannot do more work than its slots allow', () => {

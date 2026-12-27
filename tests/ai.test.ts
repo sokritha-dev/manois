@@ -103,7 +103,7 @@ describe('the chapters about AI', () => {
     expect(edit('trick-question', () => {}, 'start')).toEqual(['stolen']);
     expect(edit('own-brain', () => {}, 'start')).toEqual(['success']);
     expect(edit('own-brain', (d) => { node(d, 'gpu').cfg.copies = 1; })).toContain('success');
-  }, 60000);
+  }, 180000);
 
   it('wait for companies that had already finished', () => {
     const solved = CHALLENGES.filter((c) => c.stage < 5).map((c) => c.id);

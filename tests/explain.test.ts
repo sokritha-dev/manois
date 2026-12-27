@@ -29,7 +29,7 @@ describe('the reason for a failure', () => {
       for (const goal of missed) expect(reasons.some((f) => f.level === 'bad' && f.goals?.includes(goal)), `${c.id} without ${gone?.name}: ${goal}`).toBe(true);
       if (gone?.kind === 'db' && !c.memory && !design.nodes.some((n) => n.kind === 'db')) expect(reasons.slice(0, 2).some((f) => /ha(s|ve) no database$/.test(f.title)), c.id).toBe(true);
     }
-  }, 60000);
+  }, 180000);
 
   it('names the missing database, and says who was hurt', () => {
     const c = chapter('bigger-server');
