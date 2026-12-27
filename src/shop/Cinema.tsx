@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FILMS } from '../content/films';
-import { FILM_LIST, Marquee, Poster, type Film } from './Posters';
+import { FILM_LIST, filmOf, Marquee, Poster, type Film } from './Posters';
 import { address } from './Shop';
 import type { SiteProps } from './Site';
 import './shop.css';
@@ -53,7 +53,7 @@ export function Cinema({ name, chapter, show, weather }: SiteProps) {
   const card = (f: Film, i: number) => (
     <li key={f.id}>
       <button type="button" className="film" onClick={() => start(f, online ? 'play' : 'disc')} aria-label={online ? `Watch ${f.title}` : `Send me ${f.title}`}><Poster film={f} /><span className="over">{online ? <Play /> : 'Send it'}</span>{has('next-door') && i < 4 && <em className={`sharp${i === 0 ? mark('next-door') : ''}`}>HD</em>}</button>
-      <b>{f.title}</b><small>{f.year}, {f.minutes} minutes</small>
+      <b>{f.title}</b><small>{f.year}</small>
       {has('sick-star') && <span className={`stars${i === 0 ? mark('sick-star') : ''}`} aria-label={`${f.stars} of 5 stars`}>{'★'.repeat(f.stars)}<i>{'★'.repeat(5 - f.stars)}</i></span>}
     </li>
   );
@@ -80,15 +80,15 @@ export function Cinema({ name, chapter, show, weather }: SiteProps) {
               {words && <p role="status" className="says-so">{words}</p>}
             </div>
           </section>
-          {has('three-dark-days') && !has('next-door') && <section className={`parcel${mark('three-dark-days')}`}><h3>Where is my disc?</h3><p>{asked ? '"Last Bus to Kampot" left our house this morning. The postman says hello.' : 'See where your film is, from our shelf to your door.'}</p><button type="button" onClick={() => setAsked(true)}>Find it</button></section>}
-          {has('christmas-eve') && <section className={`holiday${mark('christmas-eve')}`}><h3>Films for the whole family</h3><p>Everybody is home tonight. Here is something that grandmother and the children both like.</p><button type="button" onClick={() => start(FILM_LIST[5], 'play')}><Play />A House on Long Legs</button></section>}
-          {has('same-front-page') && <section className={`shelf${mark('same-front-page')}`}><h3>Because you liked the crab</h3><ul className="again">{['kite', 'house', 'drum', 'bus'].map((id) => FILM_LIST.find((f) => f.id === id)!).map((f) => <li key={f.id}><button type="button" className="film" onClick={() => start(f, 'play')} aria-label={`Watch ${f.title}, chosen for you`}><Poster film={f} /><span className="over"><Play /></span></button><b>{f.title}</b></li>)}</ul></section>}
-          {has('every-press') && <section className={`shelf loved${mark('every-press')}`}><h3>The five most loved tonight</h3><ol>{['house', 'crab', 'umbrella', 'bus', 'kite'].map((id, i) => <li key={id}><i>{i + 1}</i><b>{FILM_LIST.find((f) => f.id === id)!.title}</b></li>)}</ol></section>}
+          {has('three-dark-days') && !has('next-door') && <section className={`parcel${mark('three-dark-days')}`}><h3>Where is my disc?</h3><p>{asked ? '"The Thief of Bagdad" left our house this morning. The postman says hello.' : 'See where your film is, from our shelf to your door.'}</p><button type="button" onClick={() => setAsked(true)}>Find it</button></section>}
+          {has('christmas-eve') && <section className={`holiday${mark('christmas-eve')}`}><h3>Films for the whole family</h3><p>Everybody is home tonight. Here is something that grandmother and the children both like.</p><button type="button" onClick={() => start(filmOf('gertie'), 'play')}><Play />Gertie the Dinosaur</button></section>}
+          {has('same-front-page') && <section className={`shelf${mark('same-front-page')}`}><h3>Because you liked the dinosaur</h3><ul className="again">{['gertie', 'moon', 'thief', 'pirate'].map(filmOf).map((f) => <li key={f.id}><button type="button" className="film" onClick={() => start(f, 'play')} aria-label={`Watch ${f.title}, chosen for you`}><Poster film={f} /><span className="over"><Play /></span></button><b>{f.title}</b></li>)}</ul></section>}
+          {has('every-press') && <section className={`shelf loved${mark('every-press')}`}><h3>The five most loved tonight</h3><ol>{['thief', 'lost-world', 'phantom', 'moon', 'gertie'].map((id, i) => <li key={id}><i>{i + 1}</i><b>{filmOf(id).title}</b></li>)}</ol></section>}
           {has('many-small') && <section className={`shelf${mark('many-small')}`}><h3>Go on watching</h3><ul className="again">{FILM_LIST.filter((f) => f.seen).map((f) => <li key={f.id}><button type="button" className="film" onClick={() => start(f, 'play')} aria-label={`Go on with ${f.title}`}><Poster film={f} /><span className="over"><Play /></span></button><span className="seen"><i style={{ width: `${f.seen}%` }} /></span><b>{f.title}</b></li>)}</ul></section>}
           <section className="shelf"><h3>{online ? 'Everybody is watching' : 'New on the shelf'}</h3><ul>{FILM_LIST.map(card)}</ul></section>
-          {has('the-long-list') && <section className={`shelf before${mark('the-long-list')}`}><h3>What you watched</h3><ul>{([['Sunday', 'bus'], ['Friday', 'crab'], ['Friday', 'crab'], ['Tuesday', 'umbrella']] as const).map(([day, id], i) => <li key={i}><span>{day}</span><b>{FILM_LIST.find((f) => f.id === id)!.title}</b></li>)}</ul></section>}
+          {has('the-long-list') && <section className={`shelf before${mark('the-long-list')}`}><h3>What you watched</h3><ul>{([['Sunday', 'thief'], ['Friday', 'lost-world'], ['Friday', 'lost-world'], ['Tuesday', 'moon']] as const).map(([day, id], i) => <li key={i}><span>{day}</span><b>{filmOf(id).title}</b></li>)}</ul></section>}
           {has('mad-television') && <section className={`screens${mark('mad-television')}`}><h3>On every screen you have</h3><svg viewBox="0 0 240 70" role="img" aria-label="A television, a tablet, a phone and a game console"><g fill="#0e4a52"><rect x="4" y="6" width="84" height="50" rx="4" /><rect x="34" y="58" width="24" height="5" rx="2" /><rect x="104" y="14" width="36" height="48" rx="5" /><rect x="156" y="24" width="20" height="38" rx="4" /><path d="M196 34h32a10 10 0 0 1 10 12l-3 12c-1 5-7 5-10 1l-4-5h-18l-4 5c-3 4-9 4-10-1l-3-12a10 10 0 0 1 10-12Z" /></g><path d="M38 22V42L56 32ZM116 30V46L130 38ZM162 36V50L173 43Z" fill="#f3b02f" /><circle cx="222" cy="44" r="3" fill="#f3b02f" /><path d="M200 44h10M205 39v10" stroke="#f3b02f" strokeWidth="3" /></svg></section>}
-          <footer><b>{name}</b><p>A cinema that never closes.</p>{has('which-part') && <p className={`works${mark('which-part')}`}><i />{weather && weather.page < 0.9 ? 'We have a problem, and we are working on it.' : 'Is it only you? Yes. Everything works here.'}</p>}</footer>
+          <footer><b>{name}</b><p>A cinema that never closes. Real films and posters from 1902 to 1926, free for everybody.</p>{has('which-part') && <p className={`works${mark('which-part')}`}><i />{weather && weather.page < 0.9 ? 'We have a problem, and we are working on it.' : 'Is it only you? Yes. Everything works here.'}</p>}</footer>
         </>}
       </div>
     </div>

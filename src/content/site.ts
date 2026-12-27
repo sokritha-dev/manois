@@ -263,7 +263,7 @@ Object.assign(FEATURES, {
   },
   'the-long-list': {
     name: 'What you watched',
-    why: '"What was the name of that film with the bus?" Now people can look back at everything they ever watched.',
+    why: '"What was the name of that film with the flying horse?" Now people can look back at everything they ever watched.',
     means: 'The list of each viewer gets longer every evening, and nobody ever deletes anything.',
   },
   'next-door': {
@@ -283,7 +283,7 @@ Object.assign(FEATURES, {
   },
   'same-front-page': {
     name: 'Rows made for you',
-    why: 'You liked the crab? Then you may like these four too. Every viewer sees other rows.',
+    why: 'You liked the dinosaur? Then you may like these four too. Every viewer sees other rows.',
     means: 'One page for everybody was easy. Now you make a new one for each of 13 million people.',
   },
   'mad-television': {

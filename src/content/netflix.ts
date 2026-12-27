@@ -39,7 +39,7 @@ export const LEFT_OUT: [string, string][] = [
   ['Sign-in and payments', 'Who are you, and did you pay this month?'],
   ['Protection from copying (DRM)', 'Film studios ask for it. The player gets a key for each film.'],
   ['A picture that changes size', 'When your line gets slow, the player takes the smaller pieces.'],
-  ['Search', 'Finding "crab" even when somebody types "carb".'],
+  ['Search', 'Finding "pirate" even when somebody types "pirat".'],
   ['Two versions at once (A/B test)', 'Half of the people see a new button. Do they watch more?'],
 ];
 

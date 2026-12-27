@@ -313,7 +313,7 @@ const STORIES: Story[] = [
     id: 'what-tonight', level: 'Advanced', title: 'What should I watch?', year: '2025',
     stage: 3, income: 36000000, customers: 70000000,
     story: 'It is evening. Somebody opens your page, looks at films for twenty minutes, finds nothing, and goes to bed. You have ten thousand films, and that is the problem. So today there is a new button: "Choose for me". Your servers cannot answer it. They only know what each person watched. Something has to learn from it, and answer in less than half a second.',
-    win: '"Choose for me" chose a film about a crab. She has watched it four times.',
+    win: '"Choose for me" chose a film about a dinosaur. She has watched it four times.',
     goals: { success: 0.99, p95: 500, cost: 6600 },
     hints: ['This is not a question for a database. The answer is written nowhere. It has to be guessed, from what this person and millions of others liked.', 'Look under AI. A rented model needs seconds for an answer, and you pay for each question. You have hundreds of questions a second, all day.', 'You could run a model yourself, on machines with a graphics card (GPU). Add your own AI server, and connect the app server to it, and the server in the west region too.', 'One machine answers 24 questions at the same time. If there is a line, add machines.'],
     lesson: 'A model learns from what millions of people did, and guesses what one person would like. It is never sure, so it is good for "maybe you like this", and bad for "how much do I have to pay". Look at your design. The films, the saved places, the list of news: each part you built is needed before this button can work.',

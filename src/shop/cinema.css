@@ -7,13 +7,13 @@
 .tonight { display: grid; gap: 20px; padding-block: 24px; background: var(--deep); color: #fbf4e4; }
 .tonight h2 { font-size: clamp(26px, 6cqi, 50px); font-weight: 750; text-wrap: balance; } .tonight > div:last-child { display: grid; gap: 12px; align-content: center; justify-items: start; }
 .tonight .buttons button { display: inline-flex; align-items: center; gap: 8px; } .shop.cinema .tonight .second { background: #f3b02f; color: #2b1a16; } .shop.cinema .tonight .second:hover { background: #ffc552; }
-.screen { width: min(100%, 230px); border: 7px solid #f3b02f; border-radius: 6px; overflow: hidden; line-height: 0; } .poster { width: 100%; height: auto; display: block; }
+.screen { width: min(100%, 230px); border: 7px solid #f3b02f; border-radius: 6px; overflow: hidden; line-height: 0; } .poster { width: 100%; height: auto; aspect-ratio: 12 / 17; object-fit: contain; display: block; }
 .screen.plays .poster { animation: film-plays 6s ease-in-out infinite alternate; } @keyframes film-plays { to { transform: scale(1.18) translateY(-3%); } }
 .says-so { padding: 7px 12px; border-radius: 8px; background: #ffffff1f; font-weight: 600; }
 .shelf { padding-block: 22px 8px; display: grid; gap: 14px; } .shelf h3, .parcel h3, .holiday h3 { font-size: 22px; color: var(--deep); }
 .shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px; } .shelf .again { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .shelf li { display: grid; gap: 3px; align-content: start; } .shelf li > b { line-height: 1.25; font-size: 14px; } .shelf small { color: var(--mute); font-size: 12.5px; }
-.shop.cinema .film { position: relative; padding: 0; border-radius: 6px; overflow: hidden; background: none; line-height: 0; } .again .poster { aspect-ratio: 4 / 3; }
+.shop.cinema .film { position: relative; padding: 0; border-radius: 6px; overflow: hidden; background: none; line-height: 0; } .again .poster { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 24%; }
 .film .over { position: absolute; inset: auto 8px 8px auto; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 17px; background: #fbf4e4; color: #2b1a16; font-size: 12.5px; line-height: 1; } .film:hover .over { background: #f3b02f; }
 .film .sharp { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 5px; background: #2b1a16; color: #f7d774; font-size: 12px; font-weight: 750; line-height: 1.2; font-style: normal; }
 .stars { color: #c98a10; letter-spacing: 1px; line-height: 1.2; } .stars i { color: #dccfb4; font-style: normal; }

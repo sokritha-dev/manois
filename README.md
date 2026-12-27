@@ -73,6 +73,17 @@ It is a model for understanding, not for choosing exact server sizes. Networks a
 
 The flags come from [country-flag-icons](https://www.npmjs.com/package/country-flag-icons) (MIT). The flag of Cambodia comes from [svg-country-flags](https://www.npmjs.com/package/svg-country-flags) (public domain, originally from Wikipedia).
 
+The film posters on the NetKon website are real. All of them are marked as public domain on Wikimedia Commons, because they were published before 1929 or their artist died more than 70 years ago. In a few countries the rules are different.
+
+| Film | Year | Picture |
+| --- | --- | --- |
+| A Trip to the Moon | 1902 | [Georges Méliès](https://commons.wikimedia.org/wiki/File:Voyage_dans_la_Lune_affiche.jpg) |
+| Gertie the Dinosaur | 1914 | [Box Office Attraction Co.](https://commons.wikimedia.org/wiki/File:Gertie_the_Dinosaur_poster.jpg) |
+| The Thief of Bagdad | 1924 | [Anton Grot](https://commons.wikimedia.org/wiki/File:The_Thief_of_Bagdad_(1924)_-_film_poster.jpg) |
+| The Lost World | 1925 | [First National Pictures](https://commons.wikimedia.org/wiki/File:The_Lost_World_(1925)_-_film_poster_(cropped).jpg) |
+| The Phantom of the Opera | 1925 | [Universal Pictures](https://commons.wikimedia.org/wiki/File:The_Phantom_of_the_Opera_(1925_film).jpg) |
+| The Black Pirate | 1926 | [Unknown artist](https://commons.wikimedia.org/wiki/File:Black_pirate_1926_poster.jpg) |
+
 ## License
 
 MIT

@@ -34,7 +34,7 @@ export const TALES: Record<TaleId, Tale> = {
   netkon: {
     id: 'netkon', title: 'The film company', about: 'From films by post to 65 million people at the same moment. The company is invented, but its problems really happened at Netflix.', shop: 'NetKon', stages: FILM_STAGES, chapters: FILMS,
     finished: 'From a room full of discs to a button that knows what you like. Solve a chapter again with a smaller bill to raise your profit.',
-    note: 'NetKon is an invented company. Its name is "net" and "kon", the Khmer word for film. This game is not connected to Netflix.',
+    note: 'NetKon is an invented company. Its name is "net" and "kon", the Khmer word for film. The films on its website are real, and old enough to be free for everybody. This game is not connected to Netflix.',
     moves: [
       { now: 'You leave the post room.', text: 'You know who has every disc, people can press play, and three dark days cannot happen to you again. Now you move to rented computers in the cloud.' },
       { now: 'Your films live in the cloud.', text: 'A monkey pulled your plugs, the stars were slow, and a whole region went dark at Christmas. People kept watching.' },
