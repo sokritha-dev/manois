@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { CHALLENGES, STAGES, type Level } from '../content/challenges';
+import { CHALLENGES, STAGES, type Level, type TaleId } from '../content/challenges';
 import { makeNode } from '../engine/catalog';
 import type { Design } from '../engine/types';
 import { taleOf, TALES } from '../content/tales';
-import { Cinema } from '../shop/Cinema';
+import { Site } from '../shop/Site';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
 import { DEFAULT_NAME } from '../state/progress';
@@ -122,23 +122,41 @@ function StoryScroll() {
   );
 }
 
-/** The second story, about a film company, with the real years. */
-function FilmStory() {
-  const { chapters, shop, note } = TALES.netkon;
-  const start = () => {
-    openTale('netkon');
+/** One entry for each big site. A new story needs one more entry here, and its colours in landing.css. */
+const BIG_SITES: { tale: TaleId; title: string; text: string; open: string }[] = [
+  {
+    tale: 'netkon', title: 'NetKon, the film company', open: 'Open the cinema',
+    text: 'You begin in 1998 with a room full of discs, and end in 2025 with films in many sizes, a front door for a thousand kinds of screens, and a button that knows what you like. Its problems happened at Netflix.',
+  },
+];
+
+function BigSites() {
+  const start = (tale: TaleId) => {
+    openTale(tale);
     location.hash = 'journey';
   };
   return (
-    <section className="film-story" id="films">
-      <div className="film-head">
-        <h2>Now build a film company.</h2>
-        <p>A second story, in {chapters.length} chapters. You begin with a room full of discs in 1998, and end with a system for the whole world: films in many sizes, a front door for a thousand kinds of screens, and a button that knows what you like. Its problems happened at Netflix, and after each chapter you read what they really did. At the end, you see your design next to theirs, and how to build a small one yourself.</p>
-        <button className="solid" onClick={start}>Open the cinema</button>
-        <p className="small">{note}</p>
+    <section className="big-sites" id="big-sites">
+      <div className="big-head">
+        <h2>Build the sites you use every day.</h2>
+        <p>How does a small website become a giant? Begin on its first day, and solve the problems that a real company had, year by year. After each chapter, you read what they really did. At the end, you see your design next to theirs, and how to build a small one yourself.</p>
+        <p className="next-sites">More big sites are on the way.</p>
       </div>
-      <div className="site-frame" aria-hidden="true" inert><div className="site-page"><Cinema name={shop} chapter={chapters.length - 2} /></div></div>
-      <ol className="years">{chapters.map((c) => <li key={c.id}><b>{c.year}</b>{c.title}</li>)}</ol>
+      {BIG_SITES.map(({ tale, title, text, open }) => {
+        const { chapters, shop, note } = TALES[tale];
+        return (
+          <article key={tale} className={`big-site site-${tale}`}>
+            <div className="site-words">
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <button className="solid" onClick={() => start(tale)}>{open}</button>
+              <p className="small">{chapters.length} chapters. {note}</p>
+            </div>
+            <div className="site-frame" aria-hidden="true" inert><div className="site-page"><Site tale={tale} name={shop} chapter={chapters.length - 2} /></div></div>
+            <ol className="years">{chapters.map((c) => <li key={c.id}><b>{c.year}</b>{c.title}</li>)}</ol>
+          </article>
+        );
+      })}
     </section>
   );
 }
@@ -151,7 +169,7 @@ export function Landing() {
     <div className="landing">
       <header>
         <a className="brand" href="#home"><Logo /><Brand /></a>
-        <nav aria-label="Main"><a href="#company">Story</a><a href="#security">Security</a><a href="#chapters">Chapters</a><a href="#films">Film story</a><Start /></nav>
+        <nav aria-label="Main"><a href="#company">Story</a><a href="#security">Security</a><a href="#chapters">Chapters</a><a href="#big-sites">Big sites</a><Start /></nav>
       </header>
       <main>
         <Hero />
@@ -176,7 +194,7 @@ export function Landing() {
             ))}
           </div>
         </section>
-        <FilmStory />
+        <BigSites />
       </main>
       <footer>
         <h2>What would break first in yours?</h2>

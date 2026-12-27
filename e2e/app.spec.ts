@@ -148,8 +148,10 @@ test('the word for pineapple opens the playground, also when the internet is slo
 
 test('the film company is a story of its own @phone', async ({ page, isMobile }) => {
   await company(page, 'photos', { name: 'Svay Srok' });
-  await page.goto('/?again#films');
-  await expect(page.locator('.film-story')).toContainText('not connected to Netflix');
+  await page.goto('/?again#big-sites');
+  if (!isMobile) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Big sites' })).toHaveAttribute('href', '#big-sites');
+  await expect(page.locator('.big-sites .next-sites')).toBeInViewport();
+  await expect(page.locator('.big-site')).toContainText('not connected to Netflix');
   await page.getByRole('button', { name: 'Open the cinema' }).click();
   await expect(page.locator('.intro')).toContainText('Chapter 1 of 16');
   await expect(page.locator('.intro .cinema')).toContainText('NetKon');

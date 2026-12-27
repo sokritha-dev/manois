@@ -91,7 +91,7 @@ The dots on connections show the rate of traffic and the share that fails. They 
 
 ## Add a story
 
-A story (`Tale` in `content/tales.ts`) has a company name, stages, chapters and party texts. `content/films.ts` is a small one to copy. Each story keeps its own progress: `state/progress.ts` puts its id before the storage keys. Its website is a component in `shop/`, chosen in `shop/Site.tsx`. A chapter about something that really happened has a `year` and a `really` text with links. Only write what a source says, and say clearly what is a guess.
+A story (`Tale` in `content/tales.ts`) has a company name, stages, chapters and party texts. `content/films.ts` is a small one to copy. Each story keeps its own progress: `state/progress.ts` puts its id before the storage keys. Its website is a component in `shop/`, chosen in `shop/Site.tsx`. On the front page, it gets one entry in `BIG_SITES` in `landing/Landing.tsx`, and its colours in `landing.css`. A chapter about something that really happened has a `year` and a `really` text with links. Only write what a source says, and say clearly what is a guess.
 
 ## Add a challenge
 
