@@ -29,3 +29,4 @@
 .before ul { display: grid; grid-template-columns: 1fr; gap: 0; } .before li { display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid var(--line); } .before span { width: 76px; color: var(--mute); font-size: 14px; }
 .screens { display: grid; gap: 10px; padding-block: 20px; } .screens h3 { font-size: 22px; color: var(--deep); } .screens svg { width: min(100%, 330px); height: auto; }
 .cinema .works { display: flex; align-items: center; gap: 8px; } .works i { width: 9px; height: 9px; border-radius: 50%; background: #6fd08c; }
+.about-film b { font-size: 17px; } .about-film span { opacity: 0.8; } .shelf li small { line-height: 1.35; }

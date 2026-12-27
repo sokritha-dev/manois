@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FILMS } from '../content/films';
-import { FILM_LIST, filmOf, Marquee, Poster, type Film } from './Posters';
+import { FIGHT, FILM_LIST, filmOf, Marquee, Poster, type Film } from './Posters';
 import { address } from './Shop';
 import type { SiteProps } from './Site';
 import './shop.css';
@@ -36,6 +36,8 @@ export function Cinema({ name, chapter, show, weather }: SiteProps) {
   const start = (film: Film, how: 'disc' | 'play') => {
     clearTimeout(timer.current);
     setShown({ film, state: 'waiting' });
+    // The big poster is at the top of the page, with the words about this film next to it.
+    page.current?.scrollTo({ top: 0, behavior: 'smooth' });
     timer.current = setTimeout(() => {
       const fine = Math.random() < (weather?.orders ?? 1);
       setShown({ film, state: how === 'play' ? (fine ? 'plays' : 'stuck') : fine ? 'sent' : 'lost' });
@@ -53,28 +55,30 @@ export function Cinema({ name, chapter, show, weather }: SiteProps) {
   const card = (f: Film, i: number) => (
     <li key={f.id}>
       <button type="button" className="film" onClick={() => start(f, online ? 'play' : 'disc')} aria-label={online ? `Watch ${f.title}` : `Send me ${f.title}`}><Poster film={f} /><span className="over">{online ? <Play /> : 'Send it'}</span>{has('next-door') && i < 4 && <em className={`sharp${i === 0 ? mark('next-door') : ''}`}>HD</em>}</button>
-      <b>{f.title}</b><small>{f.year}</small>
+      <b>{f.title}</b><small>{f.original ? `${f.original}, ${f.year}` : f.year}</small><small>{f.about}</small>
       {has('sick-star') && <span className={`stars${i === 0 ? mark('sick-star') : ''}`} aria-label={`${f.stars} of 5 stars`}>{'★'.repeat(f.stars)}<i>{'★'.repeat(5 - f.stars)}</i></span>}
     </li>
   );
   const hero = FILM_LIST[0];
+  const big = shown?.film ?? hero;
   return (
     <div className="shop cinema">
       <div className="address"><span className="lights" aria-hidden="true"><i /><i /><i /></span><span className="url"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.900" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{url}</span></div>
       <div className="page" ref={page} tabIndex={-1}>
         {down ? <div className="broken" role="alert"><b>This page is not working</b><p>{url} did not send an answer. Try again later.</p><code>Error 503</code></div> : <>
-          {has('the-big-fight') && <div className={`live-bar${mark('the-big-fight')}`}><b>Live</b> The old champion against the young star. Tonight, everywhere.<button type="button" onClick={() => start({ ...hero, title: 'The big fight' }, 'play')}>Watch the fight</button></div>}
+          {has('the-big-fight') && <div className={`live-bar${mark('the-big-fight')}`}><b>Live</b> The old champion against the young star. Tonight, everywhere.<button type="button" onClick={() => start(FIGHT, 'play')}>Watch the fight</button></div>}
           <header><a className="logo" href="#top" onClick={(e) => { e.preventDefault(); page.current?.scrollTo({ top: 0, behavior: 'smooth' }); }}><Marquee />{name}</a>{has('the-monkey') && <span className={`always${mark('the-monkey')}`}><i />Open for 412 days without a break</span>}</header>
           <section className="tonight">
-            <div className={`screen${shown?.state === 'plays' ? ' plays' : ''}`}><Poster film={shown?.film ?? hero} /></div>
+            <div className={`screen${shown?.state === 'plays' ? ' plays' : ''}`} style={{ backgroundColor: big.paper }}><Poster film={big} /></div>
             <div>
               <h2>{online ? 'Tonight, on your own sofa' : 'The cinema that comes by post'}</h2>
-              <p>{online ? hero.about : '925 films on disc. Choose one, and the postman brings it to your door.'}</p>
+              {!online && <p>925 films on disc. Choose one, and the postman brings it to your door.</p>}
+              <p className="about-film"><b>{big.title}</b> <span>{big.year}</span><br />{big.about}</p>
               <div className="buttons">
-                {online && <button type="button" className={mark('press-play').trim()} onClick={() => start(hero, 'play')}><Play />Watch now</button>}
+                {online && <button type="button" className={mark('press-play').trim()} onClick={() => start(big, 'play')}><Play />Watch now</button>}
                 {has('what-tonight')
                   ? <button type="button" className={`second${mark('what-tonight')}`} onClick={choose}>Choose for me</button>
-                  : <button type="button" className={`second${mark('film-by-post')}`} onClick={() => start(hero, 'disc')}>Send me the disc</button>}
+                  : <button type="button" className={`second${mark('film-by-post')}`} onClick={() => start(big, 'disc')}>Send me the disc</button>}
               </div>
               {has('one-film-many-sizes') && <div className={`sizes${mark('one-film-many-sizes')}`} role="group" aria-label="Picture">{['Small', 'Normal', 'Very sharp'].map((s, i) => <button key={s} type="button" aria-pressed={size === i} onClick={() => setSize(i)}>{s}</button>)}</div>}
               {words && <p role="status" className="says-so">{words}</p>}

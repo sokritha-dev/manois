@@ -178,6 +178,24 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await expect(page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /film company/ })).toContainText(isMobile ? '16 chapters' : '1 of 16 chapters');
 });
 
+test('the big poster and the words next to it are always about the same film', async ({ page }) => {
+  await page.goto('/#journey');
+  await page.evaluate(() => {
+    localStorage.setItem('system-playground:tale', '"netkon"');
+    localStorage.setItem('system-playground:netkon:solved', '["film-by-post"]');
+  });
+  await page.goto('/?again#journey');
+  const site = page.locator('.intro .cinema');
+  await expect(site.locator('.shelf li')).toHaveCount(6);
+  for (const title of ['The Lost World', 'Gertie the Dinosaur', 'The Thief of Bagdad', 'A Trip to the Moon', 'The Black Pirate', 'The Phantom of the Opera']) {
+    const card = site.locator('.shelf li', { hasText: title });
+    await card.getByRole('button', { name: `Watch ${title}` }).click();
+    await expect(site.locator('.screen img')).toHaveAttribute('alt', `Poster: ${title}`);
+    await expect(site.locator('.about-film')).toContainText(title);
+    await expect(site.locator('.about-film')).toContainText(await card.locator('small').last().innerText());
+  }
+});
+
 test('the end of the film story puts the design next to the real one @phone', async ({ page }) => {
   await page.goto('/#journey');
   await page.evaluate((solved) => {
