@@ -40,7 +40,7 @@ export interface Goals {
 }
 
 /** The stories of the game. Each has its own company, its own chapters and its own progress. */
-export type TaleId = 'pinego' | 'rongkon';
+export type TaleId = 'pinego' | 'netkon';
 
 /** What a real company did when it had the same problem. */
 export interface Really { text: string; links: { title: string; url: string }[] }

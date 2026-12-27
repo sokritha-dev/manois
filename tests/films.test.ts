@@ -111,15 +111,15 @@ describe('the film story', () => {
       expect([c.title, c.story, c.win, ...c.hints].join(' '), c.id).not.toMatch(/netflix/i);
     }
     expect(FILMS.map((c) => Number(c.year))).toEqual([...FILMS.map((c) => Number(c.year))].sort((a, b) => a - b));
-    expect(TALES.rongkon.note).toContain('not connected to Netflix');
+    expect(TALES.netkon.note).toContain('not connected to Netflix');
   });
   it('uses its own words', () => {
     expect(goalsOf(chapter('three-dark-days')).join()).toContain('orders are lost');
     expect(chapter('the-monkey').says).toBeDefined();
   });
   it('has a party for each stage, and an id of its own for each chapter', () => {
-    TALES.rongkon.stages.forEach((_, i) => expect(milestoneOf(i, TALES.rongkon).text.length).toBeGreaterThan(40));
-    expect(milestoneOf(1, TALES.rongkon).parts).toEqual(expect.arrayContaining(['box', 'monkey', 'lb']));
+    TALES.netkon.stages.forEach((_, i) => expect(milestoneOf(i, TALES.netkon).text.length).toBeGreaterThan(40));
+    expect(milestoneOf(1, TALES.netkon).parts).toEqual(expect.arrayContaining(['box', 'monkey', 'lb']));
     expect(new Set(ALL.map((c) => c.id)).size).toBe(ALL.length);
   });
 });

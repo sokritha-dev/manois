@@ -31,10 +31,10 @@ export const TALES: Record<TaleId, Tale> = {
       { now: 'You finished the whole story.', text: 'You started with one basket of pineapples. Now shops in many countries work with you, and nobody has to trust you for it. You can say why every part is there. That is system design.' },
     ],
   },
-  rongkon: {
-    id: 'rongkon', title: 'The film company', about: 'From films by post to 65 million people at the same moment. The company is invented, but its problems really happened at Netflix.', shop: 'RongKon', stages: FILM_STAGES, chapters: FILMS,
+  netkon: {
+    id: 'netkon', title: 'The film company', about: 'From films by post to 65 million people at the same moment. The company is invented, but its problems really happened at Netflix.', shop: 'NetKon', stages: FILM_STAGES, chapters: FILMS,
     finished: 'From a room full of discs to a live show for the whole world. Solve a chapter again with a smaller bill to raise your profit.',
-    note: 'RongKon is an invented company. Its name comes from the Khmer word for cinema. This game is not connected to Netflix.',
+    note: 'NetKon is an invented company. Its name is "net" and "kon", the Khmer word for film. This game is not connected to Netflix.',
     moves: [
       { now: 'You leave the post room.', text: 'You know who has every disc, people can press play, and three dark days cannot happen to you again. Now you move to rented computers in the cloud.' },
       { now: 'Your films are everywhere.', text: 'A monkey pulled your plugs, the stars were slow, and a whole region went dark at Christmas. People kept watching.' },

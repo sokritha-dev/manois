@@ -124,9 +124,9 @@ function StoryScroll() {
 
 /** The second story, about a film company, with the real years. */
 function FilmStory() {
-  const { chapters, shop, note } = TALES.rongkon;
+  const { chapters, shop, note } = TALES.netkon;
   const start = () => {
-    openTale('rongkon');
+    openTale('netkon');
     location.hash = 'journey';
   };
   return (

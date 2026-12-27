@@ -2,7 +2,7 @@ import { BANK, chaptersOf, type Challenge, type Stage, type Story } from './chal
 import { MAIN_USERS } from './growth';
 
 /**
- * The story of RongKon, a film company that never existed. Its problems did: every chapter follows something that
+ * The story of NetKon, a film company that never existed. Its problems did: every chapter follows something that
  * happened at Netflix, and ends with what they really did. The numbers in the game are examples.
  */
 export const FILM_STAGES: Stage[] = [
@@ -190,4 +190,4 @@ const STORIES: Story[] = [
   },
 ];
 
-export const FILMS: Challenge[] = chaptersOf('rongkon', STORIES, (i) => [MAIN_USERS, ...(i > 0 ? ['name', 'host', 'app', 'db'] : []), ...(i > 1 ? ['cdn'] : []), ...(i > 3 ? ['lb'] : []), ...(i > 7 ? ['app2', 'box'] : [])]);
+export const FILMS: Challenge[] = chaptersOf('netkon', STORIES, (i) => [MAIN_USERS, ...(i > 0 ? ['name', 'host', 'app', 'db'] : []), ...(i > 1 ? ['cdn'] : []), ...(i > 3 ? ['lb'] : []), ...(i > 7 ? ['app2', 'box'] : [])]);

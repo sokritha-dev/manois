@@ -51,7 +51,7 @@ const ART: Record<string, ReactNode> = {
 
 export const Poster = ({ film }: { film: Film }) => <svg className="poster" viewBox="0 0 120 170" role="img" aria-label={`Poster: ${film.title}`} preserveAspectRatio="xMidYMid slice">{ART[film.id]}</svg>;
 
-/** The sign of RongKon: the front of an old cinema, with a film running through it. */
+/** The sign of NetKon: the front of an old cinema, with a film running through it. */
 export const Marquee = () => (
   <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 37V15H35V37Z" fill="#0e4a52" /><path d="M20 3 37 15H3Z" fill="#d8432b" /><path d="M3 15H37V21H3Z" fill="#f3b02f" />{[7, 13.500, 20, 26.500, 33].map((x) => <circle key={x} cx={x} cy="18" r="1.500" fill="#fff" />)}<path d="M15 25V34L24 29.500Z" fill="#fbf1d8" /></svg>
 );

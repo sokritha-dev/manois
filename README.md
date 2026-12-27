@@ -14,7 +14,7 @@ Every request is simulated on its own: it arrives, takes a slot, waits in line, 
 
 ## What you can do
 
-- **Two stories.** Grow a pineapple stall in 45 chapters, or a film company in 9 chapters, from discs by post in 1998 to a live show in 2024. The film company, RongKon, is invented. Its problems happened at Netflix, and each chapter ends with what they really did, with links. Manois is not connected to Netflix.
+- **Two stories.** Grow a pineapple stall in 45 chapters, or a film company in 9 chapters, from discs by post in 1998 to a live show in 2024. The film company, NetKon, is invented. Its problems happened at Netflix, and each chapter ends with what they really did, with links. Manois is not connected to Netflix.
 - **One long journey.** What you build stays: every chapter goes on with your own design from the one before, tells you what the story changed, and never puts a part of the answer on the floor. Each begins with a new feature on the shop's website, such as photos, accounts or online payment, and shows what that feature does to the system behind it. The website works: search, fill a basket, order. Open it during a test to see your system through a customer's eyes.
 - **Your company is kept.** Progress and unfinished work are saved in the browser, and a save code moves them to another device.
 - **One new thing at a time.** No chapter needs more than one new component.

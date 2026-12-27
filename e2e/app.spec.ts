@@ -152,7 +152,7 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await expect(page.locator('.film-story')).toContainText('not connected to Netflix');
   await page.getByRole('button', { name: 'Open the cinema' }).click();
   await expect(page.locator('.intro')).toContainText('Chapter 1 of 9');
-  await expect(page.locator('.intro .cinema')).toContainText('RongKon');
+  await expect(page.locator('.intro .cinema')).toContainText('NetKon');
   await page.locator('#company-name').fill('Kon Thmey');
   await page.getByRole('button', { name: 'Open for business' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

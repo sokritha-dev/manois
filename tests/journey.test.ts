@@ -67,17 +67,17 @@ describe('progress', () => {
 
   it('keeps every story apart, and puts all of them into one save code', () => {
     saveProgress({ name: 'Svay Srok', solved: ['static-page', 'open-the-shop'] });
-    saveProgress({ solved: ['film-by-post'], chapter: 'press-play' }, 'rongkon');
+    saveProgress({ solved: ['film-by-post'], chapter: 'press-play' }, 'netkon');
     save(draftKey('press-play'), FILMS[1].solution());
-    save('tale', 'rongkon');
+    save('tale', 'netkon');
     const p = loadProgress();
-    expect(p).toMatchObject({ tale: 'rongkon', name: 'RongKon', solved: ['film-by-post'] });
+    expect(p).toMatchObject({ tale: 'netkon', name: 'NetKon', solved: ['film-by-post'] });
     expect(FILMS[companyFrom(p).next].id).toBe('press-play');
     const code = toSaveCode(p);
     memory.clear();
     const { progress, stories, drafts } = fromSaveCode(code);
-    expect(progress).toMatchObject({ tale: 'rongkon', solved: ['film-by-post'], chapter: 'press-play' });
-    expect(stories.map((x) => [x.tale, x.name, x.solved.length])).toEqual([['pinego', 'Svay Srok', 2], ['rongkon', 'RongKon', 1]]);
+    expect(progress).toMatchObject({ tale: 'netkon', solved: ['film-by-post'], chapter: 'press-play' });
+    expect(stories.map((x) => [x.tale, x.name, x.solved.length])).toEqual([['pinego', 'Svay Srok', 2], ['netkon', 'NetKon', 1]]);
     expect(Object.keys(drafts)).toEqual(['press-play']);
     // A chapter of one story means nothing in the other one.
     saveProgress({ solved: ['press-play', 'photos'] });
