@@ -384,6 +384,13 @@ kbd { font: 600 13px/1.4 inherit; font-family: inherit; padding: 2px 8px; border
 @media (max-width: 1000px) { .speeds { display: none; } }
 @media (max-width: 1000px) and (min-width: 761px) and (min-height: 521px) { .transport { left: 8px; translate: 0; max-width: calc(100% - 82px); } .transport .progress { min-width: 76px; } }
 @media (max-width: 1180px) and (min-width: 761px) and (max-height: 800px) { .charts, .numbers, .table-button { display: none !important; } }
+/* From the front page into the playground: ui/Loader.tsx draws the word on it. */
+.loader { position: fixed; inset: 0; z-index: 100; width: 100%; height: 100%; }
+.loader.out { pointer-events: none; }
+/* A window that belongs to the playground waits until the page is open. */
+dialog, dialog::backdrop { transition: opacity 0.25s; }
+.arriving dialog, .arriving dialog::backdrop { opacity: 0; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ------------------------------------------------------------ the company */

@@ -120,6 +120,32 @@ test('the owner you make on the front page is your picture in the playground @ph
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('the word for pineapple opens the playground, also when the internet is slow @phone', async ({ page }) => {
+  // The playground needs two seconds to arrive, so the word waits for it.
+  await page.route(/assets\/App.*\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 2000));
+    await route.continue();
+  });
+  await page.goto('/');
+  const loader = page.locator('.loader');
+  await page.getByRole('button', { name: 'Start with a pineapple stall' }).first().click();
+  await expect(loader).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(loader).toBeVisible();
+  await expect(page.locator('.intro')).toBeVisible({ timeout: 8000 });
+  await expect(loader).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/arriving/);
+  // Somebody who goes back while the word is there gets the front page.
+  await page.goBack();
+  await expect(page.locator('.hero')).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).first().click();
+  await expect(loader).toBeVisible();
+  await page.goBack();
+  await expect(loader).toHaveCount(0);
+  await expect(page.locator('.hero')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveClass(/arriving|playing/);
+});
+
 test('a save code brings the company to another browser', async ({ page, browser }) => {
   await company(page, 'cafe-wifi', { name: 'Svay Srok', profits: { 'price-copier': 6835 } });
   await page.keyboard.press('Escape');

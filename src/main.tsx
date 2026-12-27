@@ -1,13 +1,15 @@
 import '@fontsource-variable/onest';
 import '@xyflow/react/dist/base.css';
-import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Landing } from './landing/Landing';
 import { resume, useStore } from './state/store';
+import { DRAWING, Loader, type LoaderStage } from './ui/Loader';
 
 // The front page does not wait for the playground.
-const App = lazy(() => import('./ui/App').then((m) => ({ default: m.App })));
+const load = () => import('./ui/App');
+const App = lazy(() => load().then((m) => ({ default: m.App })));
 
 /** Old links said #playground. */
 const isJourney = () => location.hash === '#journey' || location.hash === '#playground';
@@ -20,21 +22,66 @@ function enter() {
 }
 if (isJourney()) enter();
 
+/** The playground is built when the word is written, because that work would make the drawing jump. The word stays a moment, and then the page opens. */
+const TIMES = { in: DRAWING.written + 30, hold: 220, out: DRAWING.opens };
+
+function Ready({ then }: { then: () => void }) {
+  useEffect(then, [then]);
+  return null;
+}
+
 function Root() {
   const [playing, setPlaying] = useState(isJourney());
+  /** Where the way into the playground is. Null: there, or never left. */
+  const [stage, setStage] = useState<Exclude<LoaderStage, 'wait'> | null>(null);
+  const [ready, setReady] = useState(isJourney());
+  const [seen, setSeen] = useState(false);
   useEffect(() => {
+    let was = isJourney();
     const read = () => {
-      if (isJourney()) enter();
-      setPlaying(isJourney());
+      const now = isJourney();
+      if (now === was) return;
+      was = now;
+      if (now) {
+        void load();
+        enter();
+      }
+      setReady(false);
+      setSeen(false);
+      setStage(now ? 'in' : null);
+      setPlaying(now);
     };
     addEventListener('hashchange', read);
     return () => removeEventListener('hashchange', read);
   }, []);
   useEffect(() => {
-    document.documentElement.classList.toggle('playing', playing);
-    if (playing) scrollTo(0, 0);
-  }, [playing]);
-  return playing ? <Suspense><App /></Suspense> : <Landing />;
+    const next = { in: () => setStage('hold'), hold: () => setSeen(true), out: () => setStage(null) };
+    if (!stage) return;
+    // Without movement there is nothing to wait for.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(next[stage], still ? 300 : TIMES[stage]);
+    return () => clearTimeout(timer);
+  }, [stage]);
+  // The page opens when the word was seen and the playground is there.
+  useEffect(() => {
+    if (stage === 'hold' && ready && seen) setStage('out');
+  }, [stage, ready, seen]);
+  /** The front page stays until the word is written over it. */
+  const inside = playing && stage !== 'in';
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('playing', inside);
+    if (inside) scrollTo(0, 0);
+  }, [inside]);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('arriving', stage !== null);
+  }, [stage]);
+  const [arrived] = useState(() => () => setReady(true));
+  return (
+    <>
+      {inside ? <Suspense fallback={stage ? null : <Loader stage="wait" />}><App /><Ready then={arrived} /></Suspense> : <Landing />}
+      {stage && <Loader stage={stage} />}
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
