@@ -49,8 +49,8 @@ const link = async (page: Page, from: string, to: string) => {
 test('begins with a pineapple stall, and remembers everything @phone', async ({ page, isMobile }) => {
   await expect(page.getByRole('button', { name: /playground/i })).toHaveCount(0);
   await page.getByRole('button', { name: 'Start with a pineapple stall' }).first().click();
-  await expect(page.locator('.shop')).toContainText('every day from 6 to 11');
-  await expect(page.locator('.shop')).not.toContainText('Basket');
+  await expect(page.locator('.intro .shop')).toContainText('every day from 6 to 11');
+  await expect(page.locator('.intro .shop')).not.toContainText('Basket');
   await page.locator('#company-name').fill('Svay Srok');
   await expect(page.locator('.address')).toContainText('freepages.example/~svaysrok');
   await page.getByRole('button', { name: 'Open for business' }).click();
@@ -108,7 +108,7 @@ test('the owner you make on the front page is your picture in the playground @ph
   await expect(page.locator('.look-hello')).toContainText('こんにちは!');
   const drawn = () => page.locator('.portrait .owner-art').first().innerHTML().then((h) => h.replace(/\b(checks|face)\w+/g, ''));
   await page.getByRole('button', { name: 'Start with a pineapple stall' }).first().click();
-  await expect(page.locator('.shop .logo')).toHaveText('PineGo');
+  await expect(page.locator('.growth .shop .logo')).toHaveText('PineGo');
   await page.getByRole('button', { name: 'Open for business' }).click();
   const before = await drawn();
   await page.reload();
@@ -144,6 +144,46 @@ test('the word for pineapple opens the playground, also when the internet is slo
   await expect(loader).toHaveCount(0);
   await expect(page.locator('.hero')).toBeVisible();
   await expect(page.locator('html')).not.toHaveClass(/arriving|playing/);
+});
+
+test('the film company is a story of its own @phone', async ({ page, isMobile }) => {
+  await company(page, 'photos', { name: 'Svay Srok' });
+  await page.goto('/?again#films');
+  await expect(page.locator('.film-story')).toContainText('not connected to Netflix');
+  await page.getByRole('button', { name: 'Open the cinema' }).click();
+  await expect(page.locator('.intro')).toContainText('Chapter 1 of 9');
+  await expect(page.locator('.intro .cinema')).toContainText('RongKon');
+  await page.locator('#company-name').fill('Kon Thmey');
+  await page.getByRole('button', { name: 'Open for business' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (!isMobile) {
+    await page.waitForTimeout(400);
+    await add(page, 'Database');
+    await link(page, 'App server', 'Database');
+    await page.getByRole('button', { name: '8×' }).click();
+    await page.getByRole('button', { name: 'Run the test' }).click();
+    await expect(page.getByText('The business grows')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('.really')).toContainText('14 April 1998');
+    await expect(page.locator('.really a').first()).toHaveAttribute('href', /wikipedia/);
+    await page.getByRole('button', { name: 'Next: Press play' }).click();
+    await expect(page.locator('.intro .year')).toHaveText('2007');
+    await page.getByRole('button', { name: 'Go to work' }).click();
+  }
+  // The pineapple stall waits at the same place, with its own name.
+  await page.locator('.owner').click();
+  await page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /pineapple stall/ }).click();
+  await expect(page.locator('.owner')).toHaveAttribute('aria-label', 'Your company, Svay Srok');
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await expect(page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /film company/ })).toContainText(isMobile ? '9 chapters' : '1 of 9 chapters');
+});
+
+test('the video box and the monkey are only in the film story', async ({ page }) => {
+  await company(page, 'photos');
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await expect(page.locator('.palette button', { hasText: 'CDN' })).toHaveCount(1);
+  await expect(page.locator('.palette button', { hasText: 'Video box' })).toHaveCount(0);
+  await expect(page.locator('.palette button', { hasText: 'Chaos monkey' })).toHaveCount(0);
 });
 
 test('a save code brings the company to another browser', async ({ page, browser }) => {

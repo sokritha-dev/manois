@@ -4,7 +4,8 @@
  * Run it again after changing a chapter: npm run find-designs
  */
 import { writeFileSync } from 'node:fs';
-import { CHALLENGES, isFree, judge, play, withFacts, type Challenge } from '../src/content/challenges';
+import { isFree, judge, play, withFacts, type Challenge } from '../src/content/challenges';
+import { ALL } from '../src/content/tales';
 import { CATALOG, monthlyCost } from '../src/engine/catalog';
 import type { ConfigValue, Design } from '../src/engine/types';
 
@@ -82,7 +83,7 @@ const [part, parts, file] = [Number(process.argv[2] ?? 0), Number(process.argv[3
 /** Some chapters only, such as photos,flash-sale. */
 const only = process.argv[5]?.split(',');
 const out: Record<string, unknown> = {};
-CHALLENGES.forEach((c, i) => {
+ALL.forEach((c, i) => {
   if (only ? !only.includes(c.id) : i % parts !== part) return;
   const cheap = search(c, (a, b) => a.cost < b.cost, (next, now) => bill(next) < bill(now) || next.nodes.some((n) => n.cfg.autoscale === true));
   const fast = search(c, (a, b) => a.p95 < b.p95 * 0.96, (next) => bill(next) <= c.goals.cost * 1.5);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CHALLENGES, judge, play } from '../src/content/challenges';
+import { ALL } from '../src/content/tales';
 import { differences, rivalsOf, solutionOf } from '../src/content/compare';
 import { REAL_NAMES } from '../src/content/names';
 import { KINDS } from '../src/engine/catalog';
@@ -7,7 +8,7 @@ import type { Finding } from '../src/engine/diagnose';
 import { checkGuess } from '../src/state/store';
 
 describe('the designs to compare with', () => {
-  for (const c of CHALLENGES) {
+  for (const c of ALL) {
     it(`${c.title}: they pass, with the numbers on the card`, () => {
       const rivals = rivalsOf(c);
       expect(rivals.length).toBeGreaterThan(0);
@@ -23,7 +24,7 @@ describe('the designs to compare with', () => {
     });
   }
   it('says what is different, and nothing when nothing is', () => {
-    for (const c of CHALLENGES) for (const r of rivalsOf(c)) expect(differences(c, r.design, r.design)).toEqual([]);
+    for (const c of ALL) for (const r of rivalsOf(c)) expect(differences(c, r.design, r.design)).toEqual([]);
     const c = CHALLENGES.find((x) => x.id === 'moving-day')!;
     const mine = solutionOf(c);
     const other = structuredClone(mine);

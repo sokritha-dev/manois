@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyEvents, CHALLENGES, judge, startRun, withFacts, type Challenge } from '../src/content/challenges';
+import { ALL, taleOf } from '../src/content/tales';
 import { explain, needsOf, served } from '../src/content/explain';
 import { checkDesign } from '../src/engine/diagnose';
 import type { Design } from '../src/engine/types';
@@ -19,11 +20,11 @@ const chapter = (id: string) => CHALLENGES.find((c) => c.id === id)!;
 
 describe('the reason for a failure', () => {
   // Break every chapter in every way that one missing part can break it.
-  it.each(CHALLENGES.map((c) => [c.title, c] as const))('%s: every missed goal has a reason, whatever is missing', (_, c) => {
+  it.each(ALL.map((c) => [c.title, c] as const))('%s: every missed goal has a reason, whatever is missing', (_, c) => {
     // The new parts, and some of the older ones. In 45 chapters, every part gets its turn.
-    const [had, turn] = [new Set(c.start().nodes.map((n) => n.id)), CHALLENGES.indexOf(c) % 5];
+    const [had, turn] = [new Set(c.start().nodes.map((n) => n.id)), taleOf(c).chapters.indexOf(c) % 5];
     const solved = withFacts(c, c.solution());
-    const broken = solved.nodes.filter((n) => n.kind !== 'users' && n.kind !== 'attacker').filter((n, i) => process.env.ALL || !had.has(n.id) || i % 5 === turn).map((n) => ({ gone: n, design: withFacts(c, without(solved, n.id)) }));
+    const broken = solved.nodes.filter((n) => n.kind !== 'users' && n.kind !== 'attacker').filter((n, i) => process.env.ALL || c.tale !== 'pinego' || !had.has(n.id) || i % 5 === turn).map((n) => ({ gone: n, design: withFacts(c, without(solved, n.id)) }));
     for (const { gone, design } of [{ gone: undefined, design: withFacts(c, c.start()) }, ...broken]) {
       const { missed, reasons } = test(c, design);
       for (const goal of missed) expect(reasons.some((f) => f.level === 'bad' && f.goals?.includes(goal)), `${c.id} without ${gone?.name}: ${goal}`).toBe(true);

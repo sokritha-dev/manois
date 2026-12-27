@@ -236,6 +236,51 @@ Object.assign(FEATURES, {
     why: 'Members put a little money together, and it buys fruit for schools. Everybody can see where each dollar goes.',
     means: 'A program holds the money. The whole world can read that program, and look for mistakes in it.',
   },
+  'film-by-post': {
+    name: 'Send me the disc',
+    why: 'People choose a film on your page, and the postman brings it. No shop, no queue, no rain.',
+    means: 'Each disc can only be in one house. Somebody has to know in which one.',
+  },
+  'press-play': {
+    name: 'Watch now',
+    why: 'The disc needs two days. The film is over in two hours. Now people can start watching at once.',
+    means: 'A page is sent once. A film is sent piece by piece, for two hours, to everybody who watches.',
+  },
+  'three-dark-days': {
+    name: 'Where is my disc?',
+    why: 'People stand at the window and wait for the postman. Now they can look on your page.',
+    means: 'The answer is in one database. So is every other answer.',
+  },
+  'many-small': {
+    name: 'Go on watching',
+    why: 'People fall asleep in the middle of a film. The next evening, it goes on at the same second.',
+    means: 'Every phone tells your server again and again where it is in the film.',
+  },
+  'the-monkey': {
+    name: 'Open without a break',
+    why: 'Your page now shows for how many days nothing went wrong. The team is proud of the number.',
+    means: 'From now on, everybody can see it when you fail.',
+  },
+  'next-door': {
+    name: 'Sharp pictures (HD)',
+    why: 'New televisions are huge, and on them your films look like soup. Now they are sharp.',
+    means: 'A sharp picture has many more pieces. All of them travel in the evening, at the same time.',
+  },
+  'sick-star': {
+    name: 'Stars',
+    why: 'People ask, "Is it any good?" Now they can see what others thought.',
+    means: 'A small service of its own counts the stars, and your page asks it every time.',
+  },
+  'christmas-eve': {
+    name: 'Films for the family',
+    why: 'Everybody is home for the holidays. You put together some films that all of them like.',
+    means: 'It will be the busiest evening of the year, and nobody at your company wants to work.',
+  },
+  'the-big-fight': {
+    name: 'A live show',
+    why: 'Sport is what people still watch at the same moment. You want to be there too.',
+    means: 'Nobody can put a live picture into the boxes the night before.',
+  },
 } satisfies Record<string, Feature>);
 
 export const featureOf = (id: string): Feature => FEATURES[id];

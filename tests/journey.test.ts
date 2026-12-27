@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHALLENGES } from '../src/content/challenges';
+import { FILMS } from '../src/content/films';
 import { nearestSquare, place, road, tidy } from '../src/content/layout';
 import { COUNTRIES, flagOf, helloIn, teamColours } from '../src/content/countries';
 import { cleanOwner, DEFAULT_OWNER, LOOKS, surprise, TRAITS } from '../src/content/owner';
@@ -17,7 +18,7 @@ beforeEach(() => memory.clear());
 
 describe('progress', () => {
   it('starts with a new company and remembers what changes', () => {
-    expect(loadProgress()).toEqual({ name: DEFAULT_NAME, owner: DEFAULT_OWNER, solved: [], profits: {}, guesses: {}, chapter: null, unlocked: false });
+    expect(loadProgress()).toEqual({ tale: 'pinego', name: DEFAULT_NAME, owner: DEFAULT_OWNER, solved: [], profits: {}, guesses: {}, chapter: null, unlocked: false });
     saveProgress({ name: 'ស្វាយស្រុក', solved: ['photos'], profits: { photos: 2420 }, chapter: 'same-page' });
     expect(loadProgress()).toMatchObject({ name: 'ស្វាយស្រុក', solved: ['photos'], profits: { photos: 2420 }, chapter: 'same-page' });
   });
@@ -62,6 +63,25 @@ describe('progress', () => {
     memory.clear();
     saveProgress({ solved: ['static-page', 'open-the-shop'] });
     expect(CHALLENGES[companyFrom(loadProgress()).next].id).toBe('forgetful-server');
+  });
+
+  it('keeps every story apart, and puts all of them into one save code', () => {
+    saveProgress({ name: 'Svay Srok', solved: ['static-page', 'open-the-shop'] });
+    saveProgress({ solved: ['film-by-post'], chapter: 'press-play' }, 'rongkon');
+    save(draftKey('press-play'), FILMS[1].solution());
+    save('tale', 'rongkon');
+    const p = loadProgress();
+    expect(p).toMatchObject({ tale: 'rongkon', name: 'RongKon', solved: ['film-by-post'] });
+    expect(FILMS[companyFrom(p).next].id).toBe('press-play');
+    const code = toSaveCode(p);
+    memory.clear();
+    const { progress, stories, drafts } = fromSaveCode(code);
+    expect(progress).toMatchObject({ tale: 'rongkon', solved: ['film-by-post'], chapter: 'press-play' });
+    expect(stories.map((x) => [x.tale, x.name, x.solved.length])).toEqual([['pinego', 'Svay Srok', 2], ['rongkon', 'RongKon', 1]]);
+    expect(Object.keys(drafts)).toEqual(['press-play']);
+    // A chapter of one story means nothing in the other one.
+    saveProgress({ solved: ['press-play', 'photos'] });
+    expect(loadProgress('pinego').solved).toEqual(['photos']);
   });
 
   it('keeps the look of the owner, in the browser and in a save code', () => {
@@ -124,7 +144,7 @@ describe('progress', () => {
     expect(() => fromSaveCode('hello')).toThrow(/not a save code/);
     expect(() => fromSaveCode('MANGO1.%%%')).toThrow(/damaged/);
     const odd = `MANGO1.${btoa(JSON.stringify({ name: 7, solved: ['photos', 'photos', 'nope'], profits: { photos: 1e12 }, chapter: 'nope', drafts: { nope: {} } }))}`;
-    expect(fromSaveCode(odd)).toEqual({ progress: { name: DEFAULT_NAME, owner: DEFAULT_OWNER, solved: ['photos'], profits: {}, guesses: {}, chapter: null, unlocked: false }, drafts: {}, built: {} });
+    expect(fromSaveCode(odd)).toMatchObject({ progress: { tale: 'pinego', name: DEFAULT_NAME, owner: DEFAULT_OWNER, solved: ['photos'], profits: {}, guesses: {}, chapter: null, unlocked: false }, drafts: {}, built: {} });
   });
 });
 

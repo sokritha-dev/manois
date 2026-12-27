@@ -29,6 +29,7 @@ export function headline(node: DesignNode, s: NodeStats | undefined): string {
     case 'server':
     case 'db':
     case 'worker': return s.waiting > 0 ? `${count(s.waiting)} waiting` : `${Math.round(s.utilization * 100)}% busy`;
+    case 'box':
     case 'cache':
     case 'cdn': return s.hitRatio === null ? 'No lookups' : `${Math.round(s.hitRatio * 100)}% found`;
     case 'queue': return s.waiting ? `${count(s.waiting)} jobs waiting` : 'Empty';
@@ -36,6 +37,7 @@ export function headline(node: DesignNode, s: NodeStats | undefined): string {
     case 'monitor': return 'Watching';
     case 'backup': return `A copy every ${Number(node.cfg.every)} s`;
     case 'release': return 'Ready';
+    case 'monkey': return `Pulls a plug every ${Number(node.cfg.every)} s`;
     case 'vault': return `A new key every ${Number(node.cfg.every)} s`;
     case 'function': return s.rps ? `${count(s.rps)} calls/s` : 'Asleep, costs nothing';
     case 'live': return `${count(s.rps)}/s sent`;

@@ -476,6 +476,39 @@ const DRAWINGS: Record<Kind, (s: ArtState) => ReactNode> = {
     );
   },
 
+  box: ({ machines, active }) => {
+    const boxes = machines.length || 1;
+    return range(Math.min(3, boxes)).map((i) => {
+      const down = machines[i]?.state === 'down';
+      const z = i * 25;
+      return (
+        <Box key={i} x={-34} y={-24} z={z} w={68} d={48} h={23} tone={down ? 'dead' : 'part'}>
+          <rect className="slot" x={5} y={5} width={36} height={13} rx={2} />
+          {range(4).map((k) => <rect key={k} className={down ? 'slot' : 'lamp'} x={7.5 + k * 8.4} y={7.5} width={6} height={8} rx={1} />)}
+          <path className={active && !down ? 'play on' : 'play'} d="M50 5.500V17.500L60.500 11.500Z" />
+        </Box>
+      );
+    });
+  },
+
+  monkey: ({ active }) => (
+    <>
+      <Box x={-30} y={-30} w={60} d={60} h={8} tone="part" />
+      <g transform="translate(0 -12)" className="monkey">
+        <path className="tail" d="M16 14C38 18 40-8 30-14C24-17 20-9 26-7" />
+        <path className="fur" d="M-19 18C-20-6-12-14 0-14S20-6 19 18A19 8 0 0 1-19 18Z" />
+        <path className="fur-shade" d="M4-13.700C14-11 20-4 19 18A19 8 0 0 1 4 25.800Z" />
+        <ellipse className="skin" cx={-1} cy={10} rx={9} ry={10} />
+        <circle className="fur" cx={-20} cy={-27} r={7.5} /><circle className="skin" cx={-20} cy={-27} r={4} />
+        <circle className="fur-shade" cx={20} cy={-27} r={7.5} /><circle className="skin" cx={20} cy={-27} r={4} />
+        <circle className="fur" cy={-29} r={19} /><path className="fur-shade" d="M4-47.600A19 19 0 0 1 4-10.400A27 27 0 0 0 4-47.600Z" />
+        <path className="skin" d="M0-33C-4-41-14-38-13-29C-13-26-12-25-10-23C-12-14-5-12 0-12S12-14 10-23C12-25 13-26 13-29C14-38 4-41 0-33Z" />
+        <circle className="eye" cx={-6} cy={-29} r={2.3} /><circle className="eye" cx={6} cy={-29} r={2.3} /><path className="grin" d="M-6-19Q0-13.500 6-19" />
+        <g className={active ? 'plug pulled' : 'plug'}><path className="cord" d="M-18 6C-30 4-34-4-33-12" /><rect x={-39} y={-24} width={12} height={12} rx={2.5} /><path className="pins" d="M-36-24V-30M-30-24V-30" /></g>
+      </g>
+    </>
+  ),
+
   storage: ({ machines }) => {
     const tone = machines[0]?.state === 'down' ? 'dead' : 'part';
     return (

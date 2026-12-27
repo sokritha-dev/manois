@@ -45,6 +45,10 @@ const WORDS: [term: string, means: string, also?: string[]][] = [
   ['Layer 2', 'a faster and cheaper network that writes a short summary on the main one'],
   ['Indexer', 'keeps an ordered copy of the blockchain, so searching is quick'],
   ['Smart contract', 'a program that lives on a blockchain'],
+  ['Video box', 'a machine full of films that stands inside an internet company, close to the viewers', ['video boxes']],
+  ['Chaos monkey', 'a program that switches off your machines on purpose, to see if anybody notices'],
+  ['Cloud', 'computers of another company that you rent, for as long as you need them'],
+  ['Region', 'a group of buildings full of computers in one part of the world', ['regions']],
   ['GPU', 'a graphics card. It is also very good at AI work'],
 ];
 

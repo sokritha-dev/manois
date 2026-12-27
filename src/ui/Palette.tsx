@@ -11,16 +11,19 @@ import { PartArt } from './PartArt';
 /** The parts that every website starts with come first. */
 export const GROUPS: [string, Kind[]][] = [
   ['Basics', ['storage', 'server', 'db']],
-  ['Traffic', ['users', 'lb', 'cdn', 'gateway']],
+  ['Traffic', ['users', 'lb', 'cdn', 'gateway', 'box']],
   ['Security', ['waf', 'shield', 'captcha', 'login', 'vpn', 'certs', 'vault', 'detect', 'attacker']],
   ['Speed', ['cache', 'function', 'live']],
   ['Work and news', ['queue', 'stream', 'worker']],
-  ['Keeping it alive', ['monitor', 'backup', 'release']],
+  ['Keeping it alive', ['monitor', 'backup', 'release', 'monkey']],
   ['AI', ['model', 'vector', 'guard', 'gpu']],
   ['Web3', ['chain', 'rpc', 'indexer', 'wallet', 'multisig']],
   ['Network', ['dns', 'nat']],
   ['Not yours', ['external']],
 ];
+
+/** Parts that belong to the story about films. The workshop has them too. */
+const FILM_PARTS: Kind[] = ['box', 'monkey'];
 
 export function Palette() {
   const challenge = useStore((s) => s.challenge);
@@ -34,7 +37,7 @@ export function Palette() {
   // People who know Redis or Kafka find the part by that name.
   const product = (k: Kind) => (looks.length > 1 ? REAL_NAMES[k]?.products.find(has) : undefined);
   const fits = (k: Kind) => !looks || [labelOf(k, challenge), CATALOG[k].short, CATALOG[k].what, REAL_NAMES[k]?.also ?? ''].some(has) || !!product(k);
-  const groups = GROUPS.map(([title, kinds]) => [title, kinds.filter((k) => fits(k) && !(challenge && (k === 'users' || k === 'attacker')))] as const).filter(([, kinds]) => kinds.length);
+  const groups = GROUPS.map(([title, kinds]) => [title, kinds.filter((k) => fits(k) && !(challenge && (k === 'users' || k === 'attacker')) && !(challenge?.tale === 'pinego' && FILM_PARTS.includes(k)))] as const).filter(([, kinds]) => kinds.length);
   return (<>
     {all && <button className="palette-shade" onClick={close} aria-label="Close the list of parts" tabIndex={-1} />}
     <nav className={`palette${all ? ' open' : ''}`} aria-label="Parts" onKeyDown={(e) => { if (all && e.key === 'Escape') close(); }}>

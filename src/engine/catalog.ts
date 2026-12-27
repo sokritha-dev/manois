@@ -33,7 +33,7 @@ export interface Part {
 
 const APP: Kind[] = ['cdn', 'waf', 'shield', 'captcha', 'gateway', 'lb', 'server', 'function'];
 /** Parts that work on other parts. No request ever goes through them. */
-export const TOOLS: Kind[] = ['monitor', 'backup', 'release', 'vault', 'login', 'vpn', 'certs', 'detect', 'wallet', 'multisig'];
+export const TOOLS: Kind[] = ['monitor', 'backup', 'release', 'vault', 'login', 'vpn', 'certs', 'detect', 'wallet', 'multisig', 'monkey'];
 const HTTPS: Field = { key: 'https', type: 'toggle', label: 'HTTPS', help: 'Encrypts what visitors send, with a certificate. It matters on the first part they reach. Without it, anyone on the same Wi-Fi can read their passwords.' };
 
 export const CATALOG: Record<Kind, Part> = {
@@ -45,9 +45,9 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'The people and apps that use your system. All traffic starts here.',
     use: 'Every design needs one. Change how much traffic arrives, and what it asks for.',
     careful: 'Users give up when an answer takes too long, but your servers keep doing the work they no longer want.',
-    sendsTo: ['dns', ...APP, 'storage', 'live'],
+    sendsTo: ['dns', ...APP, 'storage', 'live', 'box'],
     defaults: {
-      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10,
+      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10, filmPct: 0,
     },
     fields: [
       { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How much traffic arrives at the busiest moment of the pattern.' },
@@ -66,6 +66,7 @@ export const CATALOG: Record<Kind, Part> = {
       { key: 'askPct', type: 'number', label: 'Questions for AI', min: 0, max: 100, step: 1, unit: '%', help: 'Of the requests that are not files, the share that ask an AI assistant something. They need an AI model.' },
       { key: 'chainPct', type: 'number', label: 'Digital cards', min: 0, max: 100, step: 1, unit: '%', help: 'Of the other requests, the share that is about a digital card. They need a blockchain.' },
       { key: 'sendPct', type: 'number', label: 'Cards sent', min: 0, max: 100, step: 1, unit: '%', advanced: true, help: 'Of those, the share that gives a card to somebody else. The rest only ask who owns it.' },
+      { key: 'filmPct', type: 'number', label: 'Films', min: 0, max: 100, step: 1, unit: '%', help: 'Share of all requests that ask for the next few seconds of a film. They are very heavy.' },
       { key: 'watchers', type: 'number', label: 'People watching a live map', min: 0, max: 50000, step: 500, help: 'Each of them wants to see every change at once. Without a real-time server, their phones ask again every 3 seconds.' },
       { key: 'timeout', type: 'number', label: 'Gives up after', min: 200, max: 30000, step: 100, unit: 'ms', help: 'How long a user waits before giving up.' },
       { key: 'retries', type: 'number', label: 'Retries', min: 0, max: 5, step: 1, help: 'How many times a failed request is sent again.' },
@@ -79,11 +80,12 @@ export const CATALOG: Record<Kind, Part> = {
     use: 'Put it in front when a large share of requests ask for images, video or scripts.',
     careful: 'It only answers for files. Reads and writes pass straight through.',
     sendsTo: ['waf', 'shield', 'captcha', 'gateway', 'lb', 'server', 'function', 'storage'],
-    defaults: { hitPct: 95, latency: 8, https: true },
+    defaults: { hitPct: 95, latency: 8, room: 0, https: true },
     fields: [
       HTTPS,
       { key: 'hitPct', type: 'number', label: 'Files already copied', min: 0, max: 100, step: 1, unit: '%', help: 'How often the CDN already has the file. Otherwise it fetches the original.' },
       { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 100, step: 1, unit: 'ms', advanced: true, help: 'Time to answer from a nearby copy.' },
+      { key: 'room', type: 'number', label: 'Pieces of film it can send', min: 0, max: 20000, step: 100, unit: '/s', advanced: true, help: 'What the company behind it has room for. 0 means no limit. You pay for each piece.' },
     ],
   },
   gateway: {
@@ -264,7 +266,7 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'The phone book of the internet. It turns a name like pineapple.example into the address of a server.',
     use: 'Use your own name, and you can change what is behind it without telling a single customer. With two places behind it, it can send people to the one that works.',
     careful: 'Visitors remember the answer for a while (the TTL). After a change, some still go to the old address until they forget it.',
-    sendsTo: [...APP, 'live', 'storage'],
+    sendsTo: [...APP, 'live', 'storage', 'box'],
     defaults: { routing: 'simple', ttl: 300, latency: 20 },
     fields: [
       {
@@ -351,9 +353,31 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'Collects numbers and logs from the parts you connect it to. When one stops working, it calls the person on duty, who repairs it.',
     use: 'Connect it to every part that would hurt when it fails.',
     careful: 'An alarm that rings for every small thing is soon ignored. An alarm that waits too long comes after your customers have called.',
-    sendsTo: ['server', 'db', 'lb', 'gateway', 'waf', 'shield', 'captcha', 'cdn', 'cache', 'queue', 'worker', 'live', 'stream', 'dns', 'nat', 'gpu'],
+    sendsTo: ['server', 'db', 'lb', 'gateway', 'waf', 'shield', 'captcha', 'cdn', 'cache', 'queue', 'worker', 'live', 'stream', 'dns', 'nat', 'gpu', 'box'],
     defaults: { alertAfter: 30 },
     fields: [{ key: 'alertAfter', type: 'number', label: 'Alarm after', min: 2, max: 60, step: 1, unit: 's', help: 'How long a part must be down before the alarm rings. After that, a person needs about 4 seconds to repair it. In real life these are minutes.' }],
+  },
+  box: {
+    kind: 'box', label: 'Video box', family: 'edge', short: 'Your films, next door to viewers',
+    what: 'A machine full of films that you put inside the building of an internet company. At night it gets the new films. In the evening people watch from it, and nothing has to cross the world.',
+    use: 'Use it when most of your traffic is video. Connect your visitors to it, and connect it to the place where the other films are.',
+    careful: 'It only has films. Sign-in, search and lists still need your servers. And you pay for the machine when nobody watches.',
+    sendsTo: ['cdn', 'storage'],
+    defaults: { copies: 1, hitPct: 97, latency: 6 },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Boxes', min: 1, max: 12, step: 1, help: 'Each one sends 2,000 pieces of film a second.' },
+      { key: 'hitPct', type: 'number', label: 'Films already inside', min: 0, max: 100, step: 1, unit: '%', help: 'How often the film is in the box. Otherwise it asks the part behind it.' },
+      { key: 'latency', type: 'number', label: 'Response time', min: 1, max: 100, step: 1, unit: 'ms', advanced: true, help: 'Time to send one piece.' },
+    ],
+  },
+  monkey: {
+    kind: 'monkey', label: 'Chaos monkey', family: 'operations', short: 'Switches off your machines on purpose',
+    what: 'A small program that switches off one of your machines at random, again and again, while real people use your website. Each machine comes back after about 12 seconds.',
+    use: 'Connect it to parts that have several copies. If nobody notices the monkey, nobody will notice a real failure.',
+    careful: 'Start it when your team is awake. And only after you believe that your system can take it.',
+    sendsTo: ['server', 'worker', 'db', 'live', 'gpu', 'box'],
+    defaults: { every: 8 },
+    fields: [{ key: 'every', type: 'number', label: 'Switches one off every', min: 2, max: 60, step: 1, unit: 's', help: 'In real life this is hours.' }],
   },
   backup: {
     kind: 'backup', label: 'Backup', family: 'operations', short: 'Older copies of your data',
@@ -546,6 +570,10 @@ export const CATALOG: Record<Kind, Part> = {
 
 /** What one call of a function costs. An example, like all prices here. */
 export const FUNCTION_PRICE = 0.000003;
+/** What a CDN asks for one piece of film, and how many pieces a normal file host and one video box can send each second. Examples again. */
+export const FILM_PRICE = 0.00002;
+export const HOST_FILMS = 60;
+export const BOX_FILMS = 2000;
 /** How many phones one real-time server can keep a line open to. */
 export const CONNECTIONS = 10000;
 /** How long people need to repair something after the alarm. */
@@ -670,6 +698,8 @@ export function monthlyCost(kind: Kind, cfg: Config, machines: number): number {
     case 'release': return 20;
     case 'stream': return 60;
     case 'live': return machines * 45;
+    case 'box': return machines * 250;
+    case 'monkey': return 5;
     case 'gpu': return machines * (300 + n('slots') * 25);
     case 'vector': return 90;
     case 'guard': return 200;

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { labelOf, CHALLENGES, CHALLENGE_SECONDS, applyEvents, canCarry, isFree, judge, startRun, withFacts, type Challenge, type GoalResult } from '../content/challenges';
+import { labelOf, CHALLENGES, CHALLENGE_SECONDS, type TaleId, applyEvents, canCarry, isFree, judge, startRun, withFacts, type Challenge, type GoalResult } from '../content/challenges';
 import { explain } from '../content/explain';
 import { makeNode, whyNotConnect } from '../engine/catalog';
 import type { Finding } from '../engine/diagnose';
@@ -7,8 +7,9 @@ import { Simulation } from '../engine/sim';
 import type { ConfigValue, Design, FaultAction, Kind } from '../engine/types';
 import { nearestSquare, tidy } from '../content/layout';
 import { completes } from '../content/milestones';
+import { findChapter, TALES } from '../content/tales';
 import { nextChapter } from './company';
-import { baseKey, builtKey, draftKey, loadProgress, saveProgress, type Progress } from './progress';
+import { baseKey, builtKey, draftKey, loadProgress, saveProgress, TALE_IDS, type Progress } from './progress';
 import { fromText, load, save } from './storage';
 
 export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | null;
@@ -336,7 +337,7 @@ export const useStore = create<State>((set, get) => {
       if (message) messageTimer = setTimeout(() => set({ message: null }), 5000);
     },
     keep: (change) => {
-      saveProgress(change);
+      saveProgress(change, get().progress.tale);
       set({ progress: { ...get().progress, ...change } });
     },
     setNetwork: (network) => {
@@ -476,7 +477,7 @@ function saved(key: string): Design | null {
 
 /** What the player built in the chapter before, if the story can go on with it. */
 export function carried(c: Challenge): Design | null {
-  const before = CHALLENGES[CHALLENGES.indexOf(c) - 1];
+  const before = c.last;
   const design = before ? saved(builtKey(before.id)) : null;
   return design && canCarry(design, c) ? design : null;
 }
@@ -499,13 +500,26 @@ function fits(c: Challenge, draft: Design, mine: Design | null): boolean {
 
 /** After a save code: all the work in it belongs together. */
 export function matchWork(): void {
-  for (const c of CHALLENGES) save(baseKey(c.id), stamp(carried(c)));
+  for (const t of TALE_IDS) for (const c of TALES[t].chapters) save(baseKey(c.id), stamp(carried(c)));
+}
+
+/** Puts one story aside and takes another one. Nothing is lost. */
+function choose(tale: TaleId): void {
+  save('tale', tale);
+  useStore.setState({ progress: loadProgress(tale) });
+}
+
+/** Goes on with a story, at the place where it was left. */
+export function openTale(tale: TaleId): void {
+  if (useStore.getState().progress.tale !== tale) choose(tale);
+  resume();
 }
 
 /** Opens a chapter where it was left. A chapter without any work in it begins with its introduction. */
 export function openChapter(id: string, how: 'continue' | 'fresh' | 'ours' = 'continue'): void {
-  const challenge = CHALLENGES.find((c) => c.id === id);
+  const challenge = findChapter(id);
   if (!challenge) return;
+  if (useStore.getState().progress.tale !== challenge.tale) choose(challenge.tale);
   const mine = how === 'ours' ? null : carried(challenge);
   const old = saved(draftKey(id));
   const draft = how === 'continue' && old && fits(challenge, old, mine) ? old : null;
@@ -527,13 +541,13 @@ export function openLab(design?: Design): void {
   useStore.getState().open(ready);
 }
 
-export const isFinished = (p: Progress): boolean => CHALLENGES.every((c) => p.solved.includes(c.id));
+export const isFinished = (p: Progress): boolean => TALES[p.tale].chapters.every((c) => p.solved.includes(c.id));
 
 /** The chapter to continue with, or null when the whole story is done. */
 export function currentChapter(p: Progress): Challenge | null {
   // Someone who solved a chapter and left comes back to the next one.
-  if (p.chapter && !p.solved.includes(p.chapter)) return CHALLENGES.find((c) => c.id === p.chapter)!;
-  return CHALLENGES[nextChapter(p.solved)] ?? null;
+  if (p.chapter && !p.solved.includes(p.chapter)) return findChapter(p.chapter)!;
+  return TALES[p.tale].chapters[nextChapter(p.solved, p.tale)] ?? null;
 }
 
 /** Brings the owner back to where they stopped. */

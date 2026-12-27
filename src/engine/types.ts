@@ -16,7 +16,8 @@ export type Kind =
   | 'dns'
   | 'nat'
   | 'model' | 'gpu' | 'vector' | 'guard'
-  | 'monitor' | 'backup' | 'release' | 'vault' | 'stream' | 'live' | 'function';
+  | 'box' // keeps films inside an internet company
+  | 'monitor' | 'backup' | 'release' | 'monkey' | 'vault' | 'stream' | 'live' | 'function';
 
 export type ConfigValue = number | string | boolean;
 export type Config = Record<string, ConfigValue>;
@@ -42,8 +43,9 @@ export interface Design {
 }
 
 /** What a request asks for. Static = images and files, read = load data, write = change data, ask = a question for an AI model, watch = is there any news yet? */
+/** 'film' is a few seconds of a film. Somebody who watches asks for the next piece again and again. */
 /** 'card' asks who owns a digital card, and 'send' gives one to somebody else. Both need a blockchain. */
-export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send';
+export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send' | 'film';
 
 /** Why a request failed. `ok` means it did not. */
 export type Outcome =
@@ -78,6 +80,7 @@ export type Cause =
   | 'data-lost' // somebody deleted the data
   | 'held-for-ransom' // criminals locked the data
   | 'bad-release' // a new version of the code is broken
+  | 'films-full' // a part cannot send more pieces of film
   | 'connections-full'
   | 'no-way-out' // a private machine without a NAT gateway
   | 'private-door' // visitors were sent straight to a private part

@@ -33,13 +33,13 @@ export function roadLabels(design: Design): Record<string, string> {
       if (!to) return [];
       const answers = reaches(design, to.id, (n) => n.kind === 'model' || n.kind === 'gpu');
       const stores = reaches(design, to.id, (n) => ['db', 'external', 'queue'].includes(n.kind));
-      const what = to.kind === 'storage' ? 'files' : to.kind === 'live' ? 'live' : answers && !stores ? 'questions' : 'code';
+      const what = to.kind === 'box' ? 'films' : to.kind === 'storage' ? 'files' : to.kind === 'live' ? 'live' : answers && !stores ? 'questions' : 'code';
       return [{ edge, what }];
     });
     const kinds = new Set(roads.map((r) => r.what));
     if (kinds.size < 2) continue;
-    const rest = [pages.has(from.id) && !kinds.has('files') ? 'pages' : '', 'prices', 'orders', some('askPct') && !kinds.has('questions') ? 'questions' : '', some('chainPct') ? 'cards' : ''].filter(Boolean).join(', ');
-    for (const { edge, what } of roads) labels[edge.id] = { files: 'pages, photos', live: 'live map', questions: 'questions', code: rest }[what]!;
+    const rest = [pages.has(from.id) && !kinds.has('files') ? 'pages' : '', ...(some('filmPct') ? ['lists', 'sign-in'] : ['prices', 'orders']), some('askPct') && !kinds.has('questions') ? 'questions' : '', some('chainPct') ? 'cards' : ''].filter(Boolean).join(', ');
+    for (const { edge, what } of roads) labels[edge.id] = { films: 'films', files: some('filmPct') && !kinds.has('films') ? 'pages, films' : 'pages, photos', live: 'live map', questions: 'questions', code: rest }[what]!;
   }
   return labels;
 }

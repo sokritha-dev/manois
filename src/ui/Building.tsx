@@ -3,7 +3,7 @@ import { Box, onLeft, onRight, range } from './PartArt';
 /** The company's home, from a market stall to a headquarters. */
 export function Building({ stage, size = 150 }: { stage: number; size?: number }) {
   return (
-    <svg className="art building" width={size} height={size} viewBox={stage >= 5 ? '-72 -142 144 192' : '-80 -112 160 166'} aria-hidden="true">
+    <svg className="art building" width={size} height={size} viewBox={stage === 5 || stage === 6 ? '-72 -142 144 192' : '-80 -112 160 166'} aria-hidden="true">
       <polygon className="lot" points="0,-46 78,-1 0,44 -78,-1" />
       {STAGES[stage]}
     </svg>
@@ -86,5 +86,11 @@ const STAGES = [
     {[[-18, -18], [-17.5, 21.5], [21.5, -17.5], [22, 22]].map(([x, y], i) => <Box key={i} x={x - 8} y={y - 8} z={100} w={16} d={16} h={16} tone={i % 3 ? 'gold' : 'cream'} />)}
     <Box x={-44} y={6} w={86} d={32} h={20} tone="cream"><rect className="door" x={35} y={5} width={16} height={15} />{[8, 60].map((x) => <rect key={x} className="lamp" x={x} y={6} width={18} height={8} rx={1} />)}</Box>
     <Tree x={-64} y={8} /><Tree x={64} y={8} />
+  </g>,
+  <g key="cinema" className="b-cinema">
+    <Box x={-36} y={-32} w={72} d={60} h={56} tone="cream"><rect className="door" x={27} y={32} width={18} height={24} rx={1} />{[6, 50].map((x) => <g key={x}><rect className="frame" x={x} y={22} width={16} height={24} rx={1} /><circle className="fruit" cx={x + 8} cy={31} r={4.5} /></g>)}</Box>
+    <Box x={-40} y={20} z={34} w={80} d={18} h={9} tone="gold">{range(9).map((i) => <circle key={i} className="bulb" cx={6 + i * 8.5} cy={4.500} r={2} />)}</Box>
+    <Box x={-36} y={24} z={43} w={72} d={6} h={26} tone="red"><path className="reel" d="M29 5V21L45 13Z" /></Box>
+    <Tree x={-60} y={6} /><Tree x={58} y={6} />
   </g>,
 ];

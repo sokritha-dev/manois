@@ -16,6 +16,8 @@ export const REAL_NAMES: Partial<Record<Kind, { also: string; products: string[]
   worker: { also: 'background job, or consumer', products: ['Celery', 'Sidekiq', 'BullMQ'] },
   monitor: { also: 'observability, or alerting', products: ['Prometheus', 'Grafana', 'Datadog', 'Amazon CloudWatch'] },
   backup: { also: 'snapshots', products: ['AWS Backup', 'pgBackRest', 'Amazon S3 Object Lock'] },
+  monkey: { also: 'chaos engineering', products: ['Netflix Chaos Monkey', 'Gremlin', 'AWS Fault Injection Service', 'Chaos Mesh'] },
+  box: { also: 'edge cache inside an internet provider (ISP)', products: ['Netflix Open Connect', 'Google Global Cache'] },
   release: { also: 'CI/CD, or canary deployment', products: ['GitHub Actions', 'GitLab CI/CD', 'Argo Rollouts'] },
   model: { also: 'large language model (LLM) API', products: ['Claude API', 'OpenAI API', 'Gemini API'] },
   gpu: { also: 'self-hosted model, or inference server', products: ['vLLM', 'Ollama'] },

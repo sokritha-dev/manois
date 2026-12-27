@@ -89,9 +89,13 @@ The dots on connections show the rate of traffic and the share that fails. They 
 4. Draw it in `PartArt.tsx`, using `Box` and `Cylinder`.
 5. Add its headline number to `status.ts`, and test it in `tests/engine.test.ts`.
 
+## Add a story
+
+A story (`Tale` in `content/tales.ts`) has a company name, stages, chapters and party texts. `content/films.ts` is a small one to copy. Each story keeps its own progress: `state/progress.ts` puts its id before the storage keys. Its website is a component in `shop/`, chosen in `shop/Site.tsx`. A chapter about something that really happened has a `year` and a `really` text with links. Only write what a source says, and say clearly what is a guess.
+
 ## Add a challenge
 
-The story is the list `STORIES` in `content/challenges.ts`. Each entry has a stage, the income and customers it brings, and two functions. `enter` changes the design that solved the chapter before into the new problem, and `solve` turns that into our solution. Nothing is ever taken away: `content/growth.ts` drops only attackers and machines that the story switched off, and finds out which part of the player's own design does which job. `npm run test` plays every start and solution. Income and customers must grow from chapter to chapter. Add the new website feature in `content/site.ts`, explain new words in `content/words.ts`, and run `npm run find-designs` for the designs to compare with.
+The story of the pineapple shop is the list `STORIES` in `content/challenges.ts`. Each entry has a stage, the income and customers it brings, and two functions. `enter` changes the design that solved the chapter before into the new problem, and `solve` turns that into our solution. Nothing is ever taken away: `content/growth.ts` drops only attackers and machines that the story switched off, and finds out which part of the player's own design does which job. `npm run test` plays every start and solution. Income and customers must grow from chapter to chapter. Add the new website feature in `content/site.ts`, explain new words in `content/words.ts`, and run `npm run find-designs` for the designs to compare with.
 
 ## How a failure is explained
 

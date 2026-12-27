@@ -1,4 +1,4 @@
-import { CONNECTIONS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
+import { BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
 import type { Cause, Design, DesignNode, Failure, Kind, RequestKind, Snapshot } from './types';
 
 export interface Finding {
@@ -122,7 +122,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       found.push({ level: 'bad', key: `no-news:${n.id}`, short: 'No news', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} nothing to tell`, why: 'The lines to the phones are open, but it does not know where the news is.', tries: [database ? `Connect ${n.name} to ${database.name}.` : `Connect ${n.name} to a database.`] });
     }
     if (TOOLS.includes(n.kind) && outs(n).length === 0) {
-      found.push({ level: 'warn', nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} not connected`, why: 'It works on other parts, but it does not know on which ones.', tries: [{ monitor: 'Connect it to the parts it should watch.', backup: 'Connect it to the database it should copy.', release: 'Connect it to the servers that get new versions.', vault: 'Connect it to every part that runs your code.', login: 'Connect it to every server that people sign in to.', vpn: 'Connect it to the servers where your staff work.', certs: 'Connect it to the first part that visitors reach.', detect: 'Connect it to your servers and databases.', wallet: 'Connect it to the servers that send cards.', multisig: 'Connect it to the blockchain.' }[n.kind as string]!] });
+      found.push({ level: 'warn', nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} not connected`, why: 'It works on other parts, but it does not know on which ones.', tries: [{ monitor: 'Connect it to the parts it should watch.', backup: 'Connect it to the database it should copy.', release: 'Connect it to the servers that get new versions.', vault: 'Connect it to every part that runs your code.', login: 'Connect it to every server that people sign in to.', vpn: 'Connect it to the servers where your staff work.', certs: 'Connect it to the first part that visitors reach.', detect: 'Connect it to your servers and databases.', wallet: 'Connect it to the servers that send cards.', multisig: 'Connect it to the blockchain.', monkey: 'Connect it to servers that have several copies.' }[n.kind as string]!] });
     }
     if (n.kind === 'stream' && !has(outs(n), 'worker')) {
       found.push({ level: 'bad', key: `no-worker:${n.id}`, short: 'No readers', nodeId: n.id, title: `Nobody reads ${n.name}`, why: 'Messages go in, and no one hears them.', tries: ['Connect a worker for each team that needs the news.'] });
@@ -209,9 +209,9 @@ const STRUCTURE: Cause[] = ['not-connected', 'files-only', 'nothing-behind', 'no
 /** All of these mean that a part could not keep up. The question is why. */
 const TOO_SLOW: Cause[] = ['crashed', 'starting', 'line-full', 'gave-up'];
 
-const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send'];
-const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else' };
-const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else' };
+const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send', 'film'];
+const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film' };
+const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film' };
 
 const named = (design: Design, id: string | undefined): DesignNode | undefined => design.nodes.find((n) => n.id === id);
 const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]);
@@ -356,6 +356,8 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
   switch (f.cause) {
     case 'old-address': return { ...base, short: 'Old address', title: `${n.name} still use the old address`, why: 'It was switched off after 20 seconds. They only know your new name now, and nothing tells them which address belongs to it.', tries: [design.nodes.some((x) => x.kind === 'dns') ? `Connect ${n.name} to the DNS.` : `Add DNS, which is like a phone book for names. Connect ${n.name} to it.`] };
     case 'switched-off': {
+      const monkey = design.nodes.find((x) => x.kind === 'monkey' && design.edges.some((e) => e.from === x.id && e.to === n.id));
+      if (monkey) return { ...base, title: `${monkey.name} switches off ${n.name}`, why: `Every ${Number(monkey.cfg.every)} seconds it switches off one machine, and that machine is away for about 12 seconds. ${n.kind === 'server' ? `With only ${Number(n.cfg.copies)} ${Number(n.cfg.copies) === 1 ? 'copy' : 'copies'}, each one that is missing hurts many people.` : 'Nothing takes over its work.'}`, tries: [n.kind === 'server' ? 'Run more copies, so that one of them is not important.' : 'Give it a copy that can take over.', ...(n.kind === 'server' ? ['Let the load balancer check more often if a server is alive.'] : [])] };
       const spare = { server: 'Run more than one copy behind a load balancer.', db: 'Add a read replica that can take over.', model: 'Connect a second model, or your own AI server. The server asks the next one when the first fails.' }[n.kind as string];
       const since = ctx.recent.find((s) => s.failures.some((x) => x.cause === f.cause && x.at === f.at));
       const sign = design.nodes.find((x) => x.kind === 'dns' && design.edges.some((e) => e.from === x.id && e.to === n.id) && design.edges.filter((e) => e.from === x.id).length === 1);
@@ -401,6 +403,13 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
             : `Only ${share}% of the customers met it at first. Nothing stopped it, so after 10 seconds everyone got it.`,
         tries: !pipe ? [`Add a release pipeline, and connect it to ${n.name}.`] : [...(share > 10 ? ['Let fewer customers try a new version first.'] : []), ...(pipe.cfg.rollback ? [] : ['Turn on "Go back when it breaks".'])],
       };
+    }
+    case 'films-full': {
+      const asked = busy(ctx.recent, (s) => s.nodes[n.id]?.rps ?? 0);
+      const box = design.nodes.find((x) => x.kind === 'box');
+      if (n.kind === 'box') return { ...base, title: `${n.name} ${plural(n.name, 'is', 'are')} full`, why: `People ask for up to ${fmt(asked)} pieces of film a second. ${Number(n.cfg.copies) === 1 ? 'One box sends' : `${Number(n.cfg.copies)} boxes send`} at most ${fmt(Number(n.cfg.copies) * BOX_FILMS)}.`, tries: ['Add more boxes.'] };
+      if (n.kind === 'cdn') return { ...base, title: `${n.name} has no room for more films`, why: `The company behind it can send ${fmt(Number(n.cfg.room))} pieces of film a second for you. Your viewers ask for more.`, tries: [box ? `Let your visitors get the films from ${box.name}.` : 'Put the films closer to your viewers, on machines of your own.'] };
+      return { ...base, title: `${n.name} cannot send so many films`, why: `A film is thousands of times heavier than a page. ${n.name} can send about ${HOST_FILMS} pieces of film a second, and then it is full.`, tries: ['Keep copies of the films in many cities, with a CDN.'] };
     }
     case 'connections-full': return { ...base, title: `${n.name} ${plural(n.name, 'has', 'have')} no free lines`, why: `${fmt(Number(design.nodes.find((x) => x.kind === 'users')?.cfg.watchers ?? 0))} people are watching, and ${Number(n.cfg.copies) === 1 ? 'one machine keeps' : `${Number(n.cfg.copies)} machines keep`} ${fmt(Number(n.cfg.copies) * CONNECTIONS)} lines open.`, tries: ['Add a machine.'] };
     case 'limited': {
@@ -528,6 +537,13 @@ function costFinding(ctx: Context, goal: number, reached: number): Finding {
       level: 'bad', key: 'cost', nodeId: top.n.id, title: `${top.n.name} costs too much`, goals: ['cost'],
       why: `You pay $${fmt(Math.ceil(reached))} a month, and the goal is $${fmt(goal)}. $${fmt(top.cost)} of that is for ${top.n.name}: about ${fmt(top.rps)} questions a second, at $${(MODELS[size].price * 1000).toFixed(2)} for every 1,000.`,
       tries: [...(cached ? [] : ['Remember common answers in a cache, so the same question is paid for once.']), ...(size === 'large' ? ['Use the small model, and give it the facts it needs.'] : []), 'With very many questions, your own AI server can be cheaper.'],
+    };
+  }
+  if (top.n.kind === 'cdn' && top.cost > 100) {
+    return {
+      level: 'bad', key: 'cost', nodeId: top.n.id, title: `${top.n.name} costs too much`, goals: ['cost'],
+      why: `You pay $${fmt(Math.ceil(reached))} a month, and the goal is $${fmt(goal)}. $${fmt(top.cost)} of that is for ${top.n.name}, because you pay another company for every piece of film.`,
+      tries: ['Let machines of your own send the films. You pay for them once, and not for each film.'],
     };
   }
   if (top.n.kind === 'chain') {

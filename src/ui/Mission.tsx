@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { CHALLENGES, goalsOf, STAGES, type Challenge } from '../content/challenges';
+import { goalsOf, retell, type Challenge } from '../content/challenges';
+import { buildingOf, taleOf } from '../content/tales';
 import { differences, rivalsOf, solutionOf, type Rival } from '../content/compare';
 import { served } from '../content/explain';
 import { carried, openChapter, useStore } from '../state/store';
@@ -25,10 +26,12 @@ type CardProps = Pick<ReturnType<typeof useStore.getState>, 'outcome'> & {
 
 function Card({ challenge: c, outcome, started }: CardProps) {
   const [hints, setHints] = useState(0);
-  const index = CHALLENGES.indexOf(c);
-  const next = CHALLENGES[index + 1];
+  const tale = taleOf(c);
+  const { stages } = tale;
+  const index = tale.chapters.indexOf(c);
+  const next = tale.chapters[index + 1];
   const grew = outcome?.passed && (!next || next.stage > c.stage);
-  const home = grew ? Math.min(STAGES.length - 1, c.stage + 1) : c.stage;
+  const home = grew ? Math.min(stages.length - 1, c.stage + 1) : c.stage;
   const top = useRef<HTMLElement>(null);
   useEffect(() => { if (outcome && top.current?.parentElement) top.current.parentElement.scrollTop = 0; }, [outcome]);
   const goals = goalsOf(c);
@@ -39,8 +42,8 @@ function Card({ challenge: c, outcome, started }: CardProps) {
   return (
     <section ref={top} className="mission" aria-label="Chapter">
       <header>
-        <Building stage={home} size={54} />
-        <h2><b>{c.title}</b><small>Chapter {index + 1}, {STAGES[home].name.toLowerCase()}</small></h2>
+        <Building stage={buildingOf(tale, home)} size={54} />
+        <h2><b>{c.title}</b><small>Chapter {index + 1}, {c.year ?? stages[home].name.toLowerCase()}</small></h2>
         <Minimise panel="story" />
       </header>
       {!outcome && (
@@ -66,10 +69,10 @@ function Card({ challenge: c, outcome, started }: CardProps) {
           {outcome.guess && <p className={`guessed${outcome.guess.right ? ' right' : ''}`}><Icon name={outcome.guess.right ? 'check' : 'cross'} size={16} /><span>You guessed <b>{outcome.guess.name}</b>. {outcome.guess.right ? 'That was right.' : outcome.guess.was}</span></p>}
           <ul className="results">
             {outcome.results.map((r) => (
-              <li key={r.key} className={r.passed ? 'pass' : 'miss'}><Icon name={r.passed ? 'check' : 'cross'} size={16} /><span>{r.label}</span><b>{r.actual}</b><small>{r.target}</small></li>
+              <li key={r.key} className={r.passed ? 'pass' : 'miss'}><Icon name={r.passed ? 'check' : 'cross'} size={16} /><span>{retell(c, r.label)}</span><b>{r.actual}</b><small>{r.target}</small></li>
             ))}
           </ul>
-          {!outcome.passed && <Why />}
+          {!outcome.passed && <Why challenge={c} />}
           {outcome.passed ? (
             <>
               <p className="win">{c.win}</p>
@@ -78,8 +81,9 @@ function Card({ challenge: c, outcome, started }: CardProps) {
                 <div><dt>Servers</dt><dd>−{money(outcome.cost)}</dd></div>
                 <div className="sum"><dt>Profit</dt><dd>{money(c.income - outcome.cost)}</dd></div>
               </dl>
-              {grew && next && <p><b>You are moving:</b> {STAGES[home].name.toLowerCase()}. {STAGES[home].about}</p>}
+              {grew && next && <p><b>You are moving:</b> {stages[home].name.toLowerCase()}. {stages[home].about}</p>}
               <p><b>What you learned.</b> <Plain>{c.lesson}</Plain></p>
+              {c.really && <Really really={c.really} note={tale.note} />}
               <Compare challenge={c} cost={outcome.cost} />
             </>
           ) : null}
@@ -97,7 +101,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
 const GOAL_NAMES = { success: 'Failed requests', p95: 'Too slow', cost: 'Too expensive', jobsLeft: 'Jobs left undone', stolen: 'Stolen', wrong: 'Wrong answers', lost: 'Lost orders', unheard: 'Missed messages' };
 
 /** The reason behind every goal that was missed, and which requests were hurt. */
-function Why() {
+function Why({ challenge }: { challenge: Challenge }) {
   const reasons = useFindings().filter((f) => f.level === 'bad' && f.goals?.length).slice(0, 4);
   const rows = served(useStore((s) => s.sim).history);
   const show = (id: string) => { useStore.getState().select(id); useStore.setState({ peek: false }); };
@@ -107,7 +111,7 @@ function Why() {
       <ol>
         {reasons.map((f) => (
           <li key={f.title}>
-            <small>{f.goals!.map((g) => GOAL_NAMES[g]).join(', ')}</small>
+            <small>{f.goals!.map((g) => retell(challenge, GOAL_NAMES[g])).join(', ')}</small>
             <b>{f.title}</b>
             <p><Plain>{f.harm ? `${f.why} ${f.harm}` : f.why}</Plain></p>
             <Tip tries={f.tries} />
@@ -119,10 +123,22 @@ function Why() {
         <dl className="served" aria-label="What failed">
           {rows.map((r) => {
             const lost = r.failed / r.asked;
-            return <div key={r.kind}><dt>{r.label}</dt><dd><span className="split"><i style={{ width: `${lost * 100}%` }} /></span>{lost ? `${Math.max(1, Math.round(lost * 100))}% failed` : 'All answered'}</dd></div>;
+            return <div key={r.kind}><dt>{retell(challenge, r.label)}</dt><dd><span className="split"><i style={{ width: `${lost * 100}%` }} /></span>{lost ? `${Math.max(1, Math.round(lost * 100))}% failed` : 'All answered'}</dd></div>;
           })}
         </dl>
       )}
+    </div>
+  );
+}
+
+/** The true story behind a chapter, and where we read it. */
+function Really({ really, note }: { really: NonNullable<Challenge['really']>; note?: string }) {
+  return (
+    <div className="really">
+      <h4>What really happened at Netflix</h4>
+      <p>{really.text}</p>
+      <ul>{really.links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></li>)}</ul>
+      {note && <p className="quiet">{note}</p>}
     </div>
   );
 }

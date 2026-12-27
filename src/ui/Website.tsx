@@ -1,5 +1,7 @@
-import { CHALLENGES } from '../content/challenges';
-import { Shop, type Weather } from '../shop/Shop';
+import { retell } from '../content/challenges';
+import { TALES } from '../content/tales';
+import { Site } from '../shop/Site';
+import type { Weather } from '../shop/Shop';
 import { companyFrom } from '../state/company';
 import { useStore } from '../state/store';
 
@@ -38,7 +40,7 @@ export function Website() {
   const open = useStore((s) => s.challenge);
   const running = useStore((s) => s.running);
   const weather = useWeather();
-  const chapter = open ? CHALLENGES.indexOf(open) : companyFrom(progress).next;
+  const chapter = open ? TALES[open.tale].chapters.indexOf(open) : companyFrom(progress).next;
   const failing = weather ? Math.round((1 - weather.orders) * 100) : 0;
   const when = running ? 'Right now' : 'At the end of the test';
   const words = !weather ? 'Run the test, then come back here to see what your customers see.'
@@ -47,8 +49,8 @@ export function Website() {
         : weather.p95 > 700 ? (weather.answered === undefined ? 'It works, but customers have to wait.' : `It works. The assistant thinks for about ${((weather.thinking ?? 0) / 1000).toFixed(1)} seconds.`) : `It works. 95 of 100 requests are answered within ${Math.round(weather.p95)} ms.`;
   return (
     <div className="visit">
-      <p role="status" className={failing >= 5 ? 'bad' : ''}>{words}</p>
-      <Shop name={progress.name} chapter={chapter} weather={weather} />
+      <p role="status" className={failing >= 5 ? 'bad' : ''}>{open ? retell(open, words) : words}</p>
+      <Site tale={progress.tale} name={progress.name} chapter={chapter} weather={weather} />
     </div>
   );
 }

@@ -38,5 +38,7 @@ export const GLOSSARY: [word: string, means: string][] = [
   ['Polling', 'Asking "Is there any news?" again and again.'],
   ['WebSocket', 'A line that stays open, so the server can speak first.'],
   ['Cold start', 'The wait while a new copy of a serverless function starts.'],
+  ['Chaos engineering', 'Breaking your own system on purpose, so that you find the weak place before your customers do.'],
+  ['Active-active', 'Two regions that both work all the time. When one fails, the other takes everyone.'],
   ['Failover', 'A spare takes over when the main machine dies.'],
 ];

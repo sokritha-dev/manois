@@ -90,11 +90,11 @@ export function recognise(design: Design, needed: string[]): Design | null {
   c.call(free('worker', (n) => sendsCards(n.id)), 'mint');
   c.call(free('queue', (n) => goes(n.id, 'mint')), 'cards');
   c.call(free('worker'), 'pay');
-  const single: [Kind, string][] = [['dns', 'name'], ['storage', 'host'], ['cdn', 'cdn'], ['cache', 'cache'], ['gateway', 'gate'], ['queue', 'orders'], ['function', 'fn'], ['monitor', 'eye'], ['release', 'pipe'], ['backup', 'safe'], ['waf', 'wall'], ['shield', 'shield'], ['captcha', 'captcha'], ['login', 'login'], ['vpn', 'vpn'], ['certs', 'certs'], ['detect', 'detect'], ['chain', 'chain'], ['rpc', 'node'], ['indexer', 'index'], ['wallet', 'wallet'], ['multisig', 'multisig'], ['vault', 'keys'], ['stream', 'news'], ['live', 'live'], ['nat', 'nat'], ['model', 'model'], ['vector', 'facts'], ['guard', 'guard'], ['gpu', 'gpu']];
+  const single: [Kind, string][] = [['dns', 'name'], ['storage', 'host'], ['cdn', 'cdn'], ['cache', 'cache'], ['gateway', 'gate'], ['queue', 'orders'], ['function', 'fn'], ['monitor', 'eye'], ['release', 'pipe'], ['backup', 'safe'], ['waf', 'wall'], ['shield', 'shield'], ['captcha', 'captcha'], ['login', 'login'], ['vpn', 'vpn'], ['certs', 'certs'], ['detect', 'detect'], ['chain', 'chain'], ['rpc', 'node'], ['indexer', 'index'], ['wallet', 'wallet'], ['multisig', 'multisig'], ['vault', 'keys'], ['stream', 'news'], ['live', 'live'], ['nat', 'nat'], ['model', 'model'], ['vector', 'facts'], ['guard', 'guard'], ['gpu', 'gpu'], ['box', 'box'], ['monkey', 'monkey']];
   for (const [kind, id] of single) c.call(free(kind), id);
   return needed.every((id) => c.get(id)) ? c.design : null;
 }
-const KNOWN = new Set(['app', 'app2', 'chat', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name']);
+const KNOWN = new Set(['app', 'app2', 'chat', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name', 'box', 'monkey', 'stars']);
 
 /** What is still there the next morning: everything you built, without the attackers. */
 export function overnight(design: Design): Company {

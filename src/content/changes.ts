@@ -1,6 +1,6 @@
 import { CATALOG } from '../engine/catalog';
 import type { Design } from '../engine/types';
-import { before, CHALLENGES, isFree, type Challenge } from './challenges';
+import { before, isFree, type Challenge } from './challenges';
 
 const SIZES = ['copies', 'slots', 'replicas', 'limit', 'size'];
 
@@ -21,7 +21,7 @@ export function changesOf(c: Challenge, mine: Design | null): Changes {
   const [now, start, solved] = [c.start(mine), c.start(), c.solution()];
   const cfg = (d: Design, id: string) => d.nodes.find((n) => n.id === id)?.cfg;
   const out: Changes = { added: [], sizes: [], hidden: false };
-  const [people, earlier] = [c, CHALLENGES[CHALLENGES.indexOf(c) - 1]].map((x) => Number(x?.facts.users?.rps ?? 0));
+  const [people, earlier] = [c, c.last].map((x) => Number(x?.facts.users?.rps ?? 0));
   if (people !== earlier) out.crowd = { now: people, was: earlier, why: c.calmer };
   for (const n of now.nodes) {
     const was = cfg(old, n.id);

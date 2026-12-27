@@ -1,4 +1,4 @@
-import { BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FIREWALL, FUNCTION_PRICE, MODELS, NETWORKS, OWN_MODEL, REPAIR_SECONDS, TOOLS, cleanConfig, monthlyCost } from './catalog';
+import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FILM_PRICE, FIREWALL, FUNCTION_PRICE, HOST_FILMS, MODELS, NETWORKS, OWN_MODEL, REPAIR_SECONDS, TOOLS, cleanConfig, monthlyCost } from './catalog';
 import { EventHeap } from './heap';
 import { Histogram } from './histogram';
 import { PopularKeys, Random } from './random';
@@ -195,6 +195,8 @@ const LUCKY_GUESS = 2000;
 const OVERHEARD = 400;
 /** How long a machine needs to start again after somebody pulled the plug. */
 const PLUG_MS = 1500;
+/** How long a machine is away after the chaos monkey found it. */
+const MONKEY_MS = 12000;
 /** A server gives a job to a worker, and gets a quick yes. */
 const HAND_OVER_MS = 3;
 /** How often a worker tries a job that it got straight from a server. */
@@ -250,7 +252,7 @@ export class Simulation {
   // Counted since the last snapshot.
   private failures = new Map<string, Failure>();
   private jobFailures = new Map<string, Failure>();
-  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0 };
+  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0 };
   private lostOrders = 0;
   private expected = 0;
   private delivered = 0;
@@ -392,7 +394,7 @@ export class Simulation {
 
   private wantedMachines(part: Part): number {
     if (part.node.kind === 'db') return 1 + num(part.cfg, 'replicas');
-    if (part.node.kind === 'server' || part.node.kind === 'worker' || part.node.kind === 'gpu' || part.node.kind === 'live') return num(part.cfg, 'copies');
+    if (part.node.kind === 'server' || part.node.kind === 'worker' || part.node.kind === 'gpu' || part.node.kind === 'live' || part.node.kind === 'box') return num(part.cfg, 'copies');
     return 1;
   }
 
@@ -601,14 +603,14 @@ export class Simulation {
     const outsider = ['users', 'attacker', 'dns'].includes(edge.from.node.kind);
     if (kind === 'dns') return this.dnsReceive(part, request, done);
     if (outsider && part.cfg.private === true) return this.block(part, done, 'private-door');
-    if (outsider && part.cfg.https === false && !this.helped(part, 'certs') && !request.attack && request.kind !== 'static') this.overhear(part);
+    if (outsider && part.cfg.https === false && !this.helped(part, 'certs') && !request.attack && request.kind !== 'static' && request.kind !== 'film') this.overhear(part);
     if (kind === 'server') return this.serverReceive(part, request, done, machine);
     if (kind === 'db') return this.dbReceive(part, request, done);
     if (kind === 'gpu') return this.gpuReceive(part, request, done);
     if (kind === 'function') return this.functionReceive(part, request, done);
 
     part.arrived++;
-    const box = part.machines[0];
+    const box = kind === 'box' ? part.machines.find((m) => m.state === 'up') ?? part.machines[0] : part.machines[0];
     if (!box || box.state === 'down') {
       part.failed++;
       this.after(REFUSED_MS, () => done(fail('crashed', part, whyDown(box))));
@@ -637,6 +639,7 @@ export class Simulation {
       case 'stream': return this.streamReceive(part, request, finish);
       case 'worker': return this.workerReceive(part, request, finish);
       case 'live': return this.liveReceive(part, request, finish);
+      case 'box': return this.boxReceive(part, request, finish);
       case 'external': return this.externalReceive(part, finish);
       case 'chain': return this.chainReceive(part, request, finish);
       case 'rpc': return this.nodeReceive(part, request, finish);
@@ -651,6 +654,7 @@ export class Simulation {
       case 'guard': return this.guardReceive(part, request, finish);
       case 'vector':
       case 'storage':
+        if (request.kind === 'film' && !this.filmRoom(part, HOST_FILMS)) return finish(fail('overload', part, 'films-full'));
         this.after(this.duration(num(part.cfg, 'latency'), part), () => finish(good(part)));
         return;
       default:
@@ -667,7 +671,7 @@ export class Simulation {
     };
     const choices = this.suited(this.entrances(part, request), request);
     if (choices.length === 0) return finish(fail('unreachable', part, part.outs.length ? 'files-only' : 'nothing-behind'));
-    const key = `${request.visitor}${request.kind === 'static' ? 'f' : ''}`;
+    const key = `${request.visitor}${request.kind === 'static' ? 'f' : request.kind === 'film' ? 'v' : ''}`;
     const known = part.remembered.get(key);
     if (known && known.until > this.now && choices.includes(known.edge)) return this.call(known.edge, request, finish);
     if (part.machines[0].state !== 'up') {
@@ -686,7 +690,12 @@ export class Simulation {
 
   private cdnReceive(part: Part, request: Request, done: Done): void {
     const latency = this.duration(num(part.cfg, 'latency'), part);
-    if (request.kind === 'static') {
+    if (request.kind === 'film') {
+      const room = num(part.cfg, 'room');
+      if (room > 0 && !this.filmRoom(part, room)) return done(fail('overload', part, 'films-full'));
+      part.questions++;
+    }
+    if (request.kind === 'static' || request.kind === 'film') {
       part.lookups++;
       if (this.random.next() * 100 < num(part.cfg, 'hitPct')) {
         part.hits++;
@@ -696,8 +705,27 @@ export class Simulation {
     }
     const storage = part.outs.filter((e) => e.to.node.kind === 'storage');
     const servers = part.outs.filter((e) => e.to.node.kind !== 'storage');
-    const choices = request.kind === 'static' && storage.length ? storage : servers;
+    const choices = (request.kind === 'static' || request.kind === 'film') && storage.length ? storage : servers;
     this.after(latency / 2, () => this.forward(part, choices, request, done));
+  }
+
+  /** Films are so heavy that a part can only send so many pieces a second. */
+  private filmRoom(part: Part, perSecond: number): boolean {
+    return this.takeToken(part, perSecond, perSecond * 0.5);
+  }
+
+  /** The film comes from inside the internet company. A film that is not in the box comes from the part behind it. */
+  private boxReceive(part: Part, request: Request, done: Done): void {
+    const up = part.machines.filter((m) => m.state === 'up').length;
+    if (!this.filmRoom(part, up * BOX_FILMS)) return done(fail('overload', part, 'films-full'));
+    const latency = this.duration(num(part.cfg, 'latency'), part);
+    part.lookups++;
+    if (this.random.next() * 100 < num(part.cfg, 'hitPct')) {
+      part.hits++;
+      this.after(latency, () => done(good(part)));
+      return;
+    }
+    this.after(latency / 2, () => this.forward(part, part.outs, request, done));
   }
 
   /** Whether an entrance leads anywhere. DNS tries the whole way to a server, and notices trouble a little late. */
@@ -1049,7 +1077,7 @@ export class Simulation {
     const must = (edge: Edge) => (next: () => void) =>
       this.dependency(part, edge, request, (r) => (r.outcome === 'ok' ? next() : done(r)));
 
-    if (request.kind === 'static') {
+    if (request.kind === 'static' || request.kind === 'film') {
       const storage = to('storage');
       if (storage.length) steps.push(must(storage[request.key % storage.length]));
     } else if (request.kind === 'ask') {
@@ -1476,9 +1504,13 @@ export class Simulation {
   /** Visitors get files straight from a file host when there is one. Everything else needs a part that runs code. */
   private entrances(part: Part, request: Request): Edge[] {
     if (part.nameOnly) return part.outs.filter((e) => e.to.node.kind === 'dns');
-    const hosts = part.outs.filter((e) => e.to.node.kind === 'storage');
-    if (hosts.length === 0) return part.outs;
-    return request.kind === 'static' ? hosts : part.outs.filter((e) => e.to.node.kind !== 'storage');
+    const is = (kind: Kind) => (e: Edge) => e.to.node.kind === kind;
+    const boxes = part.outs.filter(is('box'));
+    if (request.kind === 'film' && boxes.some((e) => this.opens(e.to))) return boxes;
+    const outs = boxes.length ? part.outs.filter((e) => !boxes.includes(e)) : part.outs;
+    const hosts = outs.filter(is('storage'));
+    if (hosts.length === 0) return outs;
+    return request.kind === 'static' || request.kind === 'film' ? hosts : outs.filter((e) => !hosts.includes(e));
   }
 
   private newUserRequest(part: Part): void {
@@ -1488,10 +1520,11 @@ export class Simulation {
       this.offered++;
       return this.attempt(part, { kind: 'watch', key: this.random.int(DRIVERS), visitor: this.random.int(num(cfg, 'watchers')) }, this.now, 0);
     }
-    const isStatic = this.random.next() * 100 < num(cfg, 'staticPct');
-    const isQuestion = !isStatic && num(cfg, 'askPct') > 0 && this.random.next() * 100 < num(cfg, 'askPct');
-    const isCard = !isStatic && !isQuestion && num(cfg, 'chainPct') > 0 && this.random.next() * 100 < num(cfg, 'chainPct');
-    const kind: RequestKind = isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
+    const isFilm = num(cfg, 'filmPct') > 0 && this.random.next() * 100 < num(cfg, 'filmPct');
+    const isStatic = !isFilm && this.random.next() * 100 < num(cfg, 'staticPct');
+    const isQuestion = !isFilm && !isStatic && num(cfg, 'askPct') > 0 && this.random.next() * 100 < num(cfg, 'askPct');
+    const isCard = !isFilm && !isStatic && !isQuestion && num(cfg, 'chainPct') > 0 && this.random.next() * 100 < num(cfg, 'chainPct');
+    const kind: RequestKind = isFilm ? 'film' : isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
     this.offered++;
     // Real people ask for something about once every ten seconds.
     const visitor = this.visitor++ % Math.max(1, Math.round(num(cfg, 'rps') * 10));
@@ -1581,10 +1614,23 @@ export class Simulation {
       } else if (tool.node.kind === 'backup' && this.now - tool.copiedAt >= num(tool.cfg, 'every') * 1000) {
         tool.copiedAt = this.now;
         for (const { to } of tool.outs) to.fresh = 0;
+      } else if (tool.node.kind === 'monkey' && this.now - tool.copiedAt >= num(tool.cfg, 'every') * 1000) {
+        tool.copiedAt = this.now;
+        this.monkeyBusiness(tool);
       } else if (tool.node.kind === 'vault' && this.now - tool.copiedAt >= num(tool.cfg, 'every') * 1000) {
         tool.copiedAt = this.now;
       }
     }
+  }
+
+  /** The monkey picks one machine that works, and switches it off. The cloud puts a new one in its place a little later. */
+  private monkeyBusiness(monkey: Part): void {
+    const working = monkey.outs.flatMap(({ to }) => to.machines.filter((m) => m.state === 'up').map((m) => ({ to, m })));
+    if (!working.length) return;
+    const { to, m } = working[this.random.int(working.length)];
+    monkey.arrived++;
+    this.crash(to, m, true);
+    this.after(MONKEY_MS, () => { if (m.state === 'down' && !to.gone) this.start(to, m); });
   }
 
   private tick(): void {
@@ -1674,12 +1720,13 @@ export class Simulation {
     this.blame = {};
     this.failures = new Map();
     this.jobFailures = new Map();
-    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0 };
+    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0 };
     this.wrong = 0;
   }
 
   private nodeStats(part: Part, seconds: number): NodeStats {
     if (part.node.kind === 'function') part.spend = (part.questions / seconds) * BUSY_SECONDS * FUNCTION_PRICE;
+    if (part.node.kind === 'cdn') part.spend = (part.questions / seconds) * BUSY_SECONDS * FILM_PRICE;
     if (part.node.kind === 'chain') part.spend = (part.questions / seconds) * BUSY_SECONDS * NETWORKS[String(part.cfg.network)].fee;
     if (part.node.kind === 'model') part.spend = (part.questions / seconds) * BUSY_SECONDS * MODELS[String(part.cfg.size)].price;
     part.questions = 0;

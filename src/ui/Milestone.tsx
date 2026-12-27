@@ -1,5 +1,6 @@
 import { useMemo, type CSSProperties } from 'react';
-import { CHALLENGES, labelOf } from '../content/challenges';
+import { labelOf } from '../content/challenges';
+import { buildingOf, TALES } from '../content/tales';
 import { milestoneOf } from '../content/milestones';
 import { CATALOG } from '../engine/catalog';
 import { openChapter, openLab, useStore } from '../state/store';
@@ -29,17 +30,18 @@ function Confetti() {
 /** The party when a stage of the company is complete. */
 export function Party() {
   const stage = useStore((s) => s.party);
-  const { name, owner, solved, profits } = useStore((s) => s.progress);
-  const m = useMemo(() => milestoneOf(stage), [stage]);
-  const chapter = CHALLENGES[m.last];
-  const next = CHALLENGES[m.last + 1];
-  const done = CHALLENGES.slice(0, m.last + 1).filter((c) => solved.includes(c.id)).length;
+  const { name, owner, solved, profits, tale: id } = useStore((s) => s.progress);
+  const tale = TALES[id];
+  const m = useMemo(() => milestoneOf(stage, tale), [stage, tale]);
+  const chapter = tale.chapters[m.last];
+  const next = tale.chapters[m.last + 1];
+  const done = tale.chapters.slice(0, m.last + 1).filter((c) => solved.includes(c.id)).length;
   const { show } = useStore.getState();
   return (
     <div className="party">
       <div className="party-scene">
         <Confetti />
-        <div className="party-home"><Building stage={m.home} size={250} /><OwnerArt owner={owner} view="full" /></div>
+        <div className="party-home"><Building stage={buildingOf(tale, m.home)} size={250} /><OwnerArt owner={owner} view="full" /></div>
       </div>
       <div className="party-text">
         <h2>Congratulations, {name}!</h2>
@@ -48,7 +50,7 @@ export function Party() {
         <dl className="figures-row">
           <div><dt>Customers</dt><dd>{count(chapter.customers)}</dd></div>
           <div><dt>Profit a month</dt><dd>{money(profits[chapter.id] ?? chapter.income - chapter.goals.cost)}</dd></div>
-          <div><dt>Chapters</dt><dd>{done} of {CHALLENGES.length}</dd></div>
+          <div><dt>Chapters</dt><dd>{done} of {tale.chapters.length}</dd></div>
         </dl>
         <h3>You now know how to use</h3>
         <ul className="party-parts">

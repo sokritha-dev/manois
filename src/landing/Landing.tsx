@@ -2,10 +2,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CHALLENGES, STAGES, type Level } from '../content/challenges';
 import { makeNode } from '../engine/catalog';
 import type { Design } from '../engine/types';
+import { taleOf, TALES } from '../content/tales';
+import { Cinema } from '../shop/Cinema';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
 import { DEFAULT_NAME } from '../state/progress';
-import { currentChapter, resume, useStore } from '../state/store';
+import { currentChapter, openTale, resume, useStore } from '../state/store';
 import { Building } from '../ui/Building';
 import { Brand, Logo } from '../ui/Logo';
 import { OwnerArt, OwnerEditor } from '../ui/Owner';
@@ -24,9 +26,9 @@ const go = () => {
 function Start({ long }: { long?: boolean }) {
   const progress = useStore((s) => s.progress);
   const chapter = currentChapter(progress);
-  const known = progress.solved.length > 0 || progress.name !== DEFAULT_NAME;
+  const known = progress.solved.length > 0 || progress.name !== TALES[progress.tale].shop || progress.tale !== 'pinego';
   if (!known) return <button className="solid" onClick={go}>{long ? 'Start with a pineapple stall' : 'Start'}</button>;
-  return <button className="solid" onClick={go}>{long ? `Continue ${chapter ? `with chapter ${CHALLENGES.indexOf(chapter) + 1}` : 'your business'}` : 'Continue'}</button>;
+  return <button className="solid" onClick={go}>{long ? `Continue ${chapter ? `with chapter ${taleOf(chapter).chapters.indexOf(chapter) + 1}` : 'your business'}` : 'Continue'}</button>;
 }
 
 function WelcomeBack() {
@@ -120,6 +122,27 @@ function StoryScroll() {
   );
 }
 
+/** The second story, about a film company, with the real years. */
+function FilmStory() {
+  const { chapters, shop, note } = TALES.rongkon;
+  const start = () => {
+    openTale('rongkon');
+    location.hash = 'journey';
+  };
+  return (
+    <section className="film-story" id="films">
+      <div className="film-head">
+        <h2>Now build a film company.</h2>
+        <p>A second story, in {chapters.length} chapters. You begin with a room full of discs in 1998, and end with a live show that the whole world watches. Its problems happened at Netflix, and after each chapter you read what they really did.</p>
+        <button className="solid" onClick={start}>Open the cinema</button>
+        <p className="small">{note}</p>
+      </div>
+      <div className="site-frame" aria-hidden="true" inert><div className="site-page"><Cinema name={shop} chapter={chapters.length - 2} /></div></div>
+      <ol className="years">{chapters.map((c) => <li key={c.id}><b>{c.year}</b>{c.title}</li>)}</ol>
+    </section>
+  );
+}
+
 export function Landing() {
   useEffect(() => {
     if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -128,7 +151,7 @@ export function Landing() {
     <div className="landing">
       <header>
         <a className="brand" href="#home"><Logo /><Brand /></a>
-        <nav aria-label="Main"><a href="#company">Story</a><a href="#security">Security</a><a href="#chapters">Chapters</a><Start /></nav>
+        <nav aria-label="Main"><a href="#company">Story</a><a href="#security">Security</a><a href="#chapters">Chapters</a><a href="#films">Film story</a><Start /></nav>
       </header>
       <main>
         <Hero />
@@ -153,6 +176,7 @@ export function Landing() {
             ))}
           </div>
         </section>
+        <FilmStory />
       </main>
       <footer>
         <h2>What would break first in yours?</h2>

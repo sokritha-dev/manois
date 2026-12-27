@@ -942,5 +942,206 @@
    "p95": 548,
    "success": 0.9979733757202464
   }
+ },
+ "film-by-post": {
+  "cheap": {
+   "set": {
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 72,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 122,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "press-play": {
+  "cheap": {
+   "set": {
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 323,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 373,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "three-dark-days": {
+  "cheap": {
+   "set": {
+    "db": {
+     "slots": 10
+    },
+    "safe": {
+     "every": 7
+    }
+   },
+   "without": [],
+   "cost": 351,
+   "p95": 134,
+   "success": 0.9687080161218092
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 418,
+   "p95": 134,
+   "success": 0.9687080161218092
+  }
+ },
+ "many-small": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    },
+    "safe": {
+     "every": 24
+    }
+   },
+   "without": [],
+   "cost": 1185,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1275,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "the-monkey": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 6
+    },
+    "db": {
+     "slots": 10
+    },
+    "safe": {
+     "every": 7
+    }
+   },
+   "without": [],
+   "cost": 1935,
+   "p95": 150,
+   "success": 0.9958355484671274
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 2040,
+   "p95": 144,
+   "success": 0.9979433742373346
+  }
+ },
+ "next-door": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 5
+    },
+    "db": {
+     "slots": 10
+    },
+    "safe": {
+     "every": 6
+    }
+   },
+   "without": [],
+   "cost": 619,
+   "p95": 128,
+   "success": 0.9953573375228446
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 739,
+   "p95": 123,
+   "success": 0.9985750414008242
+  }
+ },
+ "sick-star": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    },
+    "db": {
+     "slots": 10
+    }
+   },
+   "without": [],
+   "cost": 615,
+   "p95": 128,
+   "success": 0.942847804124324
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 747,
+   "p95": 119,
+   "success": 0.9496403306454977
+  }
+ },
+ "christmas-eve": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 699,
+   "p95": 162,
+   "success": 0.9395687283698643
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 835,
+   "p95": 150,
+   "success": 0.986379832828266
+  }
+ },
+ "the-big-fight": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 2417,
+   "p95": 123,
+   "success": 0.9938204776914454
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 2497,
+   "p95": 101,
+   "success": 0.9997322734762696
+  }
  }
 }

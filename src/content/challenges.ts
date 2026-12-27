@@ -9,6 +9,8 @@ export type Level = 'Beginner' | 'Intermediate' | 'Advanced';
 export interface Stage {
   name: string;
   about: string;
+  /** Which building to draw. Without it, the one with the same number. */
+  building?: number;
 }
 export const STAGES: Stage[] = [
   { name: 'Market stall', about: 'One table, one basket of pineapples, and a page with your prices.' },
@@ -37,8 +39,24 @@ export interface Goals {
   wrong?: number;
 }
 
+/** The stories of the game. Each has its own company, its own chapters and its own progress. */
+export type TaleId = 'pinego' | 'rongkon';
+
+/** What a real company did when it had the same problem. */
+export interface Really { text: string; links: { title: string; url: string }[] }
+
 export interface Challenge {
   id: string;
+  tale: TaleId;
+  /** The chapter before, in the same story. */
+  last?: Challenge;
+  /** Parts that must be in a design before this chapter can go on with it. */
+  needs: string[];
+  /** Only in stories that really happened. */
+  year?: string;
+  really?: Really;
+  /** Other words for this story. The game talks about orders and prices when nothing else is said. */
+  says?: [RegExp, string][];
   level: Level;
   /** Index in STAGES. */
   stage: number;
@@ -77,7 +95,7 @@ export interface Challenge {
   solution: () => Design;
 }
 /** What the story changes in the morning, and one way to solve it. */
-type Story = Omit<Challenge, 'start' | 'solution'> & {
+export type Story = Omit<Challenge, 'start' | 'solution' | 'tale' | 'last' | 'needs'> & {
   enter: (c: Company) => Company; solve: (c: Company) => Company };
 
 export const CHALLENGE_SECONDS = 60;
@@ -86,6 +104,7 @@ export const CHALLENGE_SECONDS = 60;
 export const FREE_SETTINGS: Partial<Record<Kind, string[]>> = {
   dns: ['routing', 'ttl'],
   cdn: ['https'],
+  box: ['copies'],
   gateway: ['limit', 'burst', 'perVisitor', 'https'],
   waf: ['strict', 'https'],
   shield: ['https'],
@@ -223,6 +242,9 @@ export function play(challenge: Challenge, design: Design, seed = 1): Totals {
   return sim.totals();
 }
 
+/** Says something in the words of the story. */
+export const retell = (c: Challenge, text: string): string => (c.says ?? []).reduce((t, [from, to]) => t.replace(from, to), text);
+
 /** The goals of a chapter, as sentences. */
 export function goalsOf(c: Challenge): string[] {
   return [
@@ -235,11 +257,11 @@ export function goalsOf(c: Challenge): string[] {
     ...(c.goals.unheard !== undefined ? ['Every team hears about every order'] : []),
     ...(c.goals.wrong !== undefined ? [`At most ${c.goals.wrong * 100}% of the answers are wrong`] : []),
     ...(c.needsExternal ? ['Every write reaches the outside service'] : []),
-  ];
+  ].map((goal) => retell(c, goal));
 }
 
 /** The bank and the map service on a normal day. */
-const BANK = { latency: 200, errorPct: 0, limit: 0 };
+export const BANK = { latency: 200, errorPct: 0, limit: 0 };
 
 const STORIES: Story[] = [
   {
@@ -878,29 +900,34 @@ const STORIES: Story[] = [
 const NEEDED = (i: number) => [MAIN_USERS, ...(i > 1 ? ['host', 'app'] : []), ...(i > 2 ? ['db'] : []), ...(i > 5 ? ['name'] : [])];
 
 /** The design somebody finished the chapter before with, or null when the story cannot go on with it. */
-const known = (from: Design, i: number) => recognise(from, NEEDED(i));
-export const canCarry = (from: Design, c: Challenge): boolean => known(from, CHALLENGES.indexOf(c)) !== null;
+const known = (from: Design, c: Challenge) => recognise(from, c.needs);
+export const canCarry = (from: Design, c: Challenge): boolean => known(from, c) !== null;
 
 /** The design that a chapter goes on with, before the story changes it. */
 export function before(c: Challenge, mine: Design | null): Design {
-  const i = CHALLENGES.indexOf(c);
-  return (mine && known(mine, i)) ?? CHALLENGES[i - 1]?.solution() ?? { nodes: [], edges: [] };
+  return (mine && known(mine, c)) ?? c.last?.solution() ?? { nodes: [], edges: [] };
 }
 
-export const CHALLENGES: Challenge[] = [];
-STORIES.forEach(({ enter, solve, ...rest }, i) => {
-  let ours: Design | undefined;
-  const last = () => CHALLENGES[i - 1]?.solution() ?? { nodes: [], edges: [] };
-  const begin = (from: Design | null) => {
-    const evening = overnight((from && known(from, i)) ?? last());
-    const built = structuredClone(evening.design);
-    const morning = keepSizes(built, enter(evening).design);
-    return settle(built, withFacts(challenge, morning));
-  };
-  const challenge: Challenge = {
-    ...rest,
-    start: (from = null) => begin(from),
-    solution: () => structuredClone((ours ??= withFacts(challenge, inOrder(solve(new Company(begin(null))))))),
-  };
-  CHALLENGES.push(challenge);
-});
+/** Makes chapters that go on with each other. */
+export function chaptersOf(tale: TaleId, stories: Story[], needed: (i: number) => string[]): Challenge[] {
+  const chapters: Challenge[] = [];
+  stories.forEach(({ enter, solve, ...rest }, i) => {
+    let ours: Design | undefined;
+    const begin = (from: Design | null) => {
+      const evening = overnight(before(challenge, from));
+      const built = structuredClone(evening.design);
+      const morning = keepSizes(built, enter(evening).design);
+      return settle(built, withFacts(challenge, morning));
+    };
+    const challenge: Challenge = {
+      ...rest, tale, last: chapters[i - 1], needs: needed(i),
+      start: (from = null) => begin(from),
+      solution: () => structuredClone((ours ??= withFacts(challenge, inOrder(solve(new Company(begin(null))))))),
+    };
+    chapters.push(challenge);
+  });
+  return chapters;
+}
+
+/** The story of the pineapple shop. */
+export const CHALLENGES: Challenge[] = chaptersOf('pinego', STORIES, NEEDED);
