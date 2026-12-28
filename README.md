@@ -53,7 +53,9 @@ npm run dev
 | `npm run build` | Static site in `dist/`, ready for any static host |
 | `npm run build:single` | The whole app in one HTML file, in `dist-single/` |
 
-There is no server and no account. Everything is saved in the browser.
+There is no server and no account. Everything you build is saved in the browser and sent to nobody.
+
+[manois.dev](https://manois.dev) counts visits with Vercel Web Analytics: which page was opened, and which story. The counter is only in a build on Vercel. Your own copy, the one-file version and the tests do not have it. The code is in `src/visits.ts`.
 
 The build also writes the front page and the words page as plain HTML, with a sitemap, so search engines can read them. Set `SITE_URL` when your site has another address than `https://manois.dev`.
 

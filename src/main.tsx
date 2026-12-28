@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 import { Landing } from './landing/Landing';
 import { resume, useStore } from './state/store';
+import { visit } from './visits';
 import { DRAWING, Loader, type LoaderStage } from './ui/Loader';
 
 // The front page does not wait for the playground.
@@ -75,6 +76,8 @@ function Root() {
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('arriving', stage !== null);
   }, [stage]);
+  const tale = useStore((s) => s.progress.tale);
+  useEffect(() => visit(playing ? tale : null), [playing, tale]);
   const [arrived] = useState(() => () => setReady(true));
   return (
     <>
