@@ -4,29 +4,29 @@
 .shop.cinema header { background: #fbf4e4; }
 .shop.cinema button:hover:not(:disabled) { background: #b9361f; }
 .cinema .always { display: flex; align-items: center; gap: 7px; margin-left: auto; font-size: 13px; font-weight: 600; } .cinema .always i { width: 9px; height: 9px; border-radius: 50%; background: #2f8f55; }
-.tonight { display: grid; gap: 20px; padding-block: 24px; background: var(--deep); color: #fbf4e4; }
-.tonight h2 { font-size: clamp(26px, 6cqi, 50px); font-weight: 750; text-wrap: balance; } .tonight > div:last-child { display: grid; gap: 12px; align-content: center; justify-items: start; }
-.tonight .buttons button { display: inline-flex; align-items: center; gap: 8px; } .shop.cinema .tonight .second { background: #f3b02f; color: #2b1a16; } .shop.cinema .tonight .second:hover { background: #ffc552; }
-.screen { width: min(100%, 230px); border: 7px solid #f3b02f; border-radius: 6px; overflow: hidden; line-height: 0; } .poster { width: 100%; height: auto; aspect-ratio: 12 / 17; object-fit: contain; display: block; }
-.screen.plays .poster { animation: film-plays 6s ease-in-out infinite alternate; } @keyframes film-plays { to { transform: scale(1.18) translateY(-3%); } }
-.says-so { padding: 7px 12px; border-radius: 8px; background: #ffffff1f; font-weight: 600; }
-.shelf { padding-block: 22px 8px; display: grid; gap: 14px; } .shelf h3, .parcel h3, .holiday h3 { font-size: 22px; color: var(--deep); }
-.shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px; } .shelf .again { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.shelf li { display: grid; gap: 3px; align-content: start; } .shelf li > b { line-height: 1.25; font-size: 14px; } .shelf small { color: var(--mute); font-size: 12.5px; }
-.shop.cinema .film { position: relative; padding: 0; border-radius: 6px; overflow: hidden; background: none; line-height: 0; } .again .poster { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 24%; }
-.film .over { position: absolute; inset: auto 8px 8px auto; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 17px; background: #fbf4e4; color: #2b1a16; font-size: 12.5px; line-height: 1; } .film:hover .over { background: #f3b02f; }
-.film .sharp { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 5px; background: #2b1a16; color: #f7d774; font-size: 12px; font-weight: 750; line-height: 1.2; font-style: normal; }
-.stars { color: #c98a10; letter-spacing: 1px; line-height: 1.2; } .stars i { color: #dccfb4; font-style: normal; }
-.seen { height: 5px; border-radius: 3px; background: #e3d5b8; overflow: hidden; } .seen i { display: block; height: 100%; background: #d8432b; }
-.parcel, .holiday { display: grid; gap: 8px; justify-items: start; padding-block: 20px; } .parcel { background: #f3e6c8; } .holiday { background: #d8432b; color: #fff; } .holiday h3 { color: #fff; } .shop.cinema .holiday button { background: #fbf4e4; color: #2b1a16; display: inline-flex; gap: 8px; align-items: center; } .shop.cinema .holiday button:hover { background: #f3b02f; }
-.live-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding-block: 10px; background: #2b1a16; color: #fbf4e4; text-align: center; } .live-bar b { padding: 2px 9px; border-radius: 5px; background: #d8432b; }
+.cinema .tonight { display: grid; gap: 20px; padding-block: 24px; background: var(--deep); color: #fbf4e4; }
+.cinema .tonight h2 { font-size: clamp(26px, 6cqi, 50px); font-weight: 750; text-wrap: balance; } .cinema .tonight > div:last-child { display: grid; gap: 12px; align-content: center; justify-items: start; }
+.cinema .tonight .buttons button { display: inline-flex; align-items: center; gap: 8px; } .shop.cinema .tonight .second { background: #f3b02f; color: #2b1a16; } .shop.cinema .tonight .second:hover { background: #ffc552; }
+.cinema .screen { width: min(100%, 230px); border: 7px solid #f3b02f; border-radius: 6px; overflow: hidden; line-height: 0; } .cinema .poster { width: 100%; height: auto; aspect-ratio: 12 / 17; object-fit: contain; display: block; }
+.cinema .screen.plays .poster { animation: film-plays 6s ease-in-out infinite alternate; } @keyframes film-plays { to { transform: scale(1.18) translateY(-3%); } }
+.cinema .says-so { padding: 7px 12px; border-radius: 8px; background: #ffffff1f; font-weight: 600; }
+.cinema .shelf { padding-block: 22px 8px; display: grid; gap: 14px; } .cinema .shelf h3, .cinema .parcel h3, .cinema .holiday h3 { font-size: 22px; color: var(--deep); }
+.cinema .shelf ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px; } .cinema .shelf .again { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cinema .shelf li { display: grid; gap: 3px; align-content: start; } .cinema .shelf li > b { line-height: 1.25; font-size: 14px; } .cinema .shelf small { color: var(--mute); font-size: 12.5px; }
+.shop.cinema .film { position: relative; padding: 0; border-radius: 6px; overflow: hidden; background: none; line-height: 0; } .cinema .again .poster { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 24%; }
+.cinema .film .over { position: absolute; inset: auto 8px 8px auto; display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 9px; border-radius: 17px; background: #fbf4e4; color: #2b1a16; font-size: 12.5px; line-height: 1; } .cinema .film:hover .over { background: #f3b02f; }
+.cinema .film .sharp { position: absolute; top: 8px; left: 8px; padding: 3px 7px; border-radius: 5px; background: #2b1a16; color: #f7d774; font-size: 12px; font-weight: 750; line-height: 1.2; font-style: normal; }
+.cinema .stars { color: #c98a10; letter-spacing: 1px; line-height: 1.2; } .cinema .stars i { color: #dccfb4; font-style: normal; }
+.cinema .seen { height: 5px; border-radius: 3px; background: #e3d5b8; overflow: hidden; } .cinema .seen i { display: block; height: 100%; background: #d8432b; }
+.cinema .parcel, .cinema .holiday { display: grid; gap: 8px; justify-items: start; padding-block: 20px; } .cinema .parcel { background: #f3e6c8; } .cinema .holiday { background: #d8432b; color: #fff; } .cinema .holiday h3 { color: #fff; } .shop.cinema .holiday button { background: #fbf4e4; color: #2b1a16; display: inline-flex; gap: 8px; align-items: center; } .shop.cinema .holiday button:hover { background: #f3b02f; }
+.cinema .live-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; padding-block: 10px; background: #2b1a16; color: #fbf4e4; text-align: center; } .cinema .live-bar b { padding: 2px 9px; border-radius: 5px; background: #d8432b; }
 .cinema footer { margin-top: 18px; padding-block: 20px; background: var(--deep); color: #fbf4e4; }
-@container (min-width: 560px) { .tonight { grid-template-columns: 230px minmax(0, 1fr); gap: 30px; } }
-@media (prefers-reduced-motion: reduce) { .screen.plays .poster { animation: none; } }
+@container (min-width: 560px) { .cinema .tonight { grid-template-columns: 230px minmax(0, 1fr); gap: 10px; align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .cinema .screen.plays .poster { animation: none; } }
 
-.sizes { display: flex; gap: 6px; } .shop.cinema .sizes button { padding: 5px 11px; font-size: 13px; background: #ffffff1f; color: #fbf4e4; } .shop.cinema .sizes button[aria-pressed=true] { background: #fbf4e4; color: #2b1a16; }
-.loved ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .loved li { display: flex; align-items: center; gap: 12px; } .loved i { width: 30px; font: inherit; font-size: 28px; font-weight: 800; line-height: 1; color: #d8432b; }
-.before ul { display: grid; grid-template-columns: 1fr; gap: 0; } .before li { display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid var(--line); } .before span { width: 76px; color: var(--mute); font-size: 14px; }
-.screens { display: grid; gap: 10px; padding-block: 20px; } .screens h3 { font-size: 22px; color: var(--deep); } .screens svg { width: min(100%, 330px); height: auto; }
-.cinema .works { display: flex; align-items: center; gap: 8px; } .works i { width: 9px; height: 9px; border-radius: 50%; background: #6fd08c; }
-.about-film b { font-size: 17px; } .about-film span { opacity: 0.8; } .shelf li small { line-height: 1.35; }
+.cinema .sizes { display: flex; gap: 6px; } .shop.cinema .sizes button { padding: 5px 11px; font-size: 13px; background: #ffffff1f; color: #fbf4e4; } .shop.cinema .sizes button[aria-pressed=true] { background: #fbf4e4; color: #2b1a16; }
+.cinema .loved ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .cinema .loved li { display: flex; align-items: center; gap: 12px; } .cinema .loved i { width: 30px; font: inherit; font-size: 28px; font-weight: 800; line-height: 1; color: #d8432b; }
+.cinema .before ul { display: grid; grid-template-columns: 1fr; gap: 0; } .cinema .before li { display: flex; gap: 14px; padding: 7px 0; border-top: 1px solid var(--line); } .cinema .before span { width: 76px; color: var(--mute); font-size: 14px; }
+.cinema .screens { display: grid; gap: 10px; padding-block: 20px; } .cinema .screens h3 { font-size: 22px; color: var(--deep); } .cinema .screens svg { width: min(100%, 330px); height: auto; }
+.cinema .works { display: flex; align-items: center; gap: 8px; } .cinema .works i { width: 9px; height: 9px; border-radius: 50%; background: #6fd08c; }
+.cinema .about-film b { font-size: 17px; } .cinema .about-film span { opacity: 0.8; } .cinema .shelf li small { line-height: 1.35; }

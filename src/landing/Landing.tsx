@@ -6,7 +6,7 @@ import { taleOf, TALES } from '../content/tales';
 import { Site } from '../shop/Site';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
-import { DEFAULT_NAME } from '../state/progress';
+import { DEFAULT_NAME, loadProgress, TALE_IDS, type Progress } from '../state/progress';
 import { currentChapter, openTale, resume, useStore } from '../state/store';
 import { Building } from '../ui/Building';
 import { Brand, Logo } from '../ui/Logo';
@@ -22,13 +22,33 @@ const go = () => {
   location.hash = 'journey';
 };
 
+/** Opens one story, at the place where it was left. */
+const goTo = (tale: TaleId) => {
+  openTale(tale);
+  location.hash = 'journey';
+};
+const placeIn = (p: Progress) => {
+  const chapter = currentChapter(p);
+  return chapter ? `chapter ${taleOf(chapter).chapters.indexOf(chapter) + 1}` : 'your business';
+};
+
+/** Every story has its own progress. All of them are shown, so that nobody thinks that opening one has deleted another. */
+function OtherStories() {
+  const now = useStore((s) => s.progress);
+  const others = useMemo(() => TALE_IDS.filter((t) => t !== now.tale).map((t) => loadProgress(t)), [now.tale]);
+  return others.map((p) => {
+    const begun = p.solved.length > 0 || p.chapter !== null;
+    if (!begun && p.tale !== 'pinego') return null;
+    return <button key={p.tale} className="other-story" onClick={() => goTo(p.tale)}>{begun ? `Continue ${p.name}, ${placeIn(p)}` : 'Start with a pineapple stall'}</button>;
+  });
+}
+
 /** The one way in. For someone who has been here before, it leads back to their company. */
 function Start({ long }: { long?: boolean }) {
   const progress = useStore((s) => s.progress);
-  const chapter = currentChapter(progress);
   const known = progress.solved.length > 0 || progress.name !== TALES[progress.tale].shop || progress.tale !== 'pinego';
   if (!known) return <button className="solid" onClick={go}>{long ? 'Start with a pineapple stall' : 'Start'}</button>;
-  return <button className="solid" onClick={go}>{long ? `Continue ${chapter ? `with chapter ${taleOf(chapter).chapters.indexOf(chapter) + 1}` : 'your business'}` : 'Continue'}</button>;
+  return <button className="solid" onClick={go}>{long ? `Continue ${progress.name}, ${placeIn(progress)}` : 'Continue'}</button>;
 }
 
 function WelcomeBack() {
@@ -68,7 +88,7 @@ function Hero() {
       <h1><span className="w1">Break</span> <span className="w2">it</span> here, <span className="nw">not in production.</span></h1>
       <div className="hero-text">
         <p>Learn system design by playing. Start a small business, build the system behind its website, and keep it running while the whole country shows up.</p>
-        <div className="go"><Start long /></div>
+        <div className="go"><Start long /><OtherStories /></div>
         <WelcomeBack />
       </div>
       <Scene design={design} live={live} label="A small web system running live" view="-345 -48 560 380" says={says} />
@@ -131,10 +151,7 @@ const BIG_SITES: { tale: TaleId; title: string; text: string; open: string }[] =
 ];
 
 function BigSites() {
-  const start = (tale: TaleId) => {
-    openTale(tale);
-    location.hash = 'journey';
-  };
+  const now = useStore((s) => s.progress);
   return (
     <section className="big-sites" id="big-sites">
       <div className="big-head">
@@ -144,12 +161,13 @@ function BigSites() {
       </div>
       {BIG_SITES.map(({ tale, title, text, open }) => {
         const { chapters, shop, note } = TALES[tale];
+        const mine = now.tale === tale ? now : loadProgress(tale);
         return (
           <article key={tale} className={`big-site site-${tale}`}>
             <div className="site-words">
               <h3>{title}</h3>
               <p>{text}</p>
-              <button className="solid" onClick={() => start(tale)}>{open}</button>
+              <button className="solid" onClick={() => goTo(tale)}>{mine.solved.length > 0 ? `Continue with ${placeIn(mine)}` : open}</button>
               <p className="small">{chapters.length} chapters. {note}</p>
             </div>
             <div className="site-frame" aria-hidden="true" inert><div className="site-page"><Site tale={tale} name={shop} chapter={chapters.length - 2} /></div></div>

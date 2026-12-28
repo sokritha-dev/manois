@@ -88,7 +88,7 @@ test('begins with a pineapple stall, and remembers everything @phone', async ({ 
 
   await page.goto('/#home');
   await expect(page.locator('.back')).toContainText('Svay Srok is open. 120 customers');
-  await page.getByRole('button', { name: 'Continue with chapter 3' }).first().click();
+  await page.getByRole('button', { name: 'Continue Svay Srok, chapter 3' }).first().click();
   await expect(page.locator('.intro')).toContainText('order numbers');
 });
 
@@ -178,6 +178,36 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await page.keyboard.press('Escape');
   await page.locator('.owner').click();
   await expect(page.getByRole('group', { name: 'Stories' }).getByRole('button', { name: /film company/ })).toContainText(isMobile ? '16 chapters' : '1 of 16 chapters');
+});
+
+test('the price list has one line for each fruit @phone', async ({ page }) => {
+  await company(page, 'open-the-shop');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Website', exact: true }).first().click();
+  const rows = page.locator('dialog .prices .product');
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.all()) {
+    const name = (await row.locator('h4').boundingBox())!;
+    const price = (await row.locator('strong').boundingBox())!;
+    expect(name.x + name.width).toBeLessThanOrEqual(price.x);
+  }
+  expect((await rows.nth(1).boundingBox())!.y).toBeGreaterThan((await rows.nth(0).boundingBox())!.y);
+});
+
+test('opening the film story does not hide the pineapple story @phone', async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('system-playground:solved', '["static-page","open-the-shop","forgetful-server"]');
+    localStorage.setItem('system-playground:name', '"Svay Srok"');
+  });
+  await page.goto('/?again#big-sites');
+  await page.getByRole('button', { name: 'Open the cinema' }).click();
+  await page.locator('.app').waitFor();
+  await page.goto('/?back#home');
+  await expect(page.getByRole('button', { name: 'Continue NetKon, chapter 1' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Continue Svay Srok, chapter 4' }).click();
+  await page.locator('.app').waitFor();
+  await expect(page.locator('.owner')).toContainText('Svay Srok');
+  expect(await page.evaluate(() => localStorage.getItem('system-playground:solved'))).toBe('["static-page","open-the-shop","forgetful-server"]');
 });
 
 test('the big poster and the words next to it are always about the same film', async ({ page }) => {

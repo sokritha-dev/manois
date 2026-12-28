@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyEvents, goalsOf, judge, play, startRun, withFacts } from '../src/content/challenges';
 import { explain } from '../src/content/explain';
@@ -61,6 +62,11 @@ describe('the chaos monkey', () => {
 });
 
 describe('the film story', () => {
+  it('keeps its styles away from the pineapple website', () => {
+    const css = readFileSync('src/shop/cinema.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '').replace(/@(?:media|container)[^{]*\{/g, '');
+    const loose = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(/,(?![^(]*\))/)).map((x) => x.trim()).filter((x) => x && !x.includes('.cinema'));
+    expect(loose).toEqual([]);
+  });
   it.each(FILMS.map((c) => [c.title, c] as const))('%s: fails at first, and our solution passes with different luck', (_, c) => {
     expect(judge(c, play(c, withFacts(c, c.start()))).every((g) => g.passed)).toBe(false);
     for (const seed of [1, 2, 3, 4]) expect(judge(c, play(c, withFacts(c, c.solution()), seed)).filter((g) => !g.passed)).toEqual([]);

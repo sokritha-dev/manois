@@ -213,3 +213,5 @@
 .years li { display:grid; gap:4px; align-content:start } .years b { font-size:22px; color:var(--mark) }
 @media (max-width:1100px) { .big-site .years { grid-template-columns:repeat(4,minmax(0,1fr)) } }
 @media (max-width:760px) { .big-head,.big-site { grid-template-columns:minmax(0,1fr) } .big-head h2 { grid-row:auto } .big-site .site-frame { --k:.62; height:430px } .big-site .years { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+
+.hero .go { display:flex; flex-wrap:wrap; gap:12px; align-items:center } .landing .other-story { min-height:52px; padding:0 22px; border-radius:14px; border:2px solid currentColor; background:transparent; color:inherit; font:inherit; font-weight:650; cursor:pointer } .landing .other-story:hover { background:#17171c; color:#fff; border-color:#17171c }
