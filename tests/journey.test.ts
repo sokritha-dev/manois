@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHALLENGES } from '../src/content/challenges';
+import { CHALLENGES, judge, startRun, withFacts } from '../src/content/challenges';
+import { explain } from '../src/content/explain';
 import { FILMS } from '../src/content/films';
 import { nearestSquare, place, road, tidy } from '../src/content/layout';
 import { COUNTRIES, flagOf, helloIn, teamColours } from '../src/content/countries';
@@ -182,5 +183,20 @@ describe('milestones', () => {
     const parts = stages.flatMap((s) => milestoneOf(s).parts);
     expect(new Set(parts).size).toBe(parts.length);
     for (const s of stages) expect(milestoneOf(s).parts.length, `stage ${s}`).toBeGreaterThan(0);
+  });
+});
+
+describe('the free Wi-Fi', () => {
+  it('names the old road when only the CDN has HTTPS', () => {
+    const c = CHALLENGES.find((x) => x.id === 'cafe-wifi')!;
+    const base = c.solution();
+    const design = withFacts(c, { ...base, edges: [...base.edges, { id: 'old', from: 'name', to: 'lb' }] });
+    const sim = startRun(c, design, 1);
+    sim.runUntil(60_000);
+    expect(judge(c, sim.totals()).filter((g) => !g.passed).map((g) => g.key)).toEqual(['stolen']);
+    const told = explain(c, design, sim.history, sim.totals(), ['stolen'])[0];
+    const name = (id: string) => design.nodes.find((n) => n.id === id)!.name;
+    expect(told.title).toBe('One road is still not secret');
+    expect(told.why).toContain(`from ${name('name')} to ${name('lb')}`);
   });
 });

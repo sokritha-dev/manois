@@ -720,6 +720,23 @@ function insiderFindings(n: DesignNode, design: Design, leaks: number, rps: numb
   }];
 }
 
+/** Names every road on which visitors still talk without HTTPS. One safe door does not help the people who use another one. */
+function listening(n: DesignNode, design: Design): Finding {
+  const find = (id: string) => design.nodes.find((x) => x.id === id);
+  const certified = (id: string) => design.edges.some((e) => e.to === id && find(e.from)?.kind === 'certs');
+  const roads = design.edges.map((e) => ({ from: find(e.from), to: find(e.to) }))
+    .filter((r) => r.from && r.to && ['users', 'dns'].includes(r.from.kind) && r.to.cfg.https !== undefined);
+  const open = roads.filter((r) => r.to!.cfg.https === false && !certified(r.to!.id));
+  const safe = roads.find((r) => !open.includes(r));
+  const road = open[0];
+  if (!road || !safe) return { level: 'bad', nodeId: n.id, title: 'Somebody is listening', why: 'Visitors send their passwords without encryption, and everyone on the same Wi-Fi can read them.', tries: ['Turn on HTTPS on the first part that visitors reach, or connect a certificate manager to it.'] };
+  return {
+    level: 'bad', nodeId: n.id, title: 'One road is still not secret',
+    why: `${safe.to!.name} uses HTTPS. But there is another road, from ${road.from!.name} to ${road.to!.name}, and ${road.to!.name} has no HTTPS. Visitors on that road still send their passwords in the open.`,
+    tries: [`Remove the road from ${road.from!.name} to ${road.to!.name}, if everybody can go through ${safe.to!.name}.`, `Or turn on HTTPS on ${road.to!.name} too.`],
+  };
+}
+
 function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
   const { design, last, avg, recent, whole } = ctx;
   const period = whole ? 'during the test' : 'in the last ten seconds';
@@ -763,8 +780,7 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
     }
     if (attack === 'listen') {
       const stolen = sum((s) => s.accounts) > 0;
-      out.push(stolen
-        ? { level: 'bad', nodeId: n.id, title: 'Somebody is listening', why: 'Visitors send their passwords without encryption, and everyone on the same Wi-Fi can read them.', tries: ['Turn on HTTPS on the first part that visitors reach, or connect a certificate manager to it.'] }
+      out.push(stolen ? listening(n, design)
         : { level: 'info', nodeId: n.id, title: 'The attack is under control', why: 'The listener only hears encrypted noise.', tries: ['Try another kind of attack.'] });
       return out;
     }

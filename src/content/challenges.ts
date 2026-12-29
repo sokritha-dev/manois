@@ -399,7 +399,7 @@ const STORIES: Story[] = [
     story: 'The cafe next door has free Wi-Fi, and your customers order while they drink their coffee. A stranger in the corner reads everything they send, including their passwords. Browsers already warn people that your shop is "not secure".',
     win: 'The browser shows a small padlock. The stranger finishes his coffee and leaves.',
     goals: { success: 0.99, p95: 300, cost: 355, stolen: 0 },
-    hints: ['The stranger does not attack your server. He listens to your customers.', 'HTTPS turns every message into a secret code while it travels. It has to start at the first part your customers reach. DNS only tells them the way, so it does not count.', 'Select the CDN and turn on HTTPS.'],
+    hints: ['The stranger does not attack your server. He listens to your customers.', 'HTTPS turns every message into a secret code while it travels. It has to start at the first part your customers reach. DNS only tells them the way, so it does not count.', 'Select the CDN and turn on HTTPS.', 'Still not secret? Look at the roads that leave your name. If one of them does not go to the CDN, some visitors use a door without HTTPS. Remove that road, or turn on HTTPS there too.'],
     lesson: 'HTTPS turns everything between a visitor and your front door into a secret code. This is called encryption. It also proves that the shop is really yours, with a certificate, which is a kind of passport for websites. It costs nothing today, so always use it.',
     facts: { users: { rps: 500, staticPct: 40, readPct: 90 }, server: { ms: 60 }, attacker: { attack: 'listen' } },
     door: 'name',
