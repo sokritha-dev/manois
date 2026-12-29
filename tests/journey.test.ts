@@ -196,7 +196,7 @@ describe('the free Wi-Fi', () => {
     expect(judge(c, sim.totals()).filter((g) => !g.passed).map((g) => g.key)).toEqual(['stolen']);
     const told = explain(c, design, sim.history, sim.totals(), ['stolen'])[0];
     const name = (id: string) => design.nodes.find((n) => n.id === id)!.name;
-    expect(told.title).toBe('One road is still not secret');
+    expect(told.title).toBe('One line is still not safe');
     expect(told.why).toContain(`from ${name('name')} to ${name('lb')}`);
   });
 });

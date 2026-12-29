@@ -92,7 +92,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
   for (const n of design.nodes) {
     if (n.kind === 'users' && outs(n).length === 0) {
       found.push({ level: 'bad', key: `not-connected:${n.id}`, short: 'Not connected', nodeId: n.id, title: `${n.name} are not connected`, why: 'Their requests have nowhere to go.', tries: design.nodes.every((x) => x.kind === 'users' || x.kind === 'attacker')
-        ? ['Add a part from the list first, then drag a road from the dot on the right side to it.']
+        ? ['Add a part from the list first, then drag a line from the dot on the right side to it.']
         : ['Drag from the dot on its right side to the part they should reach first.'] });
     }
     if ((n.kind === 'users' || n.kind === 'dns') && !onlyFiles && outs(n).length > 0 && outs(n).every((o) => o.kind === 'storage')) {
@@ -113,7 +113,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
     if ((n.kind === 'server' || n.kind === 'worker') && n.cfg.private === true && outs(n).some(abroad)) {
       const target = outs(n).find(abroad)!;
       const nat = outs(n).find((o) => o.kind === 'nat');
-      found.push({ level: 'bad', key: `no-way-out:${n.id}`, short: 'No way out', nodeId: n.id, title: `${n.name} cannot reach ${target.name}`, why: 'It is in a private subnet, and a private subnet has no road to the internet.', tries: [nat ? `Connect ${nat.name} to ${target.name}.` : `Add a NAT gateway. Connect ${n.name} to it, and connect it to ${target.name}.`] });
+      found.push({ level: 'bad', key: `no-way-out:${n.id}`, short: 'No way out', nodeId: n.id, title: `${n.name} cannot reach ${target.name}`, why: 'It is in a private subnet. A private subnet has no way to the internet.', tries: [nat ? `Connect ${nat.name} to ${target.name}.` : `Add a NAT gateway. Connect ${n.name} to it, and connect it to ${target.name}.`] });
     }
     if (needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
       found.push({ level: 'bad', key: `no-teams:${n.id}`, short: 'Tells nobody', nodeId: n.id, title: `${n.name} ${plural(n.name, 'tells', 'tell')} nobody about new orders`, why: 'The orders are saved, but no team hears about them.', tries: ['Add an event stream, and connect the teams to it.'] });
@@ -152,10 +152,10 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
         found.push({
           level: 'bad', key: `no-chain:${n.id}`, short: 'No blockchain', nodeId: n.id, title: sends ? `${n.name} cannot look up a card` : looks ? `${n.name} cannot send a card` : `${n.name} cannot reach a blockchain`,
           why: sends ? 'It can send cards, but it has nobody to ask who owns one.' : looks ? 'An indexer only reads. A change has to go through a blockchain node.' : chain && has(outs(n), 'chain') ? `A server cannot talk to ${chain.name} directly. It speaks another language, and needs a door.` : 'The digital cards live on a blockchain, and there is no road to one.',
-          tries: [chain && !node ? `Put a blockchain node on the road between ${n.name} and ${chain.name}.` : node ? `Connect ${n.name} to ${node.name}.` : `Add a blockchain and a blockchain node. Connect ${n.name} to the node, and the node to the blockchain.`],
+          tries: [chain && !node ? `Put a blockchain node between ${n.name} and ${chain.name}.` : node ? `Connect ${n.name} to ${node.name}.` : `Add a blockchain and a blockchain node. Connect ${n.name} to the node, and the node to the blockchain.`],
         });
       } else if (sends && gives && !design.edges.some((e) => e.to === n.id && byId.get(e.from)?.kind === 'wallet')) {
-        found.push({ level: 'bad', key: `no-wallet:${n.id}`, short: 'No signature', nodeId: n.id, title: `Nobody can sign for a card on ${n.name}`, why: 'Only the owner may give a card away, and nothing here can prove who the owner is.', tries: [`Add a wallet sign-in, and connect it to ${n.name}.`] });
+        found.push({ level: 'bad', key: `no-wallet:${n.id}`, short: 'No signature', nodeId: n.id, title: `Nobody can sign for a card on ${n.name}`, why: 'Only the owner can give a card away. But no part here can prove who the owner is.', tries: [`Add a wallet sign-in, and connect it to ${n.name}.`] });
       }
     }
     // A server that only talks to a model needs no database, as long as another server takes the orders.
@@ -176,7 +176,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
         const nat = next.find((o) => o.kind === 'nat');
         found.push({
           level: 'bad', key: `no-outside:${n.id}`, short: `No ${name}`, nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} not connected to ${name}`,
-          why: nat ? `${nat.name} is the way out, but it does not lead to ${name}.` : `Every order needs ${name}, and there is no road to it.`,
+          why: nat ? `${nat.name} is the way out, but it does not lead to ${name}.` : `Every order needs ${name}, and there is no line to it.`,
           tries: [outside ? `Connect ${(nat ?? n).name} to ${name}.` : `Add ${name} from the parts list, and connect ${(nat ?? n).name} to it.`],
         });
       }
@@ -284,7 +284,7 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       }
       return {
         level: 'bad', key: `stuck:${n.id}`, short: 'Stuck waiting', nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} stuck waiting for ${slowest.x.name}`,
-        why: `${slowest.x.name} takes up to ${ms(slowest.p95)} to answer. Meanwhile each request keeps one of the ${slots} places on ${n.name} busy, until none are free${crashed ? ' and it crashes' : ''}. More servers will not fix this.`,
+        why: `${slowest.x.name} takes up to ${ms(slowest.p95)} to answer. During this time, each request uses one of the ${slots} places on ${n.name} busy, until none are free${crashed ? ' and it crashes' : ''}. More servers will not fix this.`,
         tries: ['Move that work to a queue and a worker.', 'Shorten "Stops waiting after", or turn on the circuit breaker.'],
       };
     }
@@ -341,20 +341,20 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
   if (!n) return { level: 'bad', key, title: 'A part was removed', why: 'Requests were still on their way to it.', tries: ['Wait a moment, or run the test again.'] };
   if (STRUCTURE.includes(f.cause)) {
     const same = drawn.find((x) => x.key === key || (n.kind !== 'users' && n.kind !== 'dns' && x.key === `nothing-behind:${f.at}`));
-    return same ?? { level: 'bad', key, nodeId: n.id, title: `${n.name} misses a connection`, why: 'A part that it needs was not connected.', tries: ['Look at the roads that leave it.'] };
+    return same ?? { level: 'bad', key, nodeId: n.id, title: `${n.name} misses a connection`, why: 'A part that it needs was not connected.', tries: ['Look at the lines that leave it.'] };
   }
   const base = { level: 'bad' as const, key, nodeId: n.id };
   const caller = named(design, f.from)?.name ?? 'The part before it';
   if (n.kind === 'chain' && f.cause === 'gave-up') {
     const { block } = NETWORKS[String(n.cfg.network)];
-    return { ...base, key: `slow:${n.id}`, title: `People do not wait for ${n.name}`, why: `It writes a new page only every ${block / 1000} seconds. Until then, somebody who sends a card looks at a turning circle, and closes the app after ${ms(Number(design.nodes.find((x) => x.kind === 'users')?.cfg.timeout ?? 0))}.`, tries: ['Do not let people wait. Put the cards in a queue, and tell them "on its way".'] };
+    return { ...base, key: `slow:${n.id}`, title: `People do not wait for ${n.name}`, why: `It writes a new page only every ${block / 1000} seconds. Until then, somebody who sends a card must wait, and closes the app after ${ms(Number(design.nodes.find((x) => x.kind === 'users')?.cfg.timeout ?? 0))}.`, tries: ['Do not let people wait. Put the cards in a queue, and tell them "on its way".'] };
   }
   if (TOO_SLOW.includes(f.cause)) {
     const root = overloaded(n, ctx);
     return f.cause === 'gave-up' && root.key?.startsWith('slow:') ? { ...root, why: `${root.why} People give up before that.` } : root;
   }
   switch (f.cause) {
-    case 'old-address': return { ...base, short: 'Old address', title: `${n.name} still use the old address`, why: 'It was switched off after 20 seconds. They only know your new name now, and nothing tells them which address belongs to it.', tries: [design.nodes.some((x) => x.kind === 'dns') ? `Connect ${n.name} to the DNS.` : `Add DNS, which is like a phone book for names. Connect ${n.name} to it.`] };
+    case 'old-address': return { ...base, short: 'Old address', title: `${n.name} still use the old address`, why: 'It was switched off after 20 seconds. They know only your new name now. But no part tells them the address for it.', tries: [design.nodes.some((x) => x.kind === 'dns') ? `Connect ${n.name} to the DNS.` : `Add DNS, which is like a phone book for names. Connect ${n.name} to it.`] };
     case 'switched-off': {
       const monkey = design.nodes.find((x) => x.kind === 'monkey' && design.edges.some((e) => e.from === x.id && e.to === n.id));
       if (monkey) return { ...base, title: `${monkey.name} switches off ${n.name}`, why: `Every ${Number(monkey.cfg.every)} seconds it switches off one machine, and that machine is away for about 12 seconds. ${n.kind === 'server' ? `With only ${Number(n.cfg.copies)} ${Number(n.cfg.copies) === 1 ? 'copy' : 'copies'}, each one that is missing hurts many people.` : 'Nothing takes over its work.'}`, tries: [n.kind === 'server' ? 'Run more copies, so that one of them is not important.' : 'Give it a copy that can take over.', ...(n.kind === 'server' ? ['Let the load balancer check more often if a server is alive.'] : [])] };
@@ -379,7 +379,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
     case 'no-hands': return { ...base, title: `${n.name} has no free hand`, why: `It can do ${fmt(Number(n.cfg.copies) * Number(n.cfg.slots))} jobs at once, and all of its hands are full. A server only asks once, so these orders are refused.`, tries: ['Let jobs wait somewhere when it is busy: put a queue between the server and the worker.', 'Give the worker more hands: more copies, or more jobs at once.'] };
     case 'forgotten': {
       const db = design.nodes.find((x) => x.kind === 'db');
-      return { ...base, title: `${n.name} forgot every order`, why: 'It kept the orders only in its own memory. After the restart, that memory is empty, and nobody can say if an order is ready.', tries: [db ? `Connect ${n.name} to ${db.name}.` : `Add a database, and connect ${n.name} to it.`] };
+      return { ...base, title: `${n.name} forgot every order`, why: 'It kept the orders only in its own memory. After the restart, the memory is empty, and all orders are gone.', tries: [db ? `Connect ${n.name} to ${db.name}.` : `Add a database, and connect ${n.name} to it.`] };
     }
     case 'data-lost': {
       const safe = design.nodes.find((x) => x.kind === 'backup' && design.edges.some((e) => e.from === x.id && e.to === n.id));
@@ -388,8 +388,8 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
     }
     case 'held-for-ransom': {
       const safe = design.nodes.find((x) => x.kind === 'backup' && design.edges.some((e) => e.from === x.id && e.to === n.id));
-      if (!safe) return { ...base, title: `Criminals locked ${n.name}`, why: 'They want money for the key, and you have no older copy to go back to.', tries: [`Add a backup, and connect it to ${n.name}.`] };
-      if (!safe.cfg.locked) return { ...base, title: `Criminals locked ${safe.name} too`, why: `They looked for your old copies first. ${safe.name} can be changed by anyone who is inside, so now it is as useless as ${n.name}.`, tries: [`Turn on "Locked copies" on ${safe.name}.`] };
+      if (!safe) return { ...base, title: `Criminals locked ${n.name}`, why: 'They want money for the key. And you have no older copy of your data.', tries: [`Add a backup, and connect it to ${n.name}.`] };
+      if (!safe.cfg.locked) return { ...base, title: `Criminals locked ${safe.name} too`, why: `They looked for your backups first. ${safe.name} can be changed by anyone who is inside, so now it is as useless as ${n.name}.`, tries: [`Turn on "Locked copies" on ${safe.name}.`] };
       if (n.cfg.private !== true) return { ...base, title: `Criminals locked ${n.name}, again and again`, why: `You put the copy back each time, but ${n.name} is still open to the internet. They come back through the same door.`, tries: [`Turn on "Private subnet" on ${n.name}.`] };
       return { ...base, title: `${n.name} had to be restored`, why: `Criminals locked it. For 4 seconds nothing worked, until the copy from ${safe.name} was back.`, tries: ['This is normal. You paid them nothing.'] };
     }
@@ -398,7 +398,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       const share = Number(pipe?.cfg.firstTo ?? 100);
       return {
         ...base, title: 'The new version is broken',
-        why: !pipe ? `It went to everyone at once, and nobody can put the old one back quickly.`
+        why: !pipe ? `Everyone got it at the same time. And there is no fast way to go back to the old one.`
           : pipe.cfg.rollback ? `The old version came back after 6 seconds, but until then ${share === 100 ? 'everyone' : `${share}% of the customers`} met the broken one.`
             : `Only ${share}% of the customers met it at first. Nothing stopped it, so after 10 seconds everyone got it.`,
         tries: !pipe ? [`Add a release pipeline, and connect it to ${n.name}.`] : [...(share > 10 ? ['Let fewer customers try a new version first.'] : []), ...(pipe.cfg.rollback ? [] : ['Turn on "Go back when it breaks".'])],
@@ -409,7 +409,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       const box = design.nodes.find((x) => x.kind === 'box');
       if (n.kind === 'box') return { ...base, title: `${n.name} ${plural(n.name, 'is', 'are')} full`, why: `People ask for up to ${fmt(asked)} pieces of film a second. ${Number(n.cfg.copies) === 1 ? 'One box sends' : `${Number(n.cfg.copies)} boxes send`} at most ${fmt(Number(n.cfg.copies) * BOX_FILMS)}.`, tries: ['Add more boxes.'] };
       if (n.kind === 'cdn') return { ...base, title: `${n.name} has no room for more films`, why: `The company behind it can send ${fmt(Number(n.cfg.room))} pieces of film a second for you. Your viewers ask for more.`, tries: [box ? `Let your visitors get the films from ${box.name}.` : 'Put the films closer to your viewers, on machines of your own.'] };
-      return { ...base, title: `${n.name} cannot send so many films`, why: `A film is thousands of times heavier than a page. ${n.name} can send about ${HOST_FILMS} pieces of film a second, and then it is full.`, tries: ['Keep copies of the films in many cities, with a CDN.'] };
+      return { ...base, title: `${n.name} cannot send so many films`, why: `A film is thousands of times bigger than a page. ${n.name} can send about ${HOST_FILMS} pieces of film a second, and then it is full.`, tries: ['Keep copies of the films in many cities, with a CDN.'] };
     }
     case 'connections-full': return { ...base, title: `${n.name} ${plural(n.name, 'has', 'have')} no free lines`, why: `${fmt(Number(design.nodes.find((x) => x.kind === 'users')?.cfg.watchers ?? 0))} people are watching, and ${Number(n.cfg.copies) === 1 ? 'one machine keeps' : `${Number(n.cfg.copies)} machines keep`} ${fmt(Number(n.cfg.copies) * CONNECTIONS)} lines open.`, tries: ['Add a machine.'] };
     case 'limited': {
@@ -630,7 +630,7 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
     const taken = design.nodes.some((n) => n.kind === 'attacker' && n.cfg.attack === 'ransom');
     found.push({
       level: 'bad', key: 'lost', nodeId: (safe ?? db)?.id, title: `${fmt(reached.lost)} orders are gone for good`, goals: ['lost'],
-      why: safe && taken && !safe.cfg.locked ? `Criminals locked the copies in ${safe.name} as well, so there was nothing to go back to.` : safe ? `${safe.name} makes a copy every ${Number(safe.cfg.every)} seconds. Everything that was saved after the last one is lost.` : `${taken ? 'Criminals locked them' : 'Somebody deleted them'}, and there is no older copy.`,
+      why: safe && taken && !safe.cfg.locked ? `The criminals also locked the copies in ${safe.name}. So you have no good copy.` : safe ? `${safe.name} makes a copy every ${Number(safe.cfg.every)} seconds. Everything that was saved after the last one is lost.` : `${taken ? 'Criminals locked them' : 'Somebody deleted them'}, and there is no older copy.`,
       tries: [safe && taken && !safe.cfg.locked ? `Turn on "Locked copies" on ${safe.name}.` : safe && taken && db?.cfg.private !== true ? `They came back again and again. Turn on "Private subnet" on ${db?.name}.` : safe ? 'Make copies more often.' : `Add a backup, and connect it to ${db?.name ?? 'the database'}.`],
     });
   }
@@ -647,7 +647,7 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
     const deaf = design.nodes.filter((n) => n.kind === 'worker' && (heard.has(n.id) || !design.edges.some((e) => e.to === n.id)) && !design.edges.some((e) => e.to === n.id && named(design, e.from)?.kind === 'stream'));
     found.push({
       level: 'bad', key: 'unheard', nodeId: (queue ?? stream)?.id, title: 'Teams miss orders', goals: ['unheard'],
-      why: `${Math.round(reached.unheard * 100)}% of the messages never reached the team that needed them. ${queue ? `${queue.name} is a queue, and a queue gives each order to only one team.` : stream && deaf.length ? `${listed(deaf.map((n) => n.name))} ${deaf.length > 1 ? 'are' : 'is'} not connected to ${stream.name}.` : called.length ? 'The server tells them one by one. When one of them sleeps, nobody keeps the message for later.' : 'Nobody tells them about new orders.'}`,
+      why: `${Math.round(reached.unheard * 100)}% of the messages never reached the team that needed them. ${queue ? `${queue.name} is a queue, and a queue gives each order to only one team.` : stream && deaf.length ? `${listed(deaf.map((n) => n.name))} ${deaf.length > 1 ? 'are' : 'is'} not connected to ${stream.name}.` : called.length ? 'The server tells them one by one. When one of them stops, the message is lost.' : 'Nobody tells them about new orders.'}`,
       tries: [stream ? `Connect every team to ${stream.name}.` : 'Use an event stream. Every reader gets every message.', ...(queue ? [`Remove ${queue.name}.`] : [])],
     });
   }
@@ -686,7 +686,7 @@ function keyFindings(n: DesignNode, design: Design, leaks: number, rps: number, 
   if (eye && leaks < Number(n.cfg.rps) * (Number(eye.cfg.after) + 2)) return [{ level: 'info', nodeId: n.id, title: 'The attack is under control', why: `The leaked key worked ${fmt(leaks)} times. Then ${eye.name} saw it, and locked the thief out.`, tries: ['The key itself still works. Change it, so that the next thief cannot use it.'] }];
   const base = { level: 'bad' as const, nodeId: n.id, title: 'Your secret key is being used' };
   const often = `It opened your data ${fmt(leaks)} times ${period}`;
-  if (!store) return [{ ...base, why: `${often}. The key is written in your code and never changes, so whoever has it can use it forever.`, tries: ['Keep the key out of your code, in a place that changes it.'] }];
+  if (!store) return [{ ...base, why: `${often}. The key is in your code, and it never changes. So a thief can use it forever.`, tries: ['Keep the key out of your code, in a place that changes it.'] }];
   if (forgotten.length) return [{ ...base, why: `${often}. ${store.name} makes new keys, but ${listed(forgotten.map((x) => x.name))} still ${forgotten.length > 1 ? 'use' : 'uses'} the old one, so it could not be switched off.`, tries: [`Connect ${store.name} to ${listed(forgotten.map((x) => x.name))}.`] }];
   if (leaks > Number(n.cfg.rps) * 5) return [{ ...base, why: `${often}, until ${store.name} changed the key. It does that every ${Number(store.cfg.every)} seconds.`, tries: ['Change the key more often.'] }];
   return [{ level: 'info', nodeId: n.id, title: 'The attack is under control', why: leaks ? `The leaked key worked ${fmt(leaks)} times. Then ${store.name} changed it, and the old one opens nothing.` : 'The leaked key is an old one, and opens nothing.', tries: ['Try another kind of attack.'] }];
@@ -715,7 +715,7 @@ function insiderFindings(n: DesignNode, design: Design, leaks: number, rps: numb
   if (!open && !wide) return [{ level: 'info', nodeId: n.id, title: 'The attack is under control', why: leaks ? `The thief saw ${fmt(leaks)} page${leaks === 1 ? '' : 's'} ${period}. A few always get in, but one account no longer opens much.` : 'Almost every try ends at the second step.', tries: ['Try another kind of attack.'] }];
   return [{
     level: 'bad', nodeId: n.id, title: 'A thief works as one of your staff',
-    why: `The password is real, so ${open ? 'the door opens' : 'a few tries still get in, when a tired colleague says yes on the phone'}. ${wide ? 'Every account may open every order, so one password was enough' : 'He sees little with one account, but he can try as often as he likes'}: ${fmt(leaks)} pages ${period}.${design.nodes.some((x) => x.kind === 'waf') ? ' For the firewall he looks like an employee.' : ''}`,
+    why: `The password is real, so ${open ? 'the door opens' : 'sometimes a tired worker presses yes on the phone, and then he gets in'}. ${wide ? 'Every account may open every order, so one password was enough' : 'One account shows him only a little, but he can try again and again'}: ${fmt(leaks)} pages ${period}.${design.nodes.some((x) => x.kind === 'waf') ? ' For the firewall he looks like an employee.' : ''}`,
     tries: [...(open ? ['Turn on "Two-step sign-in", or connect a sign-in service.'] : []), ...(wide ? ['Turn on "Staff see only their own work".'] : [])],
   }];
 }
@@ -729,11 +729,11 @@ function listening(n: DesignNode, design: Design): Finding {
   const open = roads.filter((r) => r.to!.cfg.https === false && !certified(r.to!.id));
   const safe = roads.find((r) => !open.includes(r));
   const road = open[0];
-  if (!road || !safe) return { level: 'bad', nodeId: n.id, title: 'Somebody is listening', why: 'Visitors send their passwords without encryption, and everyone on the same Wi-Fi can read them.', tries: ['Turn on HTTPS on the first part that visitors reach, or connect a certificate manager to it.'] };
+  if (!road || !safe) return { level: 'bad', nodeId: n.id, title: 'Somebody is listening', why: 'Visitors send their passwords without HTTPS. Everyone on the same Wi-Fi can read them.', tries: ['Turn on HTTPS on the first part that visitors reach, or connect a certificate manager to it.'] };
   return {
-    level: 'bad', nodeId: n.id, title: 'One road is still not secret',
-    why: `${safe.to!.name} uses HTTPS. But there is another road, from ${road.from!.name} to ${road.to!.name}, and ${road.to!.name} has no HTTPS. Visitors on that road still send their passwords in the open.`,
-    tries: [`Remove the road from ${road.from!.name} to ${road.to!.name}, if everybody can go through ${safe.to!.name}.`, `Or turn on HTTPS on ${road.to!.name} too.`],
+    level: 'bad', nodeId: n.id, title: 'One line is still not safe',
+    why: `${safe.to!.name} uses HTTPS. But there is another line, from ${road.from!.name} to ${road.to!.name}, and ${road.to!.name} has no HTTPS. Visitors who use that line still send passwords that everybody can read.`,
+    tries: [`Remove the line from ${road.from!.name} to ${road.to!.name}, if everybody can go through ${safe.to!.name}.`, `Or turn on HTTPS on ${road.to!.name} too.`],
   };
 }
 
@@ -770,7 +770,7 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
     const guarded = has('waf');
     if (sum((s) => s.leaks) > 0) {
       if (attack === 'trick') {
-        out.push({ level: 'bad', nodeId: n.id, title: 'The assistant gives away secrets', why: `${sum((s) => s.leaks) === 1 ? 'Once' : `${fmt(sum((s) => s.leaks))} times`} ${period}, a friendly text talked the model into sharing data of your customers.`, tries: [has('guard') ? 'Check that every road to a model goes through the AI guard.' : 'Put an AI guard between the server and the model.', 'A limit per visitor makes trying more expensive.'] });
+        out.push({ level: 'bad', nodeId: n.id, title: 'The assistant gives away secrets', why: `${sum((s) => s.leaks) === 1 ? 'Once' : `${fmt(sum((s) => s.leaks))} times`} ${period}, somebody tricked the model, and it gave away data of your customers.`, tries: [has('guard') ? 'Check that every road to a model goes through the AI guard.' : 'Put an AI guard between the server and the model.', 'A limit per visitor makes trying more expensive.'] });
         return out;
       }
       out.push({ level: 'bad', nodeId: n.id, title: 'Your data is being stolen', why: `The attacker read from your database ${fmt(sum((s) => s.leaks))} times ${period}.`, tries: ['Turn on "Safe database queries" on every server.', 'Keep the database in a private subnet.', ...(guarded ? ['A firewall alone always lets some through.'] : ['Add a firewall as a second layer.']), ...(has('detect') ? [] : ['Threat detection can lock the thief out after a while.'])] });

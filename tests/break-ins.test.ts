@@ -33,7 +33,7 @@ describe('the master key', () => {
     const start = play(c, c.start());
     expect(start.security.leaks).toBeGreaterThan(30);
     const { told } = attempt('master-key', set('server', { leastAccess: false }));
-    expect(told).toContain('says yes on the phone');
+    expect(told).toContain('presses yes on the phone');
     expect(told).toContain('Staff see only their own work');
     expect(told).not.toContain('Turn on "Two-step');
   });
@@ -72,7 +72,7 @@ describe('the ransom note', () => {
     expect(open.told).toContain('come back through the same door');
     const loose = attempt('ransom-note', set('backup', { locked: false }));
     expect(loose.missed).toEqual(['success', 'lost']);
-    expect(loose.told).toContain('They looked for your old copies first');
+    expect(loose.told).toContain('They looked for your backups first');
     const none = attempt('ransom-note', (d) => { d.nodes = d.nodes.filter((n) => n.kind !== 'backup'); d.edges = d.edges.filter((e) => e.from !== 'safe'); });
     expect(none.missed).toEqual(['success', 'lost']);
     expect(none.told).toContain('Add a backup');

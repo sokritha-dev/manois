@@ -44,7 +44,7 @@ describe('the reason for a failure', () => {
 
   it('tells a machine that was switched off from one that had too much to do', () => {
     expect(test(chapter('machine-dies'), withFacts(chapter('machine-dies'), chapter('machine-dies').start())).reasons[0].why).toContain('switched off after 20 seconds');
-    expect(test(chapter('moving-day'), withFacts(chapter('moving-day'), chapter('moving-day').start())).reasons[0].why).toContain('They only know your new name now');
+    expect(test(chapter('moving-day'), withFacts(chapter('moving-day'), chapter('moving-day').start())).reasons[0].why).toContain('They know only your new name now');
     const line = test(chapter('growing-line'), withFacts(chapter('growing-line'), chapter('growing-line').start())).reasons[0];
     expect(line.title).toBe('App server gets more than it can handle');
     expect(line.why).toContain('at most 250');
