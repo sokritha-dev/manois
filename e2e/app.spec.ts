@@ -983,3 +983,16 @@ test('the background can be yellow or black, and stays that way @phone', async (
   await flip('Yellow');
   await expect(html).not.toHaveClass(/night/);
 });
+
+test('selecting a part brings out its own roads', async ({ page }) => {
+  await company(page, 'cafe-wifi');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.react-flow__edge.joined')).toHaveCount(0);
+  await page.locator('.react-flow__node[data-id="cdn"] .part').click();
+  // Name to CDN, CDN to the hosting, and CDN to the gateway.
+  await expect(page.locator('.react-flow__edge.joined')).toHaveCount(3);
+  for (const id of ['name', 'cdn', 'host', 'gate']) await expect(page.locator(`.react-flow__node[data-id="${id}"]`)).not.toHaveClass(/apart/);
+  await expect(page.locator('.react-flow__node[data-id="db"]')).toHaveClass(/apart/);
+  await page.locator('.react-flow__pane').click({ position: { x: 40, y: 60 } });
+  await expect(page.locator('.react-flow__edge.joined, .apart.react-flow__edge')).toHaveCount(0);
+});

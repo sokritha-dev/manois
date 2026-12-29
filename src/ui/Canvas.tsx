@@ -18,6 +18,8 @@ import { isToolRoad, roadLabels } from '../content/roads';
 import { addDots, removeDots } from './dots';
 
 type PartNode = Node<{ part: DesignNode }, 'part'>;
+/** When a part is selected, its own roads stand out and all the others step back. */
+type Near = 'joined' | 'apart' | undefined;
 
 const NODE_WIDTH = 160;
 /** From the middle of a part to its connection dots. */
@@ -61,6 +63,7 @@ const PartView = memo(function PartView({ data, selected }: NodeProps<PartNode>)
 
 const FlowEdge = memo(function FlowEdge(props: EdgeProps) {
   const { id, sourceX, sourceY, targetX, targetY, selected } = props;
+  const near = props.data?.near as Near;
   // Roads run from the middle of one part to the middle of the next, not between their edges.
   const { d: path, x: middleX, y: middleY, end } = road(sourceX - HALF, sourceY, targetX + HALF, targetY);
   const group = useRef<SVGGElement>(null);
@@ -84,10 +87,11 @@ const FlowEdge = memo(function FlowEdge(props: EdgeProps) {
   return (
     <>
       <BaseEdge id={id} path={path} interactionWidth={26} className={tool ? 'tool-road' : flow && flow.failed > flow.rps * 0.05 ? 'failing' : ''} />
+      {near === 'joined' && <path className="way" d={path} />}
       <path ref={line} d={path} fill="none" stroke="none" />
       <g ref={group} className="dots" style={blind ? { display: 'none' } : undefined} />
       <EdgeLabelRenderer>
-        <div className="edge-label nodrag nopan" style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}>
+        <div className={`edge-label nodrag nopan${near ? ` label-${near}` : ''}`} style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}>
           {selected
             ? <button className="round danger" onClick={() => remove(id)} aria-label="Remove this connection"><Icon name="trash" size={16} /></button>
             : carries || (flow && flow.rps >= 1) ? <span className={carries ? 'carries' : ''}>{carries && <em>{carries}</em>}{flow && flow.rps >= 1 && `${count(flow.rps)}/s`}</span> : null}
@@ -180,7 +184,13 @@ export function Canvas() {
   // While a part is dragged, its square on the network map moves along.
   const places = new Map(nodes.map((n) => [n.id, n.position]));
   const shown = { ...design, nodes: design.nodes.map((n) => ({ ...n, ...places.get(n.id) })) };
-  const edges: Edge[] = design.edges.map((e) => ({ id: e.id, source: e.from, target: e.to, type: 'flow', selected: e.id === selected }));
+  const joined = design.edges.filter((e) => e.from === selected || e.to === selected);
+  const friends = new Set(joined.flatMap((e) => [e.from, e.to]));
+  // The roads of the selected part come last, so that no other road is drawn over them.
+  const edges: Edge[] = [...design.edges.filter((e) => !joined.includes(e)), ...joined].map((e) => {
+    const near: Near = joined.length === 0 ? undefined : joined.includes(e) ? 'joined' : 'apart';
+    return { id: e.id, source: e.from, target: e.to, type: 'flow', selected: e.id === selected, className: near, data: { near } };
+  });
 
   const onNodesChange: OnNodesChange<PartNode> = useCallback((changes) => {
     // The store decides what is selected, so the library's own idea of it is replaced.
@@ -198,7 +208,7 @@ export function Canvas() {
   return (
     <div className={`canvas${far ? ' far' : ''}`} style={{ '--grow': far ? Math.min(3, (zoom < 0.3 ? 0.6 : 0.72) / zoom) : 1 } as CSSProperties} ref={box} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
       <ReactFlow
-        nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
+        nodes={joined.length ? nodes.map((n) => ({ ...n, className: friends.has(n.id) ? undefined : 'apart' })) : nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
         onConnect={(c: Connection) => { if (c.source && c.target) connect(c.source, c.target); }}
         onNodeClick={(_, n) => select(n.id)} onEdgeClick={(_, e) => select(e.id)}
         onPaneClick={() => { select(null); useStore.getState().setSheet(false); }}

@@ -164,6 +164,10 @@ main { grid-area: main; position: relative; overflow: hidden; }
 .react-flow__edge.selected .react-flow__edge-path { stroke: light-dark(rgb(0 0 0 / 0.55), rgb(255 255 255 / 0.55)); }
 .react-flow__edge-path.tool-road { stroke: light-dark(#8a5a26, #d9a066); stroke-width: 3; stroke-dasharray: 3 9; stroke-linecap: round; }
 .react-flow__edge-path.failing { stroke: light-dark(rgb(214 40 40 / 0.4), rgb(255 90 80 / 0.42)); }
+.react-flow__edge.joined .react-flow__edge-path { stroke: light-dark(#17171b, #f4f3ef); } .react-flow__edge.joined .react-flow__edge-path.failing { stroke: light-dark(#c4161c, #ff6a60); } .react-flow__edge.joined .react-flow__edge-path.tool-road { stroke-width: 6; stroke-dasharray: 5 11; }
+.way { fill: none; stroke: light-dark(#ffd640, #17171b); stroke-width: 3; stroke-dasharray: 9 13; stroke-linecap: round; pointer-events: none; animation: way 0.9s linear infinite; } .tool-road ~ .way { display: none; } @keyframes way { to { stroke-dashoffset: -22; } }
+.react-flow__edge.joined .dots circle:not(.failed, .attack) { fill: light-dark(#8cc4ff, var(--blue)); } .react-flow__edge.joined .dots circle.attack { fill: #ff5a50; }
+.react-flow__edge.apart, .label-apart { opacity: 0.35; } .react-flow__node.apart { opacity: 0.45; } .react-flow__edge, .react-flow__node, .edge-label { transition: opacity 0.2s; }
 .react-flow__connection-path { stroke: var(--accent); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 11; }
 .dots circle { fill: var(--blue); pointer-events: none; }
 .dots circle.failed { fill: var(--red); } .dots circle.attack { fill: light-dark(#17181c, #ff5a50); } .night .dots circle.failed { fill: #ffd640; }
