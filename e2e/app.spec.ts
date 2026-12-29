@@ -993,6 +993,8 @@ test('selecting a part brings out its own roads', async ({ page }) => {
   await expect(page.locator('.react-flow__edge.joined')).toHaveCount(3);
   for (const id of ['name', 'cdn', 'host', 'gate']) await expect(page.locator(`.react-flow__node[data-id="${id}"]`)).not.toHaveClass(/apart/);
   await expect(page.locator('.react-flow__node[data-id="db"]')).toHaveClass(/apart/);
+  // The cross to disconnect a part is a whole cross, not a few dots.
+  await expect(page.locator('ul.links svg path').first()).toHaveCSS('stroke-dasharray', 'none');
   await page.locator('.react-flow__pane').click({ position: { x: 40, y: 60 } });
   await expect(page.locator('.react-flow__edge.joined, .apart.react-flow__edge')).toHaveCount(0);
 });
