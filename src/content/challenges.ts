@@ -532,7 +532,7 @@ const STORIES: Story[] = [
   {
     id: 'machine-dies', level: 'Intermediate', title: 'Power cut',
     stage: 2, income: 30000, customers: 110000,
-    story: 'At night, you have few customers. So your servers turn off by themselves, to save money. Maybe only one is still on. After 20 seconds, one server loses power. If it was the only one, your shop stops. Your shop must stay open.',
+    story: 'Lunch is over. You do not need many servers now, so they turn off by themselves to save money. Maybe only one is still on. After 20 seconds, one server loses power. If it was the only one, your shop stops. Your shop must stay open.',
     win: 'One server lost power, and your customers did not notice.',
     goals: { success: 0.98, p95: 400, cost: 590 },
     hints: [
