@@ -50,14 +50,3 @@ export function NetworkMap({ design }: { design: Design }) {
     </svg>
   );
 }
-
-/** Says what the colours on the floor mean. */
-export function ZoneKey() {
-  return (
-    <ul className="zone-key" aria-label="What the colours mean">
-      <li><i className="public" /><span><b>Public zone</b> The internet can reach it</span></li>
-      <li><i className="private" /><span><b>Private zone</b> Only your own parts can reach it</span></li>
-      <li><i /><span><b>No colour</b> Outside your network (VPC)</span></li>
-    </ul>
-  );
-}

@@ -9,7 +9,7 @@ import type { DesignNode, Kind } from '../engine/types';
 import { onPhone, isBlind, showsNetwork, useStore } from '../state/store';
 import { count } from './format';
 import { Icon } from './icons';
-import { NetworkMap, ZoneKey } from './NetworkMap';
+import { NetworkMap } from './NetworkMap';
 import { PartArt } from './PartArt';
 import { HEALTH_TEXT, headline, health } from './status';
 import { checkDesign } from '../engine/diagnose';
@@ -252,7 +252,6 @@ export function Canvas() {
       >
         <ViewportPortal><Floor />{network && <NetworkMap design={shown} />}</ViewportPortal>
       </ReactFlow>
-      {network && <ZoneKey />}
       {linking && !linking.drag && (
         <p className="join-help" role="status">
           <span>Now click the part to connect with <b>{design.nodes.find((n) => n.id === linking.id)?.name}</b>. You can use the bright ones.</span>
@@ -271,7 +270,7 @@ export function Canvas() {
       )}
       <div className="floor-tools">
         <button onClick={() => useStore.getState().arrange()}>Tidy up</button>
-        <button aria-pressed={network} onClick={() => useStore.getState().setNetwork(!network)}>Zones</button>
+        <button aria-pressed={network} title="Blue: the internet can reach it. Green: only your own parts can." onClick={() => useStore.getState().setNetwork(!network)}>Zones</button>
       </div>
       <button className="round fit" onClick={() => flow.fitView({ ...fitOptions(), duration: 250 })} aria-label="Fit everything on screen"><Icon name="fit" /></button>
     </div>

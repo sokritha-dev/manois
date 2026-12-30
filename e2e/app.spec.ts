@@ -1032,6 +1032,6 @@ test('parts can be connected from any dot, to any place on the other part, or wi
   await expect(page.locator('.join-help')).toHaveCount(0);
   // The colours of the zones are one click away.
   await page.getByRole('button', { name: 'Zones', exact: true }).click();
-  await expect(page.locator('.zone-key')).toContainText('Private zone');
+  await expect(page.locator('.network-map')).toContainText('Private zone');
   await expect(page.locator('.network-map polygon.public').first()).toBeVisible();
 });
