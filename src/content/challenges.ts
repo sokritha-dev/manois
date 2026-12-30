@@ -612,7 +612,8 @@ const STORIES: Story[] = [
     hints: [
       'You have only one database. Where else could you keep the data?',
       'A read replica is a second database with a copy of all data. When the main database stops, the replica can take its place.',
-      'Set "Read replicas" to 1 on the database. It needs 5 seconds to take over. Only new orders fail in that time.',
+      'Do not add a second Database from the parts list. That splits your data into two parts, and it does not make a copy. A replica is a setting of the database that you already have.',
+      'Select the database, and set "Read replicas" to 1. It needs 5 seconds to take over. Only new orders fail in that time.',
     ],
     lesson: 'A replica is a second database with a copy of all data. It helps in two ways. It answers some of the reads, and it takes over when the main database stops. This is called failover. It takes a few seconds, and in that time you cannot save anything new.',
     facts: { users: { rps: 830, staticPct: 40, readPct: 85, keys: 60000 }, server: { ms: 60 }, external: BANK },

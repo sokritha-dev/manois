@@ -169,7 +169,7 @@ export const CATALOG: Record<Kind, Part> = {
     kind: 'db', label: 'Database', family: 'data', short: 'Stores your data',
     what: 'Stores data safely. It handles a limited number of queries at once, one per connection.',
     use: 'Add read replicas when reads are the problem. Connect a server to two databases to split the data between them.',
-    careful: 'Replicas only help reads. Every write still goes to the main database.',
+    careful: 'A second Database is not a copy. It takes a part of the data. For a copy, use "Read replicas". Replicas only help reads. Every write still goes to the main database.',
     sendsTo: [],
     defaults: { slots: 20, readMs: 10, writeMs: 20, replicas: 0, line: 500, lag: 100, private: true },
     fields: [

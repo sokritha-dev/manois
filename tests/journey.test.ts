@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { CHALLENGES, judge, startRun, withFacts } from '../src/content/challenges';
+import { makeNode } from '../src/engine/catalog';
+import { applyEvents, CHALLENGES, judge, startRun, withFacts } from '../src/content/challenges';
 import { explain } from '../src/content/explain';
 import { FILMS } from '../src/content/films';
 import { nearestSquare, place, road, tidy } from '../src/content/layout';
@@ -183,6 +184,19 @@ describe('milestones', () => {
     const parts = stages.flatMap((s) => milestoneOf(s).parts);
     expect(new Set(parts).size).toBe(parts.length);
     for (const s of stages) expect(milestoneOf(s).parts.length, `stage ${s}`).toBeGreaterThan(0);
+  });
+});
+
+describe('the day the database died', () => {
+  it('explains that a second database is not a copy', () => {
+    const c = CHALLENGES.find((x) => x.id === 'database-dies')!;
+    const base = c.start();
+    const design = withFacts(c, { nodes: [...base.nodes, makeNode('db', 'db2', 0, 0, {}, 'My copy')], edges: [...base.edges, { id: 'x', from: 'app', to: 'db2' }] });
+    const sim = startRun(c, design, 1);
+    for (let s = 0; s < 60; s++) { applyEvents(c, design, sim, s, s + 1); sim.runUntil((s + 1) * 1000); }
+    const told = explain(c, design, sim.history, sim.totals(), ['success'])[0];
+    expect(told.why).toContain('My copy cannot help, because it is not a copy');
+    expect(told.tries[0]).toContain('set "Read replicas" to 1');
   });
 });
 

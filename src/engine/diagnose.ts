@@ -359,7 +359,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       const monkey = design.nodes.find((x) => x.kind === 'monkey' && design.edges.some((e) => e.from === x.id && e.to === n.id));
       if (monkey) return { ...base, title: `${monkey.name} switches off ${n.name}`, why: `Every ${Number(monkey.cfg.every)} seconds it switches off one machine, and that machine is away for about 12 seconds. ${n.kind === 'server' ? `With only ${Number(n.cfg.copies)} ${Number(n.cfg.copies) === 1 ? 'copy' : 'copies'}, each one that is missing hurts many people.` : 'Nothing takes over its work.'}`, tries: [n.kind === 'server' ? 'Run more copies, so that one of them is not important.' : 'Give it a copy that can take over.', ...(n.kind === 'server' ? ['Let the load balancer check more often if a server is alive.'] : [])] };
       const shared = design.edges.some((e) => e.to === n.id && design.nodes.find((x) => x.id === e.from)?.kind === 'lb');
-      const spare = { server: shared ? `Select ${n.name} and raise "Copies". Then another one is still on when one stops.` : 'Run more than one copy behind a load balancer.', db: 'Add a read replica that can take over.', model: 'Connect a second model, or your own AI server. The server asks the next one when the first fails.' }[n.kind as string];
+      const spare = { server: shared ? `Select ${n.name} and raise "Copies". Then another one is still on when one stops.` : 'Run more than one copy behind a load balancer.', db: `Select ${n.name}, and set "Read replicas" to 1. That is a copy that can take over.`, model: 'Connect a second model, or your own AI server. The server asks the next one when the first fails.' }[n.kind as string];
       const since = ctx.recent.find((s) => s.failures.some((x) => x.cause === f.cause && x.at === f.at));
       const sign = design.nodes.find((x) => x.kind === 'dns' && design.edges.some((e) => e.from === x.id && e.to === n.id) && design.edges.filter((e) => e.from === x.id).length === 1);
       const eye = design.nodes.find((x) => x.kind === 'monitor' && design.edges.some((e) => e.from === x.id && e.to === n.id));
@@ -367,9 +367,11 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
         const wait = Number(eye.cfg.alertAfter);
         return { ...base, title: `${n.name} stopped working for too long`, why: `The alarm rang after ${wait} seconds, and the repair took ${REPAIR_SECONDS} more.`, tries: [wait > 5 ? 'Let the alarm ring sooner.' : 'Run a spare that takes over at once.'] };
       }
+      // A second database looks like a copy, but it only takes a part of the data.
+      const half = n.kind === 'db' && design.nodes.find((x) => x.kind === 'db' && x.id !== n.id && design.edges.some((a) => a.to === x.id && design.edges.some((b) => b.to === n.id && b.from === a.from)));
       const watch = ['server', 'db', 'lb', 'gateway', 'worker'].includes(n.kind) ? ['Let Monitoring watch it, so that somebody repairs it.'] : [];
       const spares = n.kind === 'server' && Number(n.cfg.copies) > 1;
-      return { ...base, title: `${n.name} stopped working`, why: `${whole && since ? `It was switched off after ${Math.max(0, Math.round(since.t / 1000) - 1)} seconds, and` : 'It is switched off, and'} ${sign ? `${sign.name} still sends everyone there` : 'nothing took over its work'}.`, tries: [...(spares && !sign ? [] : [sign ? `Connect ${sign.name} to a place that works.` : spare ?? 'Give people a second way that does not need it.']), ...(sign ? [] : watch)] };
+      return { ...base, title: `${n.name} stopped working`, why: `${whole && since ? `It was switched off after ${Math.max(0, Math.round(since.t / 1000) - 1)} seconds, and` : 'It is switched off, and'} ${sign ? `${sign.name} still sends everyone there` : 'nothing took over its work'}.${half ? ` ${half.name} cannot help, because it is not a copy. Two databases split the data: each one has a different part.` : ''}`, tries: [...(spares && !sign ? [] : [sign ? `Connect ${sign.name} to a place that works.` : spare ?? 'Give people a second way that does not need it.']), ...(sign ? [] : watch)] };
     }
     case 'stopped-waiting': {
       const from = named(design, f.from);
