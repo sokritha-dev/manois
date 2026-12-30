@@ -32,9 +32,10 @@ export const DRAWING = { covered: 500, writes: 460, written: 1400, opens: 550 };
  * - in: the page turns black and the word is written
  * - hold: the playground gets ready behind it. If that takes long, the word is painted again and again
  * - out: the strokes open the page
+ * - boot: somebody opened the playground directly, or refreshed the page. It is black at once, and the word is written
  * - wait: somebody opened the playground directly, and it takes long
  */
-export type LoaderStage = 'in' | 'hold' | 'out' | 'wait';
+export type LoaderStage = 'boot' | 'in' | 'hold' | 'out' | 'wait';
 
 const part = (t: number, from: number, to: number) => Math.max(0, Math.min(1, (t - from) / (to - from)));
 const soft = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
@@ -91,7 +92,8 @@ export function Loader({ stage }: { stage: LoaderStage }) {
     const letters = LETTERS.map((d) => new Path2D(d));
     const ways = STROKES.map((s) => new Path2D(s.way));
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const born = performance.now();
+    // After a refresh the page is black already, so the word begins at once.
+    const born = performance.now() - (now.current.stage === 'boot' ? DRAWING.covered : 0);
     let frame = 0;
     const draw = () => {
       frame = requestAnimationFrame(draw);

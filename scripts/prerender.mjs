@@ -45,7 +45,7 @@ for (const page of all) {
     .replace('</head>', () => `${head.trimStart()}</head>`)
     .replace('<div id="root"></div>', () => `<div id="root">${page.body}</div>`);
   // The words page is only for reading. It needs the style, not the program.
-  if (!page.app) html = html.replace('</head>', () => `<style>${readFileSync('src/seo/words.css', 'utf8').replace(/\/\*.*?\*\//gs, '')}</style></head>`).replace(/\s*<script type="module"[^>]*><\/script>/g, '').replace(/\s*<link rel="modulepreload"[^>]*>/g, '');
+  if (!page.app) html = html.replace('</head>', () => `<style>${readFileSync('src/seo/words.css', 'utf8').replace(/\/\*.*?\*\//gs, '')}</style></head>`).replace(/\s*<script id="boot"[^>]*><\/script>/, '').replace(/\s*<script type="module"[^>]*><\/script>/g, '').replace(/\s*<link rel="modulepreload"[^>]*>/g, '');
   // Without the program, this page needs its own line to be counted.
   if (!page.app && process.env.VERCEL) html = html.replace('</head>', () => '<script defer src="/_vercel/insights/script.js"></script></head>');
   if (!html.includes('rel="canonical"') || !html.includes(page.body)) throw new Error(`Could not write ${url}`);

@@ -22,6 +22,7 @@ const company = async (page: Page, now: string | null, more: Record<string, unkn
   }, [now ? IDS.indexOf(now) : IDS.length, more, IDS] as const);
   await page.goto('/?again#journey');
   await page.locator('.app').waitFor();
+  await page.locator('.loader').waitFor({ state: 'detached' });
 };
 const IDS = ['static-page', 'open-the-shop', 'forgetful-server', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'price-copier', 'cafe-wifi', 'slow-checkout', 'lunch-bell', 'day-and-night', 'month-end', 'machine-dies', 'in-the-dark', 'dangerous-search', 'friday-release', 'database-dies', 'wrong-button', 'master-key', 'leaked-key', 'friend-in-trouble', 'jealous-rival', 'too-many-writes', 'three-teams', 'flash-sale', 'live-driver', 'back-door', 'ransom-note', 'second-city', 'opening-night', 'mango-expert', 'slow-thinker', 'made-up-price', 'first-ai-bill', 'trick-question', 'own-brain', 'club-card', 'card-gift', 'slow-pages', 'network-fees', 'card-search', 'open-vault'];
 const workshop = async (page: Page, design = 'First web app') => {
@@ -1034,4 +1035,21 @@ test('parts can be connected from any dot, to any place on the other part, or wi
   await page.getByRole('button', { name: 'Zones', exact: true }).click();
   await expect(page.locator('.network-map')).toContainText('Private zone');
   await expect(page.locator('.network-map polygon.public').first()).toBeVisible();
+});
+
+test('a refresh shows the word for pineapple first, on both pages @phone', async ({ page }) => {
+  const loader = page.locator('.loader');
+  await expect(page.locator('.hero')).toBeVisible();
+  await expect(loader).toHaveCount(0);
+  await page.reload();
+  await expect(loader).toBeVisible();
+  await expect(loader).toHaveCount(0);
+  await expect(page.locator('.hero')).toBeVisible();
+  await company(page, 'photos');
+  await page.reload();
+  await expect(loader).toBeVisible();
+  await expect(page.locator('.hero')).toHaveCount(0);
+  await expect(loader).toHaveCount(0);
+  await expect(page.locator('.intro')).toBeVisible();
+  await expect(page.locator('html')).not.toHaveClass(/arriving|booting/);
 });

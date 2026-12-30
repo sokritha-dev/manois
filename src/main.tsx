@@ -24,7 +24,11 @@ function enter() {
 if (isJourney()) enter();
 
 /** The playground is built when the word is written, because that work would make the drawing jump. The word stays a moment, and then the page opens. */
-const TIMES = { in: DRAWING.written + 30, hold: 220, out: DRAWING.opens };
+const TIMES = { boot: DRAWING.written - DRAWING.covered + 30, in: DRAWING.written + 30, hold: 220, out: DRAWING.opens };
+
+/** Set in index.html, before anything shows: a refresh, or a direct way into the playground. */
+const booting = document.documentElement.classList.contains('booting');
+if (booting && isJourney()) void load();
 
 function Ready({ then }: { then: () => void }) {
   useEffect(then, [then]);
@@ -34,8 +38,8 @@ function Ready({ then }: { then: () => void }) {
 function Root() {
   const [playing, setPlaying] = useState(isJourney());
   /** Where the way into the playground is. Null: there, or never left. */
-  const [stage, setStage] = useState<Exclude<LoaderStage, 'wait'> | null>(null);
-  const [ready, setReady] = useState(isJourney());
+  const [stage, setStage] = useState<Exclude<LoaderStage, 'wait'> | null>(booting ? 'boot' : null);
+  const [ready, setReady] = useState(!isJourney());
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     let was = isJourney();
@@ -56,7 +60,7 @@ function Root() {
     return () => removeEventListener('hashchange', read);
   }, []);
   useEffect(() => {
-    const next = { in: () => setStage('hold'), hold: () => setSeen(true), out: () => setStage(null) };
+    const next = { boot: () => setStage('hold'), in: () => setStage('hold'), hold: () => setSeen(true), out: () => setStage(null) };
     if (!stage) return;
     // Without movement there is nothing to wait for.
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,20 +72,21 @@ function Root() {
     if (stage === 'hold' && ready && seen) setStage('out');
   }, [stage, ready, seen]);
   /** The front page stays until the word is written over it. */
-  const inside = playing && stage !== 'in';
+  const inside = playing && stage !== 'in' && stage !== 'boot';
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('playing', inside);
     if (inside) scrollTo(0, 0);
   }, [inside]);
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('arriving', stage !== null);
+    document.documentElement.classList.remove('booting');
   }, [stage]);
   const tale = useStore((s) => s.progress.tale);
   useEffect(() => visit(playing ? tale : null), [playing, tale]);
   const [arrived] = useState(() => () => setReady(true));
   return (
     <>
-      {inside ? <Suspense fallback={stage ? null : <Loader stage="wait" />}><App /><Ready then={arrived} /></Suspense> : <Landing />}
+      {inside ? <Suspense fallback={stage ? null : <Loader stage="wait" />}><App /><Ready then={arrived} /></Suspense> : playing && stage === 'boot' ? null : <Landing />}
       {stage && <Loader stage={stage} />}
     </>
   );
