@@ -316,6 +316,86 @@ Object.assign(FEATURES, {
     why: 'One button chooses a film for you. You do not need to look for 20 minutes.',
     means: 'Some part must guess what each person likes, hundreds of times every second.',
   },
+  'one-school': {
+    name: 'Your own page',
+    why: 'Each student gets a page: a name, a photo, and what they like. Others can look at it.',
+    means: 'In the evening, a whole university looks at these pages.',
+  },
+  'many-schools': {
+    name: 'Write on my page',
+    why: 'Friends can write something on your page. Everybody at your school can read it.',
+    means: 'People now write as much as they read. All of it must be saved.',
+  },
+  'same-profiles': {
+    name: 'Popular today',
+    why: 'Your website shows which profiles many people looked at today.',
+    means: 'Now even more people open the same few pages.',
+  },
+  'first-photos': {
+    name: 'Photo albums',
+    why: 'People can put all photos of a party on their page. There is no limit.',
+    means: 'A photo is a hundred times bigger than a text, and people live in many cities.',
+  },
+  'friends-news': {
+    name: 'What is new?',
+    why: 'One page shows what all your friends wrote. You do not have to visit each of them.',
+    means: 'Everybody gets a different page, and each one is made of many small pieces.',
+  },
+  'open-door': {
+    name: 'Everybody may join',
+    why: 'You do not need to be a student any more. If you are 13 or older, you can join.',
+    means: 'Three times more people come, and they stay all day.',
+  },
+  'say-hello': {
+    name: 'Chat',
+    why: 'You can see which friends are here now, and write to them.',
+    means: 'A message must arrive at once. Nobody wants to press "refresh".',
+  },
+  'photo-mountain': {
+    name: 'Three years ago today',
+    why: 'Your website shows people a photo from the same day, some years ago. They love it.',
+    means: 'Now people open old photos too, and not only the popular new ones.',
+  },
+  'the-repair': {
+    name: 'Everything works',
+    why: 'A small sign at the bottom of the page tells people that everything works.',
+    means: 'Your servers have a helper that repairs wrong values. Nobody ever tested it on a bad day.',
+  },
+  'the-star': {
+    name: 'Follow a star',
+    why: 'People can follow singers and football players, and read what they write.',
+    means: 'You have 200 friends. A star has two million followers.',
+  },
+  'friend-map': {
+    name: 'Do you know them?',
+    why: 'Your website shows people that your friends know. Maybe you know them too.',
+    means: 'The answer is not in a list. It is in the lines between people.',
+  },
+  'all-at-once': {
+    name: 'Everybody is talking about',
+    why: 'You show the three things that most people talk about today.',
+    means: 'Now everybody wants to read the same few things, at the same moment.',
+  },
+  'far-away': {
+    name: 'In your language',
+    why: 'Your website speaks many languages now. People on every continent use it.',
+    means: 'For half of them, your servers are on the other side of the world.',
+  },
+  'fake-people': {
+    name: 'Is this really you?',
+    why: 'Pages of well-known people get a sign. It shows that this is really them.',
+    means: 'If people need such a sign, then some of the others are not real.',
+  },
+  'what-first': {
+    name: 'Best friends first',
+    why: 'The most important news of the day comes first, and the rest comes later.',
+    means: 'Some part must guess what is important for each person, again and again.',
+  },
+  'lost-name': {
+    name: 'I am safe',
+    why: 'After a storm or a flood, people can press one button to tell their family that they are safe.',
+    means: 'Now people need you on their worst day. You may never disappear.',
+  },
 } satisfies Record<string, Feature>);
 
 export const featureOf = (id: string): Feature => FEATURES[id];

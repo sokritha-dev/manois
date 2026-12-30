@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { labelOf } from '../content/challenges';
 import { buildingOf, TALES } from '../content/tales';
+import { REAL_SITES } from '../content/today';
 import { milestoneOf } from '../content/milestones';
 import { CATALOG } from '../engine/catalog';
 import { openChapter, openLab, useStore } from '../state/store';
@@ -59,8 +60,8 @@ export function Party() {
         <div className="row">
           {next
             ? <button className="primary big" data-first onClick={() => openChapter(next.id)}>Next: {next.title}</button>
-            : id === 'netkon'
-              ? <button className="primary big" data-first onClick={() => show('today')}>Compare it with Netflix today</button>
+            : REAL_SITES[id]
+              ? <button className="primary big" data-first onClick={() => show('today')}>Compare it with {REAL_SITES[id]!.company} today</button>
               : <button className="primary big" data-first onClick={() => openLab()}>Open your workshop</button>}
           <button className="link" onClick={() => show(null)}>Stay here</button>
         </div>

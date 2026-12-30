@@ -103,7 +103,8 @@ export function fromSaveCode(code: string): Saved {
     const bytes = Uint8Array.from(atob(text.slice(start.length)), (c) => c.charCodeAt(0));
     const raw = JSON.parse(new TextDecoder().decode(bytes));
     const only = (designs: unknown) => Object.fromEntries(Object.entries(start === START ? designs ?? {} : {}).filter(([id]) => known(id)));
-    const stories = TALE_IDS.map((t) => clean(t === 'pinego' ? raw : { owner: raw.owner, ...raw.others?.[t] }, t));
+    // A code from the time before a story was written says nothing about it, so that story stays as it is.
+    const stories = TALE_IDS.filter((t) => t === 'pinego' || raw.others?.[t]).map((t) => clean(t === 'pinego' ? raw : { owner: raw.owner, ...raw.others?.[t] }, t));
     return { progress: stories.find((x) => x.tale === raw.tale) ?? stories[0], stories, drafts: only(raw.drafts), built: only(raw.built) };
   } catch {
     throw new Error('This save code is damaged. Copy the whole line again.');

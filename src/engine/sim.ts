@@ -1,4 +1,4 @@
-import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FILM_PRICE, FIREWALL, FUNCTION_PRICE, HOST_FILMS, MODELS, NETWORKS, OWN_MODEL, REPAIR_SECONDS, TOOLS, cleanConfig, monthlyCost } from './catalog';
+import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FAR_MS, FEED_LOOKUPS, FEED_MS, FILM_PRICE, FIREWALL, FRIEND_LOOKUPS, FUNCTION_PRICE, GRAPH_MS, HOST_FILMS, MODELS, NETWORKS, OWN_MODEL, PACKED, REPAIR_SECONDS, STORE_SLOTS, TOOLS, cleanConfig, monthlyCost } from './catalog';
 import { EventHeap } from './heap';
 import { Histogram } from './histogram';
 import { PopularKeys, Random } from './random';
@@ -18,6 +18,10 @@ interface Request {
   work?: number;
   /** True for reports from machines. No team waits for those. */
   quiet?: boolean;
+  /** Written by somebody with millions of followers. */
+  star?: boolean;
+  /** Comes from the other side of the world. */
+  far?: boolean;
   attack?: Attack;
   /** Set when a server passed an attacker's text to the database as a command. */
   dangerous?: boolean;
@@ -143,6 +147,10 @@ interface Part {
   spend: number;
   /** Cache only: remembered answers that were not true. */
   misled: Set<number>;
+  /** Cache only: values that somebody is getting right now, and who waits for each. */
+  asking: Map<number, Done[]>;
+  /** Server only: how many values it tries to repair right now. */
+  repairing: number;
   /** Event stream only: what each reader still has to read. */
   unread: Map<string, Line<QueuedJob>>;
   /** Function only: when each sleeping copy last worked. */
@@ -231,6 +239,11 @@ const ASK_AGAIN_S = 3;
 /** How many drivers there are on the live map. */
 const DRIVERS = 50;
 const QUESTION_KEYS = 1e7;
+const STORES: DesignNode['kind'][] = ['feed', 'graph'];
+const STORE_LINE = 400;
+/** A server that repairs values by itself asks again after this time, for so many values at the same time. */
+const REPAIR_AGAIN_MS = 60;
+const REPAIRS = 2000;
 const BRAINS: DesignNode['kind'][] = ['model', 'gpu', 'guard'];
 /** How long DNS needs to notice that a place is down. */
 const DNS_NOTICE_MS = 3000;
@@ -252,7 +265,7 @@ export class Simulation {
   // Counted since the last snapshot.
   private failures = new Map<string, Failure>();
   private jobFailures = new Map<string, Failure>();
-  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0 };
+  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0 };
   private lostOrders = 0;
   private expected = 0;
   private delivered = 0;
@@ -380,7 +393,7 @@ export class Simulation {
     return {
       node, cfg, machines: [], outs: [], ins: [], turn: 0, slow: 1, errorShare: 0, arrived: 0, failed: 0, blocked: 0, stolen: 0,
       latency: new Histogram(), hits: 0, lookups: 0, stale: 0, primary: -1, stored: new Map(), written: new Map(),
-      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), answers: false, chains: false, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
+      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), asking: new Map(), repairing: 0, answers: false, chains: false, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
       quietSince: this.now,
     };
   }
@@ -394,7 +407,7 @@ export class Simulation {
 
   private wantedMachines(part: Part): number {
     if (part.node.kind === 'db') return 1 + num(part.cfg, 'replicas');
-    if (part.node.kind === 'server' || part.node.kind === 'worker' || part.node.kind === 'gpu' || part.node.kind === 'live' || part.node.kind === 'box') return num(part.cfg, 'copies');
+    if (part.node.kind === 'server' || part.node.kind === 'worker' || part.node.kind === 'gpu' || part.node.kind === 'live' || part.node.kind === 'box' || STORES.includes(part.node.kind)) return num(part.cfg, 'copies');
     return 1;
   }
 
@@ -474,6 +487,7 @@ export class Simulation {
       case 'slow': part.slow = 8; break;
       case 'normalSpeed': part.slow = 1; break;
       case 'errors': part.errorShare = 0.5; break;
+      case 'wrong': part.errorShare = 1; break;
       case 'noErrors': part.errorShare = 0; break;
     }
   }
@@ -532,7 +546,7 @@ export class Simulation {
   // ---------------------------------------------------------------- machines with slots and a waiting line
 
   private slots(part: Part): number {
-    return num(part.cfg, 'slots') || Infinity;
+    return num(part.cfg, 'slots') || (STORES.includes(part.node.kind) ? STORE_SLOTS : Infinity);
   }
 
   private track(m: Machine): void {
@@ -550,7 +564,7 @@ export class Simulation {
     const job: Job = { finished: false, running: false, arrived: this.now, done, work };
     if (m.busy < this.slots(part)) {
       this.begin(m, job);
-    } else if (m.line.length < num(part.cfg, 'line')) {
+    } else if (m.line.length < (STORES.includes(part.node.kind) ? STORE_LINE : num(part.cfg, 'line'))) {
       m.line.push(job);
     } else {
       part.failed++;
@@ -607,6 +621,7 @@ export class Simulation {
     if (kind === 'server') return this.serverReceive(part, request, done, machine);
     if (kind === 'db') return this.dbReceive(part, request, done);
     if (kind === 'gpu') return this.gpuReceive(part, request, done);
+    if (STORES.includes(kind)) return this.storeReceive(part, request, done);
     if (kind === 'function') return this.functionReceive(part, request, done);
 
     part.arrived++;
@@ -655,6 +670,7 @@ export class Simulation {
       case 'vector':
       case 'storage':
         if (request.kind === 'film' && !this.filmRoom(part, HOST_FILMS)) return finish(fail('overload', part, 'films-full'));
+        if (request.kind === 'static' && num(part.cfg, 'disk') > 0 && !this.filmRoom(part, num(part.cfg, 'disk') * (part.cfg.packed ? PACKED : 1))) return finish(fail('overload', part, 'photos-full'));
         this.after(this.duration(num(part.cfg, 'latency'), part), () => finish(good(part)));
         return;
       default:
@@ -669,13 +685,19 @@ export class Simulation {
       if (result.outcome === 'crashed' && result.at === part.node.id) part.failed++;
       done(result);
     };
-    const choices = this.suited(this.entrances(part, request), request);
+    let choices = this.suited(this.entrances(part, request), request);
+    if (part.cfg.routing === 'near') choices = this.nearest(choices, request);
     if (choices.length === 0) return finish(fail('unreachable', part, part.outs.length ? 'files-only' : 'nothing-behind'));
     const key = `${request.visitor}${request.kind === 'static' ? 'f' : request.kind === 'film' ? 'v' : ''}`;
     const known = part.remembered.get(key);
     if (known && known.until > this.now && choices.includes(known.edge)) return this.call(known.edge, request, finish);
     if (part.machines[0].state !== 'up') {
       this.after(REFUSED_MS, () => finish(fail('crashed', part, whyDown(part.machines[0]))));
+      return;
+    }
+    // A wrong change makes the name disappear. Who still remembers the address notices nothing.
+    if (part.bad && this.now < part.bad.until && this.random.next() < part.bad.share) {
+      this.after(REFUSED_MS, () => { part.failed++; done(fail('error', part, 'bad-release')); });
       return;
     }
     const works = (edge: Edge) => this.opens(edge.to);
@@ -686,6 +708,14 @@ export class Simulation {
       part.remembered.set(key, { edge, until: this.now + num(part.cfg, 'ttl') * 1000 });
       this.call(edge, request, finish);
     });
+  }
+
+  /** Photos come from a CDN that is everywhere. Everything else goes to the place on the same side of the world. */
+  private nearest(choices: Edge[], request: Request): Edge[] {
+    const files = request.kind === 'static' ? choices.filter((e) => ['cdn', 'storage'].includes(e.to.node.kind)) : [];
+    if (files.length) return files;
+    const side = choices.filter((e) => (e.to.cfg.place === 'far') === !!request.far);
+    return side.length ? side : choices;
   }
 
   private cdnReceive(part: Part, request: Request, done: Done): void {
@@ -812,7 +842,7 @@ export class Simulation {
     if (cfg.attack === 'key') return this.useKey(part);
     if (cfg.attack === 'drain') return this.drain(part);
     const request: Request = {
-      kind: cfg.attack === 'trick' ? 'ask' : 'read', attack: cfg.attack as Attack,
+      kind: cfg.attack === 'trick' ? 'ask' : cfg.attack === 'fake' ? 'write' : 'read', attack: cfg.attack as Attack,
       // Attackers ask for everything, not only the popular items, so a cache helps less.
       key: this.random.int(100000), visitor: -1 - this.random.int(num(cfg, 'addresses')),
     };
@@ -975,7 +1005,7 @@ export class Simulation {
       const up = part.machines.filter((m) => m.state === 'up');
       machine = up.length ? up[part.turn++ % up.length] : primary;
     }
-    const mean = num(part.cfg, request.kind === 'write' ? 'writeMs' : 'readMs');
+    const mean = num(part.cfg, request.kind === 'write' ? 'writeMs' : 'readMs') * (request.kind === 'feed' ? FEED_LOOKUPS : request.kind === 'friends' ? FRIEND_LOOKUPS : 1);
     this.serve(part, machine, done, (job) => {
       this.after(this.duration(mean, part), () => {
         if (job.finished) return;
@@ -1003,6 +1033,12 @@ export class Simulation {
   // ---------------------------------------------------------------- app servers
 
   private serverReceive(part: Part, request: Request, done: Done, chosen?: Machine): void {
+    // The question first has to travel to the other side of the world, and the answer back.
+    if (request.far !== undefined && request.far !== (part.cfg.place === 'far')) {
+      const here = { ...request, far: undefined };
+      this.after(this.duration(FAR_MS, part), () => this.serverReceive(part, here, done, chosen));
+      return;
+    }
     // The phone of the real owner rings, and nearly always the answer is no.
     if (this.stopsInsider(part, request)) return this.block(part, done, 'firewall');
     // Without a load balancer, callers only know the first copy.
@@ -1088,6 +1124,8 @@ export class Simulation {
       const missing = this.strict && this.missingParts(part, request);
       if (missing) return done(fail('unreachable', part, missing));
       // It remembers nothing from before the restart, so it cannot say anything about those orders.
+      const store = to(request.kind === 'feed' ? 'feed' : 'graph')[0];
+      if ((request.kind === 'feed' || request.kind === 'friends') && store) return this.dependency(part, store, request, done);
       if (request.kind === 'read' && part.wipedUntil > this.now && !to('db').length) return done(fail('error', part, 'forgotten'));
       for (const edge of part.outs) {
         if (edge.to.node.kind === 'server' || edge.to.node.kind === 'lb' || edge.to.node.kind === 'gateway') {
@@ -1098,15 +1136,30 @@ export class Simulation {
       const caches = to('cache');
       const db = dbs.length ? dbs[request.key % dbs.length] : undefined;
       const cache = caches.length ? caches[request.key % caches.length] : undefined;
-      if (request.kind === 'read' || request.kind === 'watch') {
+      if (request.kind === 'feed' || request.kind === 'friends') {
+        // Every page is different, so a cache is no help. The database has to look in many places.
+        if (db) steps.push(must(db));
+      } else if (request.kind === 'read' || request.kind === 'watch') {
         steps.push((next) => {
+          const oneAsks = cache?.to.cfg.oneAsks === true && !request.dangerous;
+          const answered: Done = (r) => (r.outcome === 'ok' ? next() : done(r));
+          const ask = () => {
+            this.dependency(part, db!, request, (r) => {
+              if (r.outcome === 'ok') {
+                if (cache && !request.dangerous) this.cacheStore(cache.to, request.key);
+              } else if (part.cfg.repair) this.repair(part, db!, cache, request);
+              const others = oneAsks ? cache!.to.asking.get(request.key) ?? [] : [];
+              if (oneAsks) cache!.to.asking.delete(request.key);
+              answered(r);
+              for (const other of others) other(r);
+            });
+          };
           const load = () => {
             if (!db) return next();
-            this.dependency(part, db, request, (r) => {
-              if (r.outcome !== 'ok') return done(r);
-              if (cache && !request.dangerous) this.cacheStore(cache.to, request.key);
-              next();
-            });
+            const asking = oneAsks ? cache!.to.asking.get(request.key) : undefined;
+            if (asking) return void asking.push(answered);
+            if (oneAsks) cache!.to.asking.set(request.key, []);
+            ask();
           };
           if (!cache || request.dangerous) return load();
           // A broken cache is not a failure. The database still has the data.
@@ -1126,6 +1179,7 @@ export class Simulation {
         // An order that teams have to hear about is saved first.
         if (db && (teams || !(queues.length || hands.length))) steps.push(must(db));
         for (const edge of hands) steps.push(must(edge));
+        for (const edge of to('feed')) steps.push(must(edge));
         if (!db && !queues.length && !hands.length && this.strict?.memory) part.saved++;
         if (queues.length) steps.push(must(queues[request.key % queues.length]));
         for (const edge of streams) steps.push(must(edge));
@@ -1143,6 +1197,20 @@ export class Simulation {
       steps[i](() => run(i + 1));
     };
     run(0);
+  }
+
+  /** Asks again and again in the background, until the value is right. Only a circuit breaker can stop it. */
+  private repair(part: Part, db: Edge, cache: Edge | undefined, request: Request): void {
+    if (part.repairing >= REPAIRS) return;
+    part.repairing++;
+    const again = () => this.after(this.duration(REPAIR_AGAIN_MS, part), () => {
+      this.dependency(part, db, request, (r) => {
+        if (r.outcome !== 'ok' && r.outcome !== 'breaker' && part.cfg.repair) return again();
+        if (r.outcome === 'ok' && cache) this.cacheStore(cache.to, request.key);
+        part.repairing--;
+      });
+    });
+    again();
   }
 
   /** Sends questions to the parts that can answer them, and everything else past the ones that only do that. */
@@ -1271,6 +1339,17 @@ export class Simulation {
     });
   }
 
+  /** A feed store or a friend map. The machine with the least work takes the question. */
+  private storeReceive(part: Part, request: Request, done: Done): void {
+    let machine: Machine | undefined;
+    for (const m of part.machines) if (m.state === 'up' && (!machine || m.busy + m.line.length < machine.busy + machine.line.length)) machine = m;
+    const work = FEED_MS[part.cfg.how === 'pull' ? 'pull' : 'push'];
+    const mean = part.node.kind === 'graph' ? GRAPH_MS : request.kind !== 'write' ? work.read : request.star ? work.star : work.write;
+    this.serve(part, machine ?? part.machines[0], done, (job) => {
+      this.after(this.duration(mean, part), () => this.finish(part, machine!, job, part.errorShare > 0 && this.random.next() < part.errorShare ? fail('error', part, 'broken') : good(part)));
+    });
+  }
+
   /** The model writes something. It may not be true, and a trick question may get out what it should keep to itself. */
   private write(part: Part, request: Request, model: { wrong: number; grounded: number }): void {
     if (request.attack === 'trick') {
@@ -1293,7 +1372,9 @@ export class Simulation {
     const has = (...kinds: DesignNode['kind'][]) => part.outs.some((e) => kinds.includes(e.to.node.kind));
     if (part.node.kind === 'server' && has('server', 'lb', 'gateway')) return null; // the next service answers
     if (this.strict!.memory && part.node.kind === 'server') return null;
-    if (request.kind === 'read' || request.kind === 'watch') return has('db') ? null : 'no-database';
+    if (request.kind === 'feed' && has('feed')) return null;
+    if (request.kind === 'friends' && has('graph')) return null;
+    if (['read', 'watch', 'feed', 'friends'].includes(request.kind)) return has('db') ? null : 'no-database';
     if (has('queue', ...(part.node.kind === 'worker' ? [] : ['worker' as const])) && !(this.strict!.teams && part.node.kind !== 'worker')) return null; // the worker is checked when it takes the job
     if (!has('db')) return 'no-database';
     const wayOut = has('external') || part.outs.some((e) => e.to.node.kind === 'nat' && e.to.outs.length > 0);
@@ -1524,11 +1605,16 @@ export class Simulation {
     const isStatic = !isFilm && this.random.next() * 100 < num(cfg, 'staticPct');
     const isQuestion = !isFilm && !isStatic && num(cfg, 'askPct') > 0 && this.random.next() * 100 < num(cfg, 'askPct');
     const isCard = !isFilm && !isStatic && !isQuestion && num(cfg, 'chainPct') > 0 && this.random.next() * 100 < num(cfg, 'chainPct');
-    const kind: RequestKind = isFilm ? 'film' : isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
+    const plain = !isFilm && !isStatic && !isQuestion && !isCard;
+    const isFeed = plain && num(cfg, 'feedPct') > 0 && this.random.next() * 100 < num(cfg, 'feedPct');
+    const isFriends = plain && !isFeed && num(cfg, 'friendsPct') > 0 && this.random.next() * 100 < num(cfg, 'friendsPct');
+    const kind: RequestKind = isFilm ? 'film' : isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : isFeed ? 'feed' : isFriends ? 'friends' : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
     this.offered++;
     // Real people ask for something about once every ten seconds.
     const visitor = this.visitor++ % Math.max(1, Math.round(num(cfg, 'rps') * 10));
-    this.attempt(part, { kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true }, this.now, 0);
+    const star = kind === 'write' && num(cfg, 'starPct') > 0 && this.random.next() * 100 < num(cfg, 'starPct');
+    const far = num(cfg, 'farPct') > 0 ? (visitor * 37) % 100 < num(cfg, 'farPct') : undefined;
+    this.attempt(part, { kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far }, this.now, 0);
   }
 
   private attempt(part: Part, request: Request, started: number, tries: number): void {
@@ -1720,7 +1806,7 @@ export class Simulation {
     this.blame = {};
     this.failures = new Map();
     this.jobFailures = new Map();
-    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0 };
+    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0 };
     this.wrong = 0;
   }
 

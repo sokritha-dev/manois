@@ -1277,5 +1277,334 @@
    "p95": 114,
    "success": 0.9982446053414878
   }
+ },
+ "one-school": {
+  "cheap": {
+   "set": {
+    "app": {
+     "slots": 20
+    }
+   },
+   "without": [],
+   "cost": 42,
+   "p95": 144,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 46,
+   "p95": 139,
+   "success": 1
+  }
+ },
+ "many-schools": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 131,
+   "p95": 150,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 131,
+   "p95": 150,
+   "success": 1
+  }
+ },
+ "same-profiles": {
+  "cheap": {
+   "set": {
+    "cache": {
+     "size": 400
+    }
+   },
+   "without": [],
+   "cost": 157,
+   "p95": 150,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 166,
+   "p95": 139,
+   "success": 1
+  }
+ },
+ "first-photos": {
+  "cheap": {
+   "set": {
+    "cache": {
+     "size": 400
+    }
+   },
+   "without": [],
+   "cost": 188,
+   "p95": 139,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 197,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "friends-news": {
+  "cheap": {
+   "set": {
+    "cache": {
+     "size": 400
+    }
+   },
+   "without": [],
+   "cost": 308,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 317,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "open-door": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    },
+    "cache": {
+     "size": 2500
+    }
+   },
+   "without": [],
+   "cost": 412,
+   "p95": 128,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 497,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "say-hello": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    },
+    "cache": {
+     "size": 2500
+    }
+   },
+   "without": [],
+   "cost": 502,
+   "p95": 110,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 587,
+   "p95": 106,
+   "success": 1
+  }
+ },
+ "photo-mountain": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 507,
+   "p95": 106,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 587,
+   "p95": 106,
+   "success": 1
+  }
+ },
+ "the-repair": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    },
+    "cache": {
+     "size": 2500
+    }
+   },
+   "without": [],
+   "cost": 502,
+   "p95": 106,
+   "success": 0.9896798340463172
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 587,
+   "p95": 106,
+   "success": 0.9896801944251998
+  }
+ },
+ "the-star": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 627,
+   "p95": 110,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 707,
+   "p95": 110,
+   "success": 1
+  }
+ },
+ "friend-map": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 767,
+   "p95": 110,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 847,
+   "p95": 110,
+   "success": 1
+  }
+ },
+ "all-at-once": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 767,
+   "p95": 144,
+   "success": 0.9846857411230358
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 767,
+   "p95": 144,
+   "success": 0.9846857411230358
+  }
+ },
+ "far-away": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 767,
+   "p95": 119,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 927,
+   "p95": 119,
+   "success": 1
+  }
+ },
+ "fake-people": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 792,
+   "p95": 119,
+   "success": 0.9997030722514437
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 952,
+   "p95": 119,
+   "success": 0.9997073216418085
+  }
+ },
+ "what-first": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 2592,
+   "p95": 144,
+   "success": 0.9990080959641814
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 2752,
+   "p95": 139,
+   "success": 0.9988675856144325
+  }
+ },
+ "lost-name": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 2612,
+   "p95": 144,
+   "success": 0.9915936821940863
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 2772,
+   "p95": 139,
+   "success": 0.9911037730290999
+  }
  }
 }

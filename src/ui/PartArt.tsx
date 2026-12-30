@@ -491,6 +491,37 @@ const DRAWINGS: Record<Kind, (s: ArtState) => ReactNode> = {
     });
   },
 
+  feed: ({ machines, active }) => {
+    const down = machines.length > 0 && machines.every((m) => m.state === 'down');
+    const lit = Math.round(load(machines[0]) * 3);
+    return (
+      <>
+        <Box x={-34} y={-30} w={68} d={60} h={16} tone={down ? 'dead' : 'part'}>{range(Math.min(6, machines.length || 1)).map((i) => <rect key={i} className={active && !down ? 'lamp' : 'slot'} x={6 + i * 10} y={5} width={7} height={6} rx={1} />)}</Box>
+        {range(3).map((i) => (
+          <Box key={i} x={-28 + i * 4} y={-22 + i * 16} z={16} w={48} d={3} h={44 - i * 6} tone="paper">
+            <circle className={!down && i < lit ? 'post-face on' : 'post-face'} cx={8} cy={8} r={4} />
+            <path className="card-lines" d="M16 8H40M5 18H42M5 25H32" />
+          </Box>
+        ))}
+      </>
+    );
+  },
+
+  graph: ({ machines, active }) => {
+    const down = machines.length > 0 && machines.every((m) => m.state === 'down');
+    const people = [[14, 14], [38, 9], [58, 24], [28, 34], [52, 48], [12, 52], [34, 58]];
+    return (
+      <>
+        <Box x={-35} y={-35} w={70} d={70} h={14} tone={down ? 'dead' : 'part'} />
+        <g transform={onTop(-35, -35, 14)} className={`friends${active && !down ? ' on' : ''}`}>
+          <rect x={3} y={3} width={64} height={64} rx={6} />
+          <path d="M14 14 38 9 58 24 28 34ZM28 34 52 48 34 58 12 52ZM58 24 52 48" />
+          {people.map(([x, y], i) => <circle key={i} className={i === 3 ? 'me' : ''} cx={x} cy={y} r={i === 3 ? 6 : 4.6} />)}
+        </g>
+      </>
+    );
+  },
+
   monkey: ({ active }) => (
     <>
       <Box x={-30} y={-30} w={60} d={60} h={8} tone="part" />

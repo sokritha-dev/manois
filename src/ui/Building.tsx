@@ -93,4 +93,10 @@ const STAGES = [
     <Box x={-36} y={24} z={43} w={72} d={6} h={26} tone="red"><path className="reel" d="M29 5V21L45 13Z" /></Box>
     <Tree x={-60} y={6} /><Tree x={58} y={6} />
   </g>,
+  <g key="dorm" className="b-dorm">
+    <Box x={-40} y={-28} w={80} d={54} h={64} tone="brick">{range(12).map((i) => <rect key={i} className={i === 6 ? 'lamp' : 'pane'} x={7 + (i % 4) * 18.500} y={8 + Math.floor(i / 4) * 17} width={11} height={11} rx={1} />)}<rect className="door" x={33} y={48} width={14} height={16} rx={1} /></Box>
+    <g transform={onRight(40, 26, 64)}>{range(9).map((i) => <rect key={i} className="pane" x={6 + (i % 3) * 16.500} y={8 + Math.floor(i / 3) * 17} width={10} height={11} rx={1} />)}</g>
+    <Box x={-44} y={-32} z={64} w={88} d={62} h={6} tone="cream" />
+    <Tree x={-64} y={6} /><Tree x={62} y={4} />
+  </g>,
 ];

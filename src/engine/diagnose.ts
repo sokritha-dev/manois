@@ -1,4 +1,4 @@
-import { BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
+import { FAR_MS, FEED_LOOKUPS, FRIEND_LOOKUPS, PACKED, STORE_SLOTS, BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
 import type { Cause, Design, DesignNode, Failure, Kind, RequestKind, Snapshot } from './types';
 
 export interface Finding {
@@ -30,6 +30,8 @@ export interface Needs {
   outside?: string;
   /** How many teams have to hear about each order. */
   teams?: number;
+  /** People can let only one server ask for a value that the cache does not have. */
+  lease?: boolean;
 }
 
 export interface Options {
@@ -196,6 +198,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
 }
 
 interface Context {
+  lease?: boolean;
   /** The full run, or the last ten seconds. */
   recent: Snapshot[];
   whole: boolean;
@@ -209,9 +212,9 @@ const STRUCTURE: Cause[] = ['not-connected', 'files-only', 'nothing-behind', 'no
 /** All of these mean that a part could not keep up. The question is why. */
 const TOO_SLOW: Cause[] = ['crashed', 'starting', 'line-full', 'gave-up'];
 
-const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send', 'film'];
-const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film' };
-const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film' };
+const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send', 'film', 'feed', 'friends'];
+const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film', feed: 'news page', friends: 'friend suggestion' };
+const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film', feed: 'news pages', friends: 'friend suggestions' };
 
 const named = (design: Design, id: string | undefined): DesignNode | undefined => design.nodes.find((n) => n.id === id);
 const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]);
@@ -251,7 +254,7 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
     // Slots that are full although the server is fast enough are held by requests that wait for something else.
     // A NAT gateway is only a door, so look at what stands behind it.
     const calls = design.edges.filter((e) => e.from === n.id).flatMap((e) => (named(design, e.to)?.kind === 'nat' ? design.edges.filter((x) => x.from === e.to) : [e]));
-    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc'].includes(x.kind) && !seen.includes(x.id))
+    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc', 'feed', 'graph'].includes(x.kind) && !seen.includes(x.id))
       .map(({ x, road }) => ({
         x, p95: Math.max(0, ...recent.map((s) => s.nodes[x.id]?.p95 ?? 0)),
         // Slots taken = calls a second multiplied by the time of one call. A rare slow call matters less than many waiting ones.
@@ -320,7 +323,39 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       tries: ['Add machines, or let each one answer more questions at once.', 'Remember common answers in a cache.'],
     };
   }
+  if (n.kind === 'feed' || n.kind === 'graph') {
+    const copies = Number(n.cfg.copies);
+    const stars = n.kind === 'feed' && n.cfg.how === 'push' && design.nodes.some((x) => x.kind === 'users' && Number(x.cfg.starPct) > 0);
+    return {
+      level: 'bad', key: `full:${n.id}`, short: 'Overloaded', nodeId: n.id, title: stars ? `${n.name} is busy with the posts of stars` : `${n.name} gets more than it can handle`,
+      why: stars ? `It writes each new post into the page of every follower. A star has millions of followers, so one post is seconds of work. Up to ${fmt(waiting)} other requests wait in line.`
+        : `It is busy with ${copies * STORE_SLOTS} things at once, which is all it can do. Up to ${fmt(waiting)} more wait in line.`,
+      tries: stars ? ['Do not write a post into every page. Look at the setting "When it makes the page".'] : ['Add a machine.'],
+    };
+  }
   if (n.kind === 'db') {
+    const crowd = design.nodes.find((x) => x.kind === 'users');
+    const arrive = busy(recent, (s) => s.nodes[n.id]?.rps ?? 0);
+    const stormy = ins.map((e) => named(design, e.from)).find((x) => x?.kind === 'server' && x.cfg.repair === true && x.cfg.breaker !== true);
+    if (stormy && arrive * Number(n.cfg.readMs) > Number(n.cfg.slots) * 3000) {
+      return {
+        level: 'bad', key: `full:${n.id}`, short: 'Too many questions', nodeId: n.id, title: `${stormy.name} ${plural(stormy.name, 'does', 'do')} not stop asking ${n.name}`,
+        why: `${n.name} can answer about ${fmt((Number(n.cfg.slots) * 1000) / Number(n.cfg.readMs))} questions a second, but ${fmt(arrive)} arrive. Nearly all of them are the same servers that ask again and again. Each answer comes too late, so they ask once more.`,
+        tries: [`Give ${n.name} a pause. ${stormy.name} should stop asking for some seconds when most answers fail.`],
+      };
+    }
+    const open = ins.flatMap((e) => design.edges.filter((x) => x.from === e.from).map((x) => named(design, x.to))).find((x) => x?.kind === 'cache');
+    if (ctx.lease && open && open.cfg.oneAsks !== true && recent.some((s, i) => i > 3 && (s.nodes[open.id]?.up === 0 || (s.nodes[open.id]?.hitRatio ?? 1) < 0.35))) {
+      return {
+        level: 'bad', key: `full:${n.id}`, short: 'Everybody asks', nodeId: n.id, title: `Everybody asks ${n.name} at the same moment`,
+        why: `${open.name} was suddenly empty. So hundreds of requests asked ${n.name} for the same popular things at the same time.${waiting >= 1 ? ` Up to ${fmt(waiting)} waited in line.` : ''}`,
+        tries: [`It is enough when one of them asks. Look at the settings of ${open.name}.`],
+      };
+    }
+    const heavy = ([['feedPct', 'feed', `To make one news page, it must look up the posts of many friends. That is about ${FEED_LOOKUPS} times more work than a normal question.`, 'Keep the newest posts ready in a part that is made for this.'],
+      ['friendsPct', 'graph', `To find the friends of your friends, it must go through long lists again and again. That is about ${FRIEND_LOOKUPS} times more work than a normal question.`, 'Keep the friendships in a part that is made for connections.']] as const)
+      .find(([share, kind]) => Number(crowd?.cfg[share] ?? 0) > 0 && !ins.some((e) => design.edges.some((x) => x.from === e.from && named(design, x.to)?.kind === kind)));
+    if (heavy) return { level: 'bad', key: `full:${n.id}`, nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} the bottleneck`, why: `${heavy[2]}${waiting >= 1 ? ` Up to ${fmt(waiting)} questions wait in line.` : ''}`, tries: [heavy[3]] };
     const direct = busy(recent, (s) => ins.reduce((a, e) => a + (named(design, e.from)?.kind === 'attacker' ? s.edges[e.id]?.rps ?? 0 : 0), 0));
     const cached = ins.some((e) => design.edges.some((x) => x.from === e.from && named(design, x.to)?.kind === 'cache'));
     return {
@@ -397,6 +432,14 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       return { ...base, title: `${n.name} had to be restored`, why: `Criminals locked it. For 4 seconds nothing worked, until the copy from ${safe.name} was back.`, tries: ['This is normal. You paid them nothing.'] };
     }
     case 'bad-release': {
+      if (n.kind === 'dns') {
+        const pipeline = design.nodes.find((x) => x.kind === 'release' && design.edges.some((e) => e.from === x.id && e.to === n.id));
+        return {
+          ...base, title: `${n.name} forgot your address`,
+          why: !pipeline ? 'Somebody changed it, and the change was wrong. Everybody got the change at the same time. Your servers still work, but nobody can find them.' : pipeline.cfg.rollback ? 'The old version came back after some seconds, but too many people met the wrong one before that.' : 'Only a few people met the wrong change at first. But nothing stopped it, so after 10 seconds it went to everyone.',
+          tries: !pipeline ? ['Try out each change on a few people first, and go back when it is wrong.'] : [...(Number(pipeline.cfg.firstTo) > 10 ? ['Let fewer people try a change first.'] : []), ...(pipeline.cfg.rollback ? [] : ['Turn on "Go back when it breaks".'])],
+        };
+      }
       const pipe = design.nodes.find((x) => x.kind === 'release' && design.edges.some((e) => e.from === x.id && e.to === n.id));
       const share = Number(pipe?.cfg.firstTo ?? 100);
       return {
@@ -407,6 +450,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
         tries: !pipe ? [`Add a release pipeline, and connect it to ${n.name}.`] : [...(share > 10 ? ['Let fewer customers try a new version first.'] : []), ...(pipe.cfg.rollback ? [] : ['Turn on "Go back when it breaks".'])],
       };
     }
+    case 'photos-full': return { ...base, title: `${n.name} cannot find so many photos`, why: `Each photo is a small file of its own. ${n.name} must look several times to find one, so it can find about ${fmt(Number(n.cfg.disk) * (n.cfg.packed ? PACKED : 1))} photos a second.`, tries: [n.cfg.packed ? 'Send fewer requests to it.' : 'Make it easier to find a photo. Look at the settings of this part.'] };
     case 'films-full': {
       const asked = busy(ctx.recent, (s) => s.nodes[n.id]?.rps ?? 0);
       const box = design.nodes.find((x) => x.kind === 'box');
@@ -515,6 +559,17 @@ function slowFinding(ctx: Context, goal: number, reached: number): Finding {
   }).sort((a, b) => b.time - a.time)[0];
   const start = `The slowest 5% of answers take ${ms(reached)} or more, and the goal is ${ms(goal)}.`;
   if (!own) return { level: 'bad', key: 'slow', title: 'Answers are too slow', why: start, tries: ['Look for the part with the longest response time.'], goals: ['p95'] };
+  const crowd = design.nodes.find((n) => n.kind === 'users');
+  const far = Number(crowd?.cfg.farPct ?? 0);
+  if (far > 0 && ['server', 'lb', 'gateway', 'captcha', 'dns', 'cdn'].includes(own.n.kind) && reached > FAR_MS) {
+    const second = design.nodes.find((n) => n.kind === 'server' && n.cfg.place === 'far');
+    const sign = design.nodes.find((n) => n.kind === 'dns');
+    return {
+      level: 'bad', key: 'slow:far', short: 'Far away', nodeId: crowd!.id, title: 'People far away wait for the long way', goals: ['p95'],
+      why: `${start} ${far}% of the people live on the other side of the world. Each question travels to you, and the answer travels back. This alone takes about ${FAR_MS} ms.`,
+      tries: [!second ? 'Bring something that can answer them closer to these people.' : !design.edges.some((e) => e.from === sign?.id && e.to === second.id) ? `Connect ${sign?.name ?? 'your name'} to ${second.name}.` : sign?.cfg.routing !== 'near' ? `${sign!.name} sends people to any place. Choose "The nearest place" in its settings.` : `Look at what ${second.name} waits for.`],
+    };
+  }
   const line = mean(own.n, (s) => s.waiting) > 1;
   const files = own.n.kind === 'server' ? filesOnServers(design) : 0;
   return {
@@ -557,7 +612,7 @@ function costFinding(ctx: Context, goal: number, reached: number): Finding {
       tries: ['Choose a cheaper network.', 'Write only what really has to be there.'],
     };
   }
-  const machines = ['server', 'db', 'worker', 'gpu'].includes(top.n.kind);
+  const machines = ['server', 'db', 'worker', 'gpu', 'feed', 'graph'].includes(top.n.kind);
   const files = !unused && design.nodes.some((n) => n.kind === 'server') ? filesOnServers(design) : 0;
   return {
     level: 'bad', key: 'cost', nodeId: top.n.id, title: 'Your servers cost too much', goals: ['cost'],
@@ -597,7 +652,7 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
   if (history.length < 2) return drawn;
   const recent = history.slice(-5);
   const last = recent[recent.length - 1];
-  const ctx: Context = { recent: whole ? history : history.slice(-10), whole, design, last, avg: (pick) => recent.reduce((a, s) => a + pick(s), 0) / recent.length };
+  const ctx: Context = { lease: needs?.lease, recent: whole ? history : history.slice(-10), whole, design, last, avg: (pick) => recent.reduce((a, s) => a + pick(s), 0) / recent.length };
   const counted = failureFindings(ctx, drawn);
   const found = [...counted, ...drawn];
   for (const n of design.nodes) if (last.nodes[n.id]) found.push(...nodeFindings(n, ctx));

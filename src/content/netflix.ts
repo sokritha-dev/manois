@@ -1,4 +1,5 @@
 import type { Design, Kind } from '../engine/types';
+import type { RealSite } from './today';
 
 /** What does this job at Netflix, from what they told in public, and what a small team can use. */
 export const AT_NETFLIX: Partial<Record<Kind, { name: string; text: string; yours: string }>> = {
@@ -61,3 +62,9 @@ export function mineFor(design: Design, kind: Kind): string[] {
     return copies > 1 ? `${n.name} (${copies} copies)` : n.name;
   });
 }
+
+export const NETFLIX: RealSite = {
+  company: 'Netflix', at: AT_NETFLIX, jobs: JOBS, leftOut: LEFT_OUT, buildIt: BUILD_IT,
+  began: 'You began with a room full of discs.',
+  enough: 'Stop here. This is enough for your first few thousand viewers. Add the other parts when your own numbers show that you need them, the way you did in the story.',
+};

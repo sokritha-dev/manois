@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isFree } from '../content/challenges';
 import { REAL_NAMES } from '../content/names';
-import { AT_NETFLIX } from '../content/netflix';
+import { REAL_SITES } from '../content/today';
 import { explain } from '../content/explain';
 import { CATALOG, monthlyCost, whyNotConnect, type Field } from '../engine/catalog';
 import { diagnose, type Finding } from '../engine/diagnose';
@@ -93,10 +93,13 @@ function Inspector({ node }: { node: DesignNode }) {
   const blind = useStore(isBlind);
   const stats = blind ? undefined : sim.history[sim.history.length - 1]?.nodes[node.id];
   const state = health(node, stats);
+  const real = challenge && REAL_SITES[challenge.tale];
+  const there = real?.at[node.kind];
   const machines = blind ? [] : sim.machines(node.id);
   const trouble = sim.condition(node.id);
   const findings = useFindings().filter((f) => f.nodeId === node.id && f.level !== 'info' && f.level !== 'good');
-  const fields = part.fields.filter((f) => !f.when || node.cfg[f.when.key] === f.when.is);
+  // A setting that belongs to another story, or to a later chapter, only confuses people.
+  const fields = part.fields.filter((f) => (!f.when || node.cfg[f.when.key] === f.when.is) && !(f.special && challenge && !isFree(challenge, node.kind, f.key) && node.cfg[f.key] === part.defaults[f.key]));
   const shown = fields.filter((f) => all || !f.advanced);
   const cost = monthlyCost(node.kind, node.cfg, Math.max(1, machines.length));
   const targets = design.nodes.filter((n) => whyNotConnect(design, node.id, n.id) === null);
@@ -138,7 +141,7 @@ function Inspector({ node }: { node: DesignNode }) {
         <section>
           <h3>Settings</h3>
           {shown.map((f) => (
-            <FieldRow key={f.key} id={`set-${f.key}`} field={f} value={node.cfg[f.key]} locked={!!challenge && !isFree(challenge, node.kind, f.key)} onChange={(v) => setConfig(node.id, f.key, v)} />
+            <FieldRow key={f.key} id={`set-${f.key}`} field={challenge && f.type === 'choice' ? { ...f, options: f.options.filter((o) => !o.special || challenge.tale === 'friendbook') } : f} value={node.cfg[f.key]} locked={!!challenge && !isFree(challenge, node.kind, f.key)} onChange={(v) => setConfig(node.id, f.key, v)} />
           ))}
           {fields.some((f) => f.advanced) && <button className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer settings' : 'Show all settings'}</button>}
         </section>
@@ -188,10 +191,10 @@ function Inspector({ node }: { node: DesignNode }) {
             <ul>{REAL_NAMES[node.kind]!.products.map((p) => <li key={p}>{p}</li>)}</ul>
           </div>
         )}
-        {challenge?.tale === 'netkon' && AT_NETFLIX[node.kind] && (
+        {real && there && (
           <div className="at-netflix">
-            <p><b>At Netflix: {AT_NETFLIX[node.kind]!.name}.</b> {AT_NETFLIX[node.kind]!.text}</p>
-            <p><b>In your own project.</b> {AT_NETFLIX[node.kind]!.yours}</p>
+            <p><b>At {real.company}: {there.name}.</b> {there.text}</p>
+            <p><b>In your own project.</b> {there.yours}</p>
           </div>
         )}
         <p><b>When to use it.</b> {part.use}</p>

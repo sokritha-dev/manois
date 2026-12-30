@@ -205,6 +205,7 @@
 .big-site { --paper:#17171c; --ink:#fff; --mark:#ffd43f; --on-mark:#17171c; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:40px 64px; align-items:center; padding:clamp(56px,7vw,104px) var(--edge); background:var(--paper); color:var(--ink) }
 .site-netkon { --paper:#0e4a52; --ink:#fbf4e4; --mark:#f3b02f; --on-mark:#2b1a16 }
 .site-words { display:grid; gap:18px; justify-items:start } .site-words h3 { font-size:clamp(32px,3.8vw,58px); line-height:1.02; letter-spacing:-.03em; font-weight:750; text-wrap:balance }
+.site-friendbook { --paper:#3b2a55; --ink:#f4f1fa; --mark:#ff8f6b; --on-mark:#2a1c3f }
 .big-site .small { font-size:14px; opacity:.8 }
 .landing .big-site button.solid.solid.solid:not(.shop *) { background:var(--mark); color:var(--on-mark) }
 .landing .big-site button.solid.solid.solid:not(.shop *):hover { filter:brightness(1.08) }

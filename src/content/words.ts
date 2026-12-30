@@ -47,6 +47,8 @@ const WORDS: [term: string, means: string, also?: string[]][] = [
   ['Smart contract', 'a program that lives on a blockchain'],
   ['Video box', 'a machine full of films that stands inside an internet company, close to the viewers', ['video boxes']],
   ['Chaos monkey', 'a program that switches off your machines on purpose, to see if anybody notices'],
+  ['Feed store', 'keeps the newest posts of everybody, so a page with news from many people opens fast'],
+  ['Friend map', 'a store that knows who is a friend of whom, and finds friends of friends fast', ['graph database']],
   ['Cloud', 'computers of another company that you rent, for as long as you need them'],
   ['Region', 'a group of buildings full of computers in one part of the world', ['regions']],
   ['GPU', 'a graphics card. It is also very good at AI work'],

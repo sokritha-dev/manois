@@ -1,5 +1,6 @@
 import { CHALLENGES, STAGES, type Challenge, type Stage, type TaleId } from './challenges';
 import { FILM_STAGES, FILMS } from './films';
+import { FRIEND_STAGES, FRIENDS } from './friends';
 
 /** Everything that belongs to one story of the game. */
 export interface Tale {
@@ -40,6 +41,17 @@ export const TALES: Record<TaleId, Tale> = {
       { now: 'Your films live in the cloud.', text: 'A monkey turned off your servers, the stars were slow, and a whole region stopped at Christmas. But people could still watch.' },
       { now: 'You are on every screen.', text: 'Each viewer has their own page, broken televisions cannot stop you, and new films are ready in every size. Now the whole world wants to watch.' },
       { now: 'You finished the film story.', text: 'You began with 925 discs in one room. Now the whole world can watch the same fight. You know the reason for every part, and which problem it solved.' },
+    ],
+  },
+  friendbook: {
+    id: 'friendbook', title: 'The website for friends', about: 'From one computer in a student room to nearly three thousand million people. The company is invented, but its problems really happened at Facebook.', shop: 'FriendBook', stages: FRIEND_STAGES, chapters: FRIENDS,
+    finished: 'From one computer in a student room to half of the world. Solve a chapter again with a smaller bill to raise your profit.',
+    note: 'FriendBook is an invented website, and it only exists in this game. The people on it are drawings, and nobody can join it. This game is not connected to Facebook or Meta.',
+    moves: [
+      { now: 'You leave the student room.', text: 'Your data is split, popular profiles open at once, and photos come from every city. Now you need a real house, because everybody wants to join.' },
+      { now: 'Your house is now too small.', text: 'People read the news of all their friends on one page. They chat, and they look at billions of photos. Now a small mistake can stop everything.' },
+      { now: 'You are as big as a city.', text: 'You stopped a storm that your own servers made. A star can write to millions, and people on the other side of the world do not wait. Now everybody trusts you.' },
+      { now: 'You finished the story of FriendBook.', text: 'You began with one small computer. Now half of the world finds its friends with you. You know the reason for every part, and which problem it solved.' },
     ],
   },
 };

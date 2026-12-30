@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { goalsOf, type Challenge } from '../content/challenges';
 import { buildingOf, taleOf, TALES } from '../content/tales';
+import { REAL_SITES } from '../content/today';
 import { milestoneOf } from '../content/milestones';
 import { changesOf } from '../content/changes';
 import { featureOf } from '../content/site';
@@ -131,7 +132,7 @@ export function Company() {
             ? <button className="primary" onClick={() => openLab()}>Open your workshop</button>
             : <button className="primary" onClick={() => openChapter(current.id)}>Continue: {current.title}</button>}
           {!finished && solved.includes('opening-night') && <button onClick={() => openLab()}>Open your workshop</button>}
-          {tale.id === 'netkon' && solved.includes(tale.chapters[tale.chapters.length - 1].id) && <button onClick={() => useStore.getState().show('today')}>Your design and Netflix today</button>}
+          {REAL_SITES[tale.id] && solved.includes(tale.chapters[tale.chapters.length - 1].id) && <button onClick={() => useStore.getState().show('today')}>Your design and {REAL_SITES[tale.id]!.company} today</button>}
           <button className="change-look" aria-expanded={dressing} onClick={() => setDressing(!dressing)}>{dressing ? 'Done' : 'Change your look'}</button>
         </div>
       </div>

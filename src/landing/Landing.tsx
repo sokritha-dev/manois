@@ -148,6 +148,10 @@ const BIG_SITES: { tale: TaleId; title: string; text: string; open: string }[] =
     tale: 'netkon', title: 'NetKon, the film company', open: 'Open the cinema',
     text: 'You begin in 1998 with a room full of discs, and end in 2025 with films in many sizes, a front door for a thousand kinds of screens, and a button that knows what you like. Its problems happened at Netflix.',
   },
+  {
+    tale: 'friendbook', title: 'FriendBook, the website for friends', open: 'Open the student room',
+    text: 'You begin in 2004 with one small computer in a student room. Then come the news of all friends, the chat, a mountain of photos, a star with two million followers, and the day when one wrong command makes you disappear. Its problems happened at Facebook.',
+  },
 ];
 
 function BigSites() {

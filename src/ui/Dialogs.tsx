@@ -6,6 +6,7 @@ import { openLab, useStore, type State } from '../state/store';
 import { count, ms, share } from './format';
 import { GLOSSARY as WORDS } from '../content/glossary';
 import { REAL_NAMES } from '../content/names';
+import { REAL_SITES } from '../content/today';
 import { Guess } from './Guess';
 import { Icon } from './icons';
 import { Party } from './Milestone';
@@ -44,7 +45,7 @@ function Panel({ name }: { name: State['panel'] }) {
     case 'intro': return <Dialog title="" label="Next chapter" wide><Intro /></Dialog>;
     case 'guess': return <Dialog title="What will go wrong first?" wide><Guess /></Dialog>;
     case 'party': return <Dialog title="" label="Congratulations" wide><Party /></Dialog>;
-    case 'today': return <Dialog title="Your design and Netflix today" wide><Today /></Dialog>;
+    case 'today': return <Dialog title={`Your design and ${REAL_SITES[useStore.getState().progress.tale]?.company} today`} wide><Today /></Dialog>;
     case 'website': return <Dialog title="Your website" wide><Website /></Dialog>;
     case 'designs': return <Designs />;
     case 'company': return <Dialog title="Your company" wide><Company /></Dialog>;

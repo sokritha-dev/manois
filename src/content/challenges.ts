@@ -40,7 +40,7 @@ export interface Goals {
 }
 
 /** The stories of the game. Each has its own company, its own chapters and its own progress. */
-export type TaleId = 'pinego' | 'netkon';
+export type TaleId = 'pinego' | 'netkon' | 'friendbook';
 
 /** What a real company did when it had the same problem. */
 export interface Really { text: string; links: { title: string; url: string }[] }
@@ -127,10 +127,16 @@ export const FREE_SETTINGS: Partial<Record<Kind, string[]>> = {
   backup: ['every', 'locked'],
   vault: ['every'],
   release: ['firstTo', 'rollback'],
+  feed: ['copies', 'how'],
+  graph: ['copies'],
+};
+/** Settings that only one story lets people change. */
+const ALSO_FREE: Partial<Record<TaleId, Partial<Record<Kind, string[]>>>> = {
+  friendbook: { server: ['place', 'repair'], cache: ['oneAsks'], storage: ['packed'] },
 };
 
 export function isFree(challenge: Challenge, kind: Kind, key: string): boolean {
-  return !!FREE_SETTINGS[kind]?.includes(key) && challenge.facts[kind]?.[key] === undefined;
+  return !!(FREE_SETTINGS[kind]?.includes(key) || ALSO_FREE[challenge.tale]?.[kind]?.includes(key)) && challenge.facts[kind]?.[key] === undefined;
 }
 
 /** In the story, file storage is the web hosting from the first day. */

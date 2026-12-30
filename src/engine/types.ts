@@ -17,6 +17,8 @@ export type Kind =
   | 'nat'
   | 'model' | 'gpu' | 'vector' | 'guard'
   | 'box' // keeps films inside an internet company
+  | 'feed' // keeps the newest posts of everybody, ready to be read
+  | 'graph' // knows who is a friend of whom
   | 'monitor' | 'backup' | 'release' | 'monkey' | 'vault' | 'stream' | 'live' | 'function';
 
 export type ConfigValue = number | string | boolean;
@@ -45,7 +47,8 @@ export interface Design {
 /** What a request asks for. Static = images and files, read = load data, write = change data, ask = a question for an AI model, watch = is there any news yet? */
 /** 'film' is a few seconds of a film. Somebody who watches asks for the next piece again and again. */
 /** 'card' asks who owns a digital card, and 'send' gives one to somebody else. Both need a blockchain. */
-export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send' | 'film';
+/** 'feed' is one page with the news of all your friends, and 'friends' asks who the friends of your friends are. */
+export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send' | 'film' | 'feed' | 'friends';
 
 /** Why a request failed. `ok` means it did not. */
 export type Outcome =
@@ -59,8 +62,8 @@ export type Outcome =
   | 'unreachable' // nothing was connected
   | 'blocked'; // a security rule said no
 
-/** What an attacker tries. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
-export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain';
+/** What an attacker tries. 'fake' opens accounts for people who do not exist. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
+export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain' | 'fake';
 
 export type FailureReason = Exclude<Outcome, 'ok'>;
 
@@ -80,6 +83,7 @@ export type Cause =
   | 'data-lost' // somebody deleted the data
   | 'held-for-ransom' // criminals locked the data
   | 'bad-release' // a new version of the code is broken
+  | 'photos-full' // a file host cannot look up more photos
   | 'films-full' // a part cannot send more pieces of film
   | 'connections-full'
   | 'no-way-out' // a private machine without a NAT gateway
@@ -124,7 +128,9 @@ export interface Result {
 export type FaultAction = 'kill' | 'killOne' | 'restore' | 'slow' | 'normalSpeed' | 'errors' | 'noErrors'
   // Only used by the story: a machine that no one can repair, deleted data, and a broken new version.
   // From then on, people only know the name of the shop, so they need a part that looks it up.
-  | 'destroy' | 'wipe' | 'badRelease' | 'newName' | 'restart';
+  | 'destroy' | 'wipe' | 'badRelease' | 'newName' | 'restart'
+  // Every answer is wrong, until 'noErrors'.
+  | 'wrong';
 
 export interface InstanceView {
   state: 'up' | 'booting' | 'down' | 'draining';

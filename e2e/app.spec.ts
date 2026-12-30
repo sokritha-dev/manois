@@ -152,7 +152,7 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await page.goto('/?again#big-sites');
   if (!isMobile) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Big sites' })).toHaveAttribute('href', '#big-sites');
   await expect(page.locator('.big-sites .next-sites')).toBeInViewport();
-  await expect(page.locator('.big-site')).toContainText('not connected to Netflix');
+  await expect(page.locator('.site-netkon')).toContainText('not connected to Netflix');
   await page.getByRole('button', { name: 'Open the cinema' }).click();
   await expect(page.locator('.intro')).toContainText('Chapter 1 of 16');
   await expect(page.locator('.intro .cinema')).toContainText('NetKon');
@@ -243,6 +243,62 @@ test('the end of the film story puts the design next to the real one @phone', as
   await expect(page.locator('.jobs li')).toHaveCount(9);
   await expect(page.locator('.today')).toContainText('EVCache');
   await expect(page.locator('.today')).toContainText('Build a small one yourself');
+  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
+});
+
+const FRIEND_IDS = ['one-school', 'many-schools', 'same-profiles', 'first-photos', 'friends-news', 'open-door', 'say-hello', 'photo-mountain', 'the-repair', 'the-star', 'friend-map', 'all-at-once', 'far-away', 'fake-people', 'what-first', 'lost-name'];
+async function friends(page: Page, solved: number) {
+  await page.goto('/#journey');
+  await page.evaluate((ids) => {
+    localStorage.setItem('system-playground:tale', '"friendbook"');
+    localStorage.setItem('system-playground:friendbook:solved', JSON.stringify(ids));
+  }, FRIEND_IDS.slice(0, solved));
+  await page.goto(`/?friends${solved}#journey`);
+  await page.locator('.app').waitFor();
+}
+
+test('the front page opens the story of FriendBook, and keeps it apart from the others @phone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open the student room' }).click();
+  await expect(page.locator('.intro')).toContainText('One small computer');
+  await expect(page.locator('.intro .album')).toContainText('FriendBook');
+  expect(await page.evaluate(() => localStorage.getItem('system-playground:tale'))).toBe('"friendbook"');
+});
+
+test('the website for friends works: write, like, follow, chat and change the order', async ({ page }) => {
+  await friends(page, 15);
+  const site = page.locator('.intro .album');
+  await site.locator('input').fill('I found my keys');
+  await site.getByRole('button', { name: 'Write it' }).click();
+  await expect(site.locator('.fb-mine')).toContainText('I found my keys');
+  await expect(site.locator('.fb-post').nth(1)).toContainText('Lina');
+  await site.getByRole('button', { name: 'Newest first' }).click();
+  await expect(site.locator('.fb-post').nth(1)).toContainText('Tom');
+  await site.getByRole('button', { name: 'Follow' }).click();
+  await expect(site).toContainText('2,000,001');
+  await site.getByRole('button', { name: 'Answer her' }).click();
+  await expect(site.locator('.fb-chat li')).toHaveCount(3);
+  await site.getByRole('button', { name: 'I am safe' }).click();
+  await expect(site.locator('.fb-safe')).toContainText('Your friends know now');
+});
+
+test('a setting of the friend story can be found and solves its chapter', async ({ page }) => {
+  await friends(page, 7);
+  await page.keyboard.press('Escape');
+  await page.locator('.react-flow__node', { hasText: 'Photos' }).click();
+  await page.getByLabel('Pack small files together').check();
+  await expect(page.getByLabel('Pack small files together')).toBeChecked();
+  await expect(page.locator('.inspector')).toContainText('At Facebook: Haystack');
+});
+
+test('the end of the friend story puts the design next to the real one @phone', async ({ page }) => {
+  await friends(page, 16);
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: 'Your design and Facebook today' }).click();
+  await expect(page.locator('.jobs li')).toHaveCount(9);
+  await expect(page.locator('.today')).toContainText('Haystack');
+  await expect(page.locator('.today')).toContainText('not connected to Facebook');
   expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
 });
 
