@@ -625,8 +625,8 @@ const STORIES: Story[] = [
   {
     id: 'wrong-button', level: 'Intermediate', title: 'The wrong button',
     stage: 3, income: 95000, customers: 360000,
-    story: 'You have a second database that copies everything. After 29 seconds, a tired worker makes a mistake. He wants to delete one test order, but he deletes all orders. The second database copies this mistake too. Now both are empty.',
-    win: 'You got the orders back. The worker said sorry, and he brought cake.',
+    story: 'You have a second database that copies everything. After 29 seconds, a tired staff member makes a mistake. He wants to delete one test order, but he deletes all orders. The second database copies this mistake too. Now both are empty.',
+    win: 'You got the orders back. The staff member said sorry, and he brought cake.',
     goals: { success: 0.9, p95: 300, cost: 790, lost: 300 },
     hints: [
       'A replica copies everything at once. It also copies mistakes.',
@@ -644,15 +644,15 @@ const STORIES: Story[] = [
   {
     id: 'master-key', level: 'Intermediate', title: 'The master key',
     stage: 3, income: 105000, customers: 400000,
-    story: 'A thief stole a worker\'s password. He tries to sign in again and again. Each time, the worker\'s phone asks: "Is this you?" Sometimes a tired worker presses yes. Then the thief is in. And every worker\'s account can open every order.',
+    story: 'Your staff are the people who work in your office. A thief stole the password of one of them. He tries to sign in again and again. Each time, that person\'s phone asks: "Is this you?" One time, the tired person presses yes. Then the thief is in. And every staff account can open every order.',
     win: 'The thief can now see only the lunch plan of one small office.',
     goals: { success: 0.99, p95: 300, cost: 810, stolen: 8 },
     hints: [
-      'He has a real password, and sometimes he gets a real yes. So he looks like one of your workers.',
+      'He has a real password, and sometimes he gets a real yes. So he looks like one of your staff.',
       'You cannot stop him every time. So how much should he see when he is in?',
       'Turn on "Staff see only their own work" on the app server.',
     ],
-    lesson: 'One day, somebody will steal a password. So give each worker only the things that the job needs. Then one stolen password opens only a small part, not everything. This is called the principle of least privilege.',
+    lesson: 'One day, somebody will steal a password. So give each staff member only the things that the job needs. Then one stolen password opens only a small part, not everything. This is called the principle of least privilege.',
     facts: { users: { rps: 830, staticPct: 40, readPct: 85 }, server: { ms: 60 }, attacker: { attack: 'insider', rps: 30, addresses: 3000, delay: 3 }, external: BANK },
     door: 'name',
     enter: (c) => c.set('app', { leastAccess: false, twoStep: true }).add('attacker', 'thief', 'False colleague'),

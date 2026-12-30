@@ -718,7 +718,7 @@ function insiderFindings(n: DesignNode, design: Design, leaks: number, rps: numb
   if (!open && !wide) return [{ level: 'info', nodeId: n.id, title: 'The attack is under control', why: leaks ? `The thief saw ${fmt(leaks)} page${leaks === 1 ? '' : 's'} ${period}. A few always get in, but one account no longer opens much.` : 'Almost every try ends at the second step.', tries: ['Try another kind of attack.'] }];
   return [{
     level: 'bad', nodeId: n.id, title: 'A thief works as one of your staff',
-    why: `The password is real, so ${open ? 'the door opens' : 'sometimes a tired worker presses yes on the phone, and then he gets in'}. ${wide ? 'Every account may open every order, so one password was enough' : 'One account shows him only a little, but he can try again and again'}: ${fmt(leaks)} pages ${period}.${design.nodes.some((x) => x.kind === 'waf') ? ' For the firewall he looks like an employee.' : ''}`,
+    why: `The password is real, so ${open ? 'the door opens' : 'sometimes a tired staff member presses yes on the phone, and then he gets in'}. ${wide ? 'Every account may open every order, so one password was enough' : 'One account shows him only a little, but he can try again and again'}: ${fmt(leaks)} pages ${period}.${design.nodes.some((x) => x.kind === 'waf') ? ' For the firewall he looks like an employee.' : ''}`,
     tries: [...(open ? ['Turn on "Two-step sign-in", or connect a sign-in service.'] : []), ...(wide ? ['Turn on "Staff see only their own work".'] : [])],
   }];
 }
