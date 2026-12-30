@@ -200,8 +200,14 @@
 
 /* The second story: a film company, in the colours of old cinema posters. */
 .big-sites { background:#17171c; color:#fff }
-.big-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px 64px; align-items:end; padding:clamp(72px,9vw,136px) var(--edge) clamp(48px,6vw,88px) }
+.big-head { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px 64px; align-items:end; padding:clamp(72px,9vw,136px) var(--edge) clamp(36px,4vw,56px) }
 .big-head h2 { grid-row:span 2; font-size:clamp(42px,6vw,92px) } .big-head p { max-width:34em } .big-head .next-sites { font-weight:700; color:#ffd43f }
+/* One site at a time: names on top, and the sites next to each other in a row that can be swiped. */
+.site-tabs { position:relative; display:flex; gap:8px; padding:0 var(--edge); overflow-x:auto; scrollbar-width:none } .site-tabs::-webkit-scrollbar { display:none }
+.landing .site-tabs button:not(.shop *) { flex:none; display:flex; align-items:center; gap:14px; min-height:84px; padding:12px 30px 12px 20px; border:0; border-radius:20px 20px 0 0; background:#2b2b33; color:#fff; font:inherit; text-align:start; cursor:pointer } .landing .site-tabs button:not(.shop *):hover { background:#3b3b46 }
+.landing .site-tabs button[aria-selected=true]:not(.shop *) { background:var(--paper); color:var(--ink) } .landing .site-tabs button:not(.shop *):focus-visible { outline:3px solid #ffd43f; outline-offset:-6px }
+.site-tabs svg { box-sizing:border-box; width:50px; height:50px; padding:5px; border-radius:12px; background:#fbf4e4; flex:none } .site-tabs span { display:grid; gap:2px } .site-tabs b { font-size:22px; font-weight:750; line-height:1.15 } .landing .site-tabs small { font-size:14px; color:inherit; opacity:.85 }
+.site-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none } .site-track::-webkit-scrollbar { display:none } .site-track .big-site { flex:none; width:100%; scroll-snap-align:start; scroll-snap-stop:always }
 .big-site { --paper:#17171c; --ink:#fff; --mark:#ffd43f; --on-mark:#17171c; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:40px 64px; align-items:center; padding:clamp(56px,7vw,104px) var(--edge); background:var(--paper); color:var(--ink) }
 .site-netkon { --paper:#0e4a52; --ink:#fbf4e4; --mark:#f3b02f; --on-mark:#2b1a16 }
 .site-words { display:grid; gap:18px; justify-items:start } .site-words h3 { font-size:clamp(32px,3.8vw,58px); line-height:1.02; letter-spacing:-.03em; font-weight:750; text-wrap:balance }
@@ -213,6 +219,6 @@
 .big-site .years { grid-column:1/-1; list-style:none; margin:0; padding:26px 0 0; border-top:2px solid var(--mark); display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:22px 18px; font-size:15px; line-height:1.3 }
 .years li { display:grid; gap:4px; align-content:start } .years b { font-size:22px; color:var(--mark) }
 @media (max-width:1100px) { .big-site .years { grid-template-columns:repeat(4,minmax(0,1fr)) } }
-@media (max-width:760px) { .big-head,.big-site { grid-template-columns:minmax(0,1fr) } .big-head h2 { grid-row:auto } .big-site .site-frame { --k:.62; height:430px } .big-site .years { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:760px) { .landing .site-tabs button:not(.shop *) { min-height:68px; padding:9px 18px 9px 12px; gap:10px; border-radius:16px 16px 0 0 } .site-tabs svg { width:40px; height:40px; padding:4px } .site-tabs b { font-size:18px } .landing .site-tabs small { font-size:13px } .big-head,.big-site { grid-template-columns:minmax(0,1fr) } .big-head h2 { grid-row:auto } .big-site .site-frame { --k:.62; height:430px } .big-site .years { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 
 .hero .go { display:flex; flex-wrap:wrap; gap:12px; align-items:center } .landing .other-story { min-height:52px; padding:0 22px; border-radius:14px; border:2px solid currentColor; background:transparent; color:inherit; font:inherit; font-weight:650; cursor:pointer } .landing .other-story:hover { background:#17171c; color:#fff; border-color:#17171c }

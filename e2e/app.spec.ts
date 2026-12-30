@@ -152,7 +152,7 @@ test('the film company is a story of its own @phone', async ({ page, isMobile })
   await page.goto('/?again#big-sites');
   if (!isMobile) await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Big sites' })).toHaveAttribute('href', '#big-sites');
   await expect(page.locator('.big-sites .next-sites')).toBeInViewport();
-  await expect(page.locator('.site-netkon')).toContainText('not connected to Netflix');
+  await expect(page.locator('.big-site.site-netkon')).toContainText('not connected to Netflix');
   await page.getByRole('button', { name: 'Open the cinema' }).click();
   await expect(page.locator('.intro')).toContainText('Chapter 1 of 16');
   await expect(page.locator('.intro .cinema')).toContainText('NetKon');
@@ -259,10 +259,35 @@ async function friends(page: Page, solved: number) {
 
 test('the front page opens the story of FriendBook, and keeps it apart from the others @phone', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('tab', { name: 'FriendBook' }).click();
   await page.getByRole('button', { name: 'Open the student room' }).click();
   await expect(page.locator('.intro')).toContainText('One small computer');
   await expect(page.locator('.intro .album')).toContainText('FriendBook');
   expect(await page.evaluate(() => localStorage.getItem('system-playground:tale'))).toBe('"friendbook"');
+});
+
+test('the big sites change with a click, with the keyboard and with a swipe @phone', async ({ page }) => {
+  await page.goto('/#big-sites');
+  const tab = (name: string) => page.getByRole('tab', { name });
+  await expect(tab('NetKon')).toHaveAttribute('aria-selected', 'true');
+  await tab('FriendBook').click();
+  await expect(tab('FriendBook')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.site-track .site-friendbook')).toBeInViewport({ ratio: 0.2 });
+  await expect(page.locator('.site-track .site-netkon')).not.toBeInViewport();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab('NetKon')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('NetKon')).toBeFocused();
+  await page.locator('.site-track').evaluate((row) => {
+    row.dispatchEvent(new WheelEvent('wheel', { deltaX: 100, bubbles: true }));
+    row.scrollTo({ left: row.clientWidth, behavior: 'instant' });
+  });
+  await expect(tab('FriendBook')).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Somebody in the middle of a story sees that one first.
+  await page.evaluate(() => { localStorage.setItem('system-playground:tale', '"friendbook"'); localStorage.setItem('system-playground:friendbook:solved', '["one-school"]'); });
+  await page.goto('/?again#big-sites');
+  await expect(tab('FriendBook')).toHaveAttribute('aria-selected', 'true');
+  await expect(tab('FriendBook')).toContainText('1 of 16 solved');
 });
 
 test('the website for friends works: write, like, follow, chat and change the order', async ({ page }) => {

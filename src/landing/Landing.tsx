@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { CHALLENGES, STAGES, type Level, type TaleId } from '../content/challenges';
 import { makeNode } from '../engine/catalog';
 import type { Design } from '../engine/types';
 import { taleOf, TALES } from '../content/tales';
+import { Marquee } from '../shop/Posters';
+import { AlbumSign } from '../shop/Scenes';
 import { Site } from '../shop/Site';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
@@ -143,19 +145,70 @@ function StoryScroll() {
 }
 
 /** One entry for each big site. A new story needs one more entry here, and its colours in landing.css. */
-const BIG_SITES: { tale: TaleId; title: string; text: string; open: string }[] = [
+const BIG_SITES: { tale: TaleId; title: string; text: string; open: string; sign: ReactNode }[] = [
   {
-    tale: 'netkon', title: 'NetKon, the film company', open: 'Open the cinema',
+    tale: 'netkon', title: 'NetKon, the film company', open: 'Open the cinema', sign: <Marquee />,
     text: 'You begin in 1998 with a room full of discs, and end in 2025 with films in many sizes, a front door for a thousand kinds of screens, and a button that knows what you like. Its problems happened at Netflix.',
   },
   {
-    tale: 'friendbook', title: 'FriendBook, the website for friends', open: 'Open the student room',
+    tale: 'friendbook', title: 'FriendBook, the website for friends', open: 'Open the student room', sign: <AlbumSign />,
     text: 'You begin in 2004 with one small computer in a student room. Then come the news of all friends, the chat, a mountain of photos, a star with two million followers, and the day when one wrong command makes you disappear. Its problems happened at Facebook.',
   },
 ];
 
+/** One site at a time. The row of names changes it, and so does a swipe, because the sites lie next to each other in a row that scrolls. */
 function BigSites() {
   const now = useStore((s) => s.progress);
+  const track = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const saved = useMemo(() => BIG_SITES.map(({ tale }) => (now.tale === tale ? now : loadProgress(tale))), [now]);
+  // Somebody who is in the middle of a story sees that one first.
+  const [shown, setShown] = useState(() => Math.max(0, BIG_SITES.some((x) => x.tale === now.tale) ? BIG_SITES.findIndex((x) => x.tale === now.tale) : saved.findIndex((p) => p.solved.length > 0)));
+  const first = useRef(shown);
+  useLayoutEffect(() => {
+    const row = track.current;
+    if (!row) return;
+    row.scrollTo({ left: first.current * row.clientWidth, behavior: 'instant' });
+  }, []);
+  // On a phone the row of names is longer than the screen.
+  useEffect(() => {
+    const row = tabs.current;
+    const tab = row?.children[shown] as HTMLElement | undefined;
+    if (row && tab) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2 });
+  }, [shown]);
+  // A chosen site stays chosen until somebody moves the row with a finger or a wheel. When something stops the slide, the row still has to arrive.
+  const target = useRef<number | null>(null);
+  const settled = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(settled.current), []);
+  const arrive = () => {
+    clearTimeout(settled.current);
+    settled.current = setTimeout(() => {
+      const row = track.current;
+      if (row && target.current !== null && Math.abs(row.scrollLeft - target.current * row.clientWidth) > 1) row.scrollTo({ left: target.current * row.clientWidth, behavior: 'instant' });
+    }, 180);
+  };
+  const byHand = () => { target.current = null; };
+  const choose = (i: number) => {
+    const row = track.current;
+    target.current = i;
+    setShown(i);
+    row?.scrollTo({ left: i * row.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    arrive();
+  };
+  const onScroll = () => {
+    const row = track.current;
+    if (!row?.clientWidth) return;
+    if (target.current !== null) return arrive();
+    setShown(Math.min(BIG_SITES.length - 1, Math.max(0, Math.round(row.scrollLeft / row.clientWidth))));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const last = BIG_SITES.length - 1;
+    const to = { ArrowRight: shown === last ? 0 : shown + 1, ArrowLeft: shown === 0 ? last : shown - 1, Home: 0, End: last }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    choose(to);
+    (tabs.current?.children[to] as HTMLElement).focus({ preventScroll: true });
+  };
   return (
     <section className="big-sites" id="big-sites">
       <div className="big-head">
@@ -163,11 +216,19 @@ function BigSites() {
         <p>How does a small website become a giant? Begin on its first day, and solve the problems that a real company had, year by year. After each chapter, you read what they really did. At the end, you see your design next to theirs, and how to build a small one yourself.</p>
         <p className="next-sites">More big sites are on the way.</p>
       </div>
-      {BIG_SITES.map(({ tale, title, text, open }) => {
+      <div className="site-tabs" role="tablist" aria-label="Big sites" ref={tabs} onKeyDown={onKeyDown}>
+        {BIG_SITES.map(({ tale, sign }, i) => (
+          <button key={tale} id={`tab-${tale}`} type="button" role="tab" aria-selected={i === shown} aria-controls={`site-${tale}`} tabIndex={i === shown ? 0 : -1} className={`site-${tale}`} onClick={() => choose(i)}>
+            {sign}<span><b>{TALES[tale].shop}</b><small>{saved[i].solved.length > 0 ? `${saved[i].solved.length} of ${TALES[tale].chapters.length} solved` : `${TALES[tale].chapters.length} chapters`}</small></span>
+          </button>
+        ))}
+      </div>
+      <div className="site-track" ref={track} onScroll={onScroll} onTouchStart={byHand} onWheel={(e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) byHand(); }}>
+      {BIG_SITES.map(({ tale, title, text, open }, i) => {
         const { chapters, shop, note } = TALES[tale];
-        const mine = now.tale === tale ? now : loadProgress(tale);
+        const mine = saved[i];
         return (
-          <article key={tale} className={`big-site site-${tale}`}>
+          <article key={tale} id={`site-${tale}`} role="tabpanel" aria-labelledby={`tab-${tale}`} inert={i !== shown} className={`big-site site-${tale}`}>
             <div className="site-words">
               <h3>{title}</h3>
               <p>{text}</p>
@@ -179,6 +240,7 @@ function BigSites() {
           </article>
         );
       })}
+      </div>
     </section>
   );
 }
