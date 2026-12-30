@@ -63,13 +63,23 @@ main { grid-area: main; position: relative; overflow: hidden; }
 .react-flow { background: none; color-scheme: inherit !important; }
 .floor-grid { position: absolute; left: -5940px; top: -5814px; pointer-events: none; } .floor-grid path { fill: none; stroke: light-dark(rgb(0 0 0 / 0.055), rgb(255 255 255 / 0.05)); stroke-width: 1.5; }
 .react-flow__viewport-portal { z-index: -1; }
-.network-map { position: absolute; pointer-events: none; overflow: visible; } .network-map polygon.public { fill: light-dark(rgb(255 255 255 / 0.34), rgb(120 170 255 / 0.13)); } .network-map polygon.private { fill: light-dark(rgb(30 100 60 / 0.24), rgb(60 200 120 / 0.13)); }
-.network-map .border { stroke: light-dark(#17171b, #f4f3ef); stroke-width: 3; stroke-dasharray: 10 8; stroke-linecap: round; } .network-map .between { stroke: light-dark(rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.4)); stroke-width: 2; }
-.network-map text { font-size: 14px; font-weight: 700; fill: light-dark(#17171b, #f4f3ef); }
+.network-map { position: absolute; pointer-events: none; overflow: visible; }
+.canvas { --public: light-dark(#bcd8ff, #1b3d78); --private: light-dark(#a9dfb4, #14532f); --public-line: light-dark(#1f5fd0, #7db2ff); --private-line: light-dark(#0d7434, #5fd68a); }
+.network-map polygon.public { fill: var(--public); } .network-map polygon.private { fill: var(--private); } .network-map polygon { opacity: 0.88; }
+.network-map .border { stroke-width: 4; stroke-linecap: round; } .network-map .border.public { stroke: var(--public-line); stroke-dasharray: 10 9; } .network-map .border.private { stroke: var(--private-line); } .network-map .between { stroke: var(--private-line); stroke-width: 4; }
+.network-map text { font-size: 16px; font-weight: 750; } .network-map text.public { fill: var(--public-line); } .network-map text.private { fill: var(--private-line); }
+.zone-key { position: absolute; left: 6px; top: 8px; margin: 0; padding: 9px 13px; list-style: none; display: grid; gap: 5px; border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); font-size: 13px; pointer-events: none; }
+.zone-key li { display: flex; align-items: center; gap: 9px; } .zone-key b { margin-right: 5px; } .zone-key i { width: 18px; height: 18px; flex: none; border-radius: 5px; border: 2px dashed var(--soft); } .zone-key i.public { background: var(--public); border-color: var(--public-line); } .zone-key i.private { background: var(--private); border: 2px solid var(--private-line); }
+.join { position: absolute; z-index: 3; left: 50%; top: -14px; translate: -50% 0; display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 13px 4px 10px; border-radius: 20px; font-size: 14px; font-weight: 650; background: var(--ink); color: var(--panel); box-shadow: var(--shadow); white-space: nowrap; }
+.join:hover { background: var(--ink); opacity: 0.88; } .far .join { scale: var(--grow); transform-origin: bottom; }
+.join-more { display: flex; align-items: center; gap: 7px; }
+.can-join .part { cursor: pointer; } .can-join .react-flow__handle, .joining .react-flow__handle { background: var(--good); scale: 1.35; } .can-join .plaque strong, .joining .plaque strong { text-decoration: underline 3px var(--good); text-underline-offset: 4px; }
+.react-flow__node.can-join { filter: drop-shadow(0 0 10px var(--good)); }
+.join-help { position: absolute; z-index: 6; left: 50%; top: 10px; translate: -50% 0; width: max-content; max-width: calc(100% - 20px); margin: 0; padding: 9px 10px 9px 18px; display: flex; align-items: center; gap: 14px; border-radius: 16px; background: var(--ink); color: var(--panel); box-shadow: var(--shadow); font-size: 15px; } .join-help button { flex: none; background: var(--panel); color: var(--ink); min-height: 34px; padding: 4px 14px; }
 .view-menu .apart { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
 .react-flow__attribution { background: none; font-size: 10px; opacity: 0.65; }
 .react-flow__attribution a { color: var(--soft); }
-.tidy { position: absolute; left: 6px; bottom: 14px; background: var(--panel); box-shadow: var(--shadow); }
+.floor-tools { position: absolute; left: 6px; bottom: 14px; display: flex; flex-direction: column-reverse; align-items: start; gap: 8px; } .floor-tools button { background: var(--panel); box-shadow: var(--shadow); } .floor-tools [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink), var(--shadow); }
 .fit { position: absolute; right: 6px; bottom: 14px; background: var(--panel) !important; box-shadow: var(--shadow); }
 .empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; pointer-events: none; padding: 20px 20px 90px; }
 .empty > * { pointer-events: auto; max-width: 380px; }
@@ -360,7 +370,7 @@ kbd { font: 600 13px/1.4 inherit; font-family: inherit; padding: 2px 8px; border
   .palette button { flex-direction: column; gap: 0; padding: 4px 2px; text-align: center; } .palette b { font-size: 12px; line-height: 1.15; } .palette .art { width: 44px; height: 36px; }
   .aside { background: none; overflow: visible; border-radius: 0; min-height: 0; }
   .float { max-height: 100%; border: 0; border-radius: 20px; }
-  .transport { max-width: calc(100% - 120px); } .tidy { display: none; }
+  .transport { max-width: calc(100% - 120px); } .floor-tools { display: none; } .zone-key { top: auto; bottom: 74px; padding: 7px 10px; grid-auto-flow: column; gap: 14px; } .zone-key li:last-child { display: none; } .zone-key span { font-size: 0; } .zone-key b { font-size: 12px; margin: 0; } .join-help { width: calc(100% - 20px); z-index: 20; }
   .side { position: fixed; background: var(--panel); border-radius: 20px 0 0 20px; z-index: 20; top: 66px; right: 0; bottom: 12px; width: min(340px, 90vw); box-shadow: var(--shadow); translate: 105%; visibility: hidden; transition: translate 0.2s, visibility 0.2s; }
   .side.open { translate: 0; visibility: visible; }
   .dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; height: auto; } .numbers-off .dock { height: 58px; } .verdict { max-height: 170px; } .figures { padding-block: 14px; } .charts, .numbers { grid-column: 1 / -1; } .numbers { max-height: 170px; }

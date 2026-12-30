@@ -998,3 +998,40 @@ test('selecting a part brings out its own roads', async ({ page }) => {
   await page.locator('.react-flow__pane').click({ position: { x: 40, y: 60 } });
   await expect(page.locator('.react-flow__edge.joined, .apart.react-flow__edge')).toHaveCount(0);
 });
+
+test('parts can be connected from any dot, to any place on the other part, or with two clicks', async ({ page }) => {
+  await company(page, 'database-dies');
+  await page.keyboard.press('Escape');
+  const node = (id: string) => page.locator(`.react-flow__node[data-id="${id}"]`);
+  const edge = page.locator('.react-flow__edge[data-id="app-db"]');
+  const cut = async () => {
+    await node('app').locator('.part').click();
+    await page.getByRole('button', { name: 'Disconnect Database' }).click();
+    await page.locator('.react-flow__pane').click({ position: { x: 40, y: 60 } });
+    await expect(edge).toHaveCount(0);
+  };
+  // A database only answers. A line that begins there still becomes a line from the server.
+  await cut();
+  const a = (await node('db').locator('.react-flow__handle-left').boundingBox())!;
+  const b = (await node('app').locator('.plaque').boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 60, b.y + 40, { steps: 6 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await expect(node('app')).toHaveClass(/can-join/);
+  await expect(node('users')).toHaveClass(/apart/);
+  await page.mouse.up();
+  await expect(edge).toHaveCount(1);
+  // Two clicks do the same.
+  await cut();
+  await node('db').locator('.part').click();
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await expect(page.locator('.join-help')).toContainText('connect with Database');
+  await node('app').locator('.part').click();
+  await expect(edge).toHaveCount(1);
+  await expect(page.locator('.join-help')).toHaveCount(0);
+  // The colours of the zones are one click away.
+  await page.getByRole('button', { name: 'Zones', exact: true }).click();
+  await expect(page.locator('.zone-key')).toContainText('Private zone');
+  await expect(page.locator('.network-map polygon.public').first()).toBeVisible();
+});

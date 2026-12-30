@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { labelOf, CHALLENGES, CHALLENGE_SECONDS, type TaleId, applyEvents, canCarry, isFree, judge, startRun, withFacts, type Challenge, type GoalResult } from '../content/challenges';
 import { explain } from '../content/explain';
-import { makeNode, whyNotConnect } from '../engine/catalog';
+import { makeNode, whyNotConnect, wayToConnect } from '../engine/catalog';
 import type { Finding } from '../engine/diagnose';
 import { Simulation } from '../engine/sim';
 import type { ConfigValue, Design, FaultAction, Kind } from '../engine/types';
@@ -66,6 +66,11 @@ export interface State {
   setConfig: (id: string, key: string, value: ConfigValue, merge?: boolean) => void;
   rename: (id: string, name: string) => void;
   connect: (from: string, to: string) => boolean;
+  /** The part that the player is connecting right now, and the side where it began. */
+  linking: { id: string; out: boolean; drag: boolean } | null;
+  startLinking: (id: string, out: boolean, drag?: boolean) => void;
+  /** Connects to this part, in the way round that works. Null stops. */
+  finishLinking: (to: string | null) => void;
   remove: (id: string) => void;
   duplicate: (id: string) => void;
   edit: (change: (d: Design) => void) => void;
@@ -125,7 +130,7 @@ export const useStore = create<State>((set, get) => {
 
   return {
     design: { nodes: [], edges: [] }, past: [], future: [], selected: null, sim: new Simulation({ nodes: [], edges: [] }),
-    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, network: load<boolean | null>('network', null), message: null, challenge: null, outcome: null, guess: null, asks: load('asks', true), dark: load<boolean | null>('dark', null),
+    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, network: load<boolean | null>('network', null), message: null, linking: null, challenge: null, outcome: null, guess: null, asks: load('asks', true), dark: load<boolean | null>('dark', null),
     progress: loadProgress(), fit: 0,
 
     addNode: (kind, at) => {
@@ -214,6 +219,16 @@ export const useStore = create<State>((set, get) => {
       next.edges.push({ id: `${from}-${to}`, from, to });
       commit(next);
       return true;
+    },
+
+    startLinking: (id, out, drag = false) => set({ linking: { id, out, drag }, ...(drag ? {} : { selected: null, sheet: false }) }),
+    finishLinking: (to) => {
+      const { linking, design } = get();
+      set({ linking: null });
+      if (!linking || !to || to === linking.id) return;
+      const way = wayToConnect(design, linking.id, to, linking.out);
+      if ('why' in way) get().say(way.why);
+      else get().connect(way.from, way.to);
     },
 
     remove: (id) => {
@@ -384,7 +399,7 @@ const underAttack = (s: State): boolean => s.design.nodes.some((n) => n.kind ===
 export const isDark = (s: State): boolean => s.dark ?? underAttack(s);
 
 /** Whether the private network is drawn on the floor. */
-export const showsNetwork = (s: State): boolean => s.network ?? s.challenge?.network ?? false;
+export const showsNetwork = (s: State): boolean => s.network ?? (s.challenge?.network || (s.challenge?.tale === 'pinego' && CHALLENGES.indexOf(s.challenge) >= CHALLENGES.findIndex((c) => c.network)));
 
 /** Moves the simulation forward together with the clock on the wall. */
 export function startClock(): () => void {

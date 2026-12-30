@@ -61,7 +61,7 @@ export function ViewMenu() {
           <button className="phone-only nav-copy" onClick={() => go(() => show('guide'))}>Guide</button>
           <button className="phone-only tidy-item" onClick={() => go(arrange)}>Tidy up</button>
           {shown.map((p) => <label key={p} className={p === 'side' ? 'only-wide' : ''}>{NAMES[p]}<input id={`view-${p}`} type="checkbox" role="switch" checked={panels[p]} onChange={(e) => togglePanel(p, e.target.checked)} /></label>)}
-          <label className="apart">Network map (VPC)<input id="view-network" type="checkbox" role="switch" checked={network} onChange={(e) => setNetwork(e.target.checked)} /></label>
+          <label className="apart">Public and private zones (VPC)<input id="view-network" type="checkbox" role="switch" checked={network} onChange={(e) => setNetwork(e.target.checked)} /></label>
           <label>Black background<input id="view-dark" type="checkbox" role="switch" checked={dark} onChange={(e) => setDark(e.target.checked)} /></label>
           <label>Guess before a test<input id="view-guess" type="checkbox" role="switch" checked={asks} onChange={(e) => setAsks(e.target.checked)} /></label>
           <button onClick={() => shown.forEach((p) => togglePanel(p, !some))}>{some ? 'Show only the floor' : 'Show everything'}</button>

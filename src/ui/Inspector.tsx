@@ -87,7 +87,7 @@ const FAULTS: [FaultAction, string, string][] = [
 function Inspector({ node }: { node: DesignNode }) {
   const { sim, challenge, design } = useStore();
   useStore((s) => s.beat);
-  const { setConfig, rename, remove, duplicate, connect, fault, select } = useStore.getState();
+  const { setConfig, rename, remove, duplicate, connect, fault, select, startLinking } = useStore.getState();
   const [all, setAll] = useState(false);
   const part = CATALOG[node.kind];
   const blind = useStore(isBlind);
@@ -176,6 +176,8 @@ function Inspector({ node }: { node: DesignNode }) {
           )}
         </section>
       )}
+
+      <button className="join-more" onClick={() => startLinking(node.id, part.sendsTo.length > 0)}><Icon name="plus" size={15} />Connect to another part</button>
 
       <section className="about">
         <h3>About this part</h3>

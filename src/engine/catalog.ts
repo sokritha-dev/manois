@@ -635,6 +635,21 @@ export function whyNotConnect(design: Design, from: string, to: string): string 
   return null;
 }
 
+/**
+ * Two parts, and the side of the first one where the player began. The right side sends, the left side receives.
+ * When that way round is impossible but the other way works, the other way is what the player means.
+ */
+export function wayToConnect(design: Design, first: string, second: string, out: boolean): { from: string; to: string } | { why: string } {
+  const ways = [[first, second], [second, first]];
+  if (!out) ways.reverse();
+  const problems = ways.map(([from, to]) => whyNotConnect(design, from, to));
+  const good = problems.indexOf(null);
+  if (good >= 0) return { from: ways[good][0], to: ways[good][1] };
+  if (ways.some(([from, to]) => design.edges.some((e) => e.from === from && e.to === to))) return { why: 'These two are already connected.' };
+  const sends = ways.findIndex(([from]) => (CATALOG[design.nodes.find((n) => n.id === from)?.kind ?? 'db'].sendsTo.length ?? 0) > 0);
+  return { why: problems[Math.max(0, sends)]! };
+}
+
 function reaches(design: Design, start: string, goal: string): boolean {
   const seen = new Set<string>();
   const todo = [start];

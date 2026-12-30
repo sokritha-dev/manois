@@ -1,15 +1,15 @@
 import {
-  BaseEdge, EdgeLabelRenderer, Handle, Position, ReactFlow, ViewportPortal,
-  useReactFlow, useViewport, type Connection, type Edge, type EdgeProps, type Node, type NodeProps, type OnNodesChange,
+  BaseEdge, ConnectionMode, EdgeLabelRenderer, Handle, Position, ReactFlow, ViewportPortal,
+  useReactFlow, useViewport, type Edge, type EdgeProps, type Node, type NodeProps, type OnNodesChange,
 } from '@xyflow/react';
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { COLUMN, ROW, nearestSquare, road } from '../content/layout';
-import { CATALOG, KINDS } from '../engine/catalog';
+import { CATALOG, KINDS, wayToConnect } from '../engine/catalog';
 import type { DesignNode, Kind } from '../engine/types';
 import { onPhone, isBlind, showsNetwork, useStore } from '../state/store';
 import { count } from './format';
 import { Icon } from './icons';
-import { NetworkMap } from './NetworkMap';
+import { NetworkMap, ZoneKey } from './NetworkMap';
 import { PartArt } from './PartArt';
 import { HEALTH_TEXT, headline, health } from './status';
 import { checkDesign } from '../engine/diagnose';
@@ -45,8 +45,9 @@ const PartView = memo(function PartView({ data, selected }: NodeProps<PartNode>)
   const meter = stats && ['server', 'db', 'worker', 'gpu'].includes(part.kind) ? stats.utilization : null;
   return (
     <div className={`part family-${info.family} is-${state}${selected ? ' selected' : ''}`}>
-      {part.kind !== 'users' && part.kind !== 'attacker' && <Handle type="target" position={Position.Left} />}
-      {info.sendsTo.length > 0 && <Handle type="source" position={Position.Right} className={pointer ? 'start-here' : ''} />}
+      <Handle type="target" position={Position.Left} />
+      <Handle type="source" position={Position.Right} className={pointer ? 'start-here' : ''} />
+      {selected && <button className="join nodrag nopan" onClick={(e) => { e.stopPropagation(); useStore.getState().startLinking(part.id, info.sendsTo.length > 0); }}><Icon name="plus" size={14} />Connect</button>}
       <PartArt kind={part.kind} id={part.id} state={{ machines, fill: sim.fill(part.id), waiting: stats?.waiting ?? 0, active: running && !!stats?.rps }} />
       {extra > 0 && <span className="more">+{extra}</span>}
       <div className="plaque">
@@ -130,7 +131,8 @@ export function Canvas() {
   const fit = useStore((s) => s.fit);
   const card = useStore((s) => `${s.challenge?.id}`);
   const network = useStore(showsNetwork);
-  const { select, connect, moveNodes, addNode } = useStore.getState();
+  const linking = useStore((s) => s.linking);
+  const { select, moveNodes, addNode, startLinking, finishLinking } = useStore.getState();
   const [nodes, setNodes] = useState<PartNode[]>([]);
   const [dropped, refresh] = useState(0);
   const flow = useReactFlow();
@@ -197,6 +199,26 @@ export function Canvas() {
     setNodes((n) => changes.applyTo(n).map((x) => ({ ...x, selected: x.id === useStore.getState().selected })));
   }, []);
 
+  // Escape stops a connection that was begun with a click.
+  useEffect(() => {
+    if (!linking || linking.drag) return;
+    // On a phone, show the whole floor again, so that every part can be reached.
+    if (onPhone()) flow.fitView({ ...fitOptions(), duration: 250 });
+    const stop = (e: KeyboardEvent) => { if (e.key === 'Escape') finishLinking(null); };
+    addEventListener('keydown', stop);
+    return () => removeEventListener('keydown', stop);
+  }, [linking, finishLinking, flow]);
+
+  const look = (id: string) => {
+    if (linking) return id === linking.id ? 'joining' : 'why' in wayToConnect(design, linking.id, id, linking.out) ? 'apart' : 'can-join';
+    return joined.length && !friends.has(id) ? 'apart' : undefined;
+  };
+  /** The part under the finger or the mouse. Any place on it will do, not only its dots. */
+  const partAt = (e: MouseEvent | TouchEvent) => {
+    const at = 'changedTouches' in e ? e.changedTouches[0] : e;
+    return document.elementsFromPoint(at.clientX, at.clientY).map((x) => x.closest<HTMLElement>('.react-flow__node')?.dataset.id).find(Boolean);
+  };
+
   const onDrop = (e: DragEvent) => {
     const kind = e.dataTransfer.getData('application/part') as Kind;
     if (!KINDS.includes(kind)) return;
@@ -208,10 +230,18 @@ export function Canvas() {
   return (
     <div className={`canvas${far ? ' far' : ''}`} style={{ '--grow': far ? Math.min(3, (zoom < 0.3 ? 0.6 : 0.72) / zoom) : 1 } as CSSProperties} ref={box} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
       <ReactFlow
-        nodes={joined.length ? nodes.map((n) => ({ ...n, className: friends.has(n.id) ? undefined : 'apart' })) : nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
-        onConnect={(c: Connection) => { if (c.source && c.target) connect(c.source, c.target); }}
-        onNodeClick={(_, n) => select(n.id)} onEdgeClick={(_, e) => select(e.id)}
-        onPaneClick={() => { select(null); useStore.getState().setSheet(false); }}
+        nodes={joined.length || linking ? nodes.map((n) => ({ ...n, className: look(n.id) })) : nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
+        connectionMode={ConnectionMode.Loose} connectOnClick={false}
+        onConnectStart={(_, from) => { if (from.nodeId) startLinking(from.nodeId, from.handleType !== 'target', true); }}
+        onConnectEnd={(e, state) => finishLinking(partAt(e) ?? state.toNode?.id ?? null)}
+        onNodeClick={(e, n) => {
+          const dot = (e.target as HTMLElement).closest('.react-flow__handle');
+          if (linking) finishLinking(n.id);
+          else if (dot) startLinking(n.id, dot.classList.contains('react-flow__handle-right'));
+          else select(n.id);
+        }}
+        onEdgeClick={(_, e) => select(e.id)}
+        onPaneClick={() => { finishLinking(null); select(null); useStore.getState().setSheet(false); }}
         onNodeDragStop={(_, __, moved) => {
           const others = design.nodes.filter((n) => !moved.some((m) => m.id === n.id));
           moveNodes(moved.map((n) => ({ id: n.id, ...nearestSquare(n.position, others) })));
@@ -222,6 +252,13 @@ export function Canvas() {
       >
         <ViewportPortal><Floor />{network && <NetworkMap design={shown} />}</ViewportPortal>
       </ReactFlow>
+      {network && <ZoneKey />}
+      {linking && !linking.drag && (
+        <p className="join-help" role="status">
+          <span>Now click the part to connect with <b>{design.nodes.find((n) => n.id === linking.id)?.name}</b>. You can use the bright ones.</span>
+          <button onClick={() => finishLinking(null)}>Cancel</button>
+        </p>
+      )}
       {design.nodes.length === 0 && (
         <div className="empty">
           <PartArt kind="users" size={130} />
@@ -232,7 +269,10 @@ export function Canvas() {
           </div>
         </div>
       )}
-      <button className="tidy" onClick={() => useStore.getState().arrange()}>Tidy up</button>
+      <div className="floor-tools">
+        <button onClick={() => useStore.getState().arrange()}>Tidy up</button>
+        <button aria-pressed={network} onClick={() => useStore.getState().setNetwork(!network)}>Zones</button>
+      </div>
       <button className="round fit" onClick={() => flow.fitView({ ...fitOptions(), duration: 250 })} aria-label="Fit everything on screen"><Icon name="fit" /></button>
     </div>
   );

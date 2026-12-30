@@ -50,7 +50,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
         <>
           <p><Plain>{c.story}</Plain></p>
           <ul className="goals">{goals.map((g) => <li key={g}><Icon name="target" size={15} />{g}</li>)}</ul>
-          {!started && <p className="quiet">{index < 2 ? 'Click a part in the list to add it. Drag from the dot on its right side to connect it. Then press "Run the test".' : 'Change the design, then press "Run the test". If it fails, you will see why.'}</p>}
+          {!started && <p className="quiet">{index < 2 ? 'Click a part in the list to add it. To connect it, drag from a dot to the other part. Then press "Run the test".' : 'Change the design, then press "Run the test". If it fails, you will see why.'}</p>}
           {hints > 0 && <ol className="hints">{c.hints.slice(0, hints).map((h) => <li key={h}><Plain>{h}</Plain></li>)}</ol>}
           <Words chapter={c} text={[c.story, ...c.hints.slice(0, hints)].join(' ')} />
           <div className="row">

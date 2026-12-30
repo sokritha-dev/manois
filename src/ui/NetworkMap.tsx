@@ -40,13 +40,24 @@ export function NetworkMap({ design }: { design: Design }) {
       {squares.flatMap((s) => SIDES.map((side, i) => {
         const next = at(s.x + side.dx, s.y + side.dy);
         if (next && next.subnet === s.subnet) return null;
-        return <line key={`${s.id}${i}`} className={next ? 'between' : 'border'} x1={s.x + side.from[0]} y1={s.y + side.from[1]} x2={s.x + side.to[0]} y2={s.y + side.to[1]} />;
+        return <line key={`${s.id}${i}`} className={next ? 'between' : `border ${s.subnet}`} x1={s.x + side.from[0]} y1={s.y + side.from[1]} x2={s.x + side.to[0]} y2={s.y + side.to[1]} />;
       }))}
       {(['public', 'private'] as const).map((subnet) => {
         const s = label(subnet);
         // The words lie along the upper right side of the square.
-        return s && <text key={subnet} className={subnet} transform={`translate(${s.x - W + 26} ${s.y - 22}) rotate(${(-Math.atan2(H, W) * 180) / Math.PI})`}>{subnet === 'public' ? 'VPC, public subnet' : 'VPC, private subnet'}</text>;
+        return s && <text key={subnet} className={subnet} transform={`translate(${s.x - W + 26} ${s.y - 22}) rotate(${(-Math.atan2(H, W) * 180) / Math.PI})`}>{subnet === 'public' ? 'Public zone' : 'Private zone'}</text>;
       })}
     </svg>
+  );
+}
+
+/** Says what the colours on the floor mean. */
+export function ZoneKey() {
+  return (
+    <ul className="zone-key" aria-label="What the colours mean">
+      <li><i className="public" /><span><b>Public zone</b> The internet can reach it</span></li>
+      <li><i className="private" /><span><b>Private zone</b> Only your own parts can reach it</span></li>
+      <li><i /><span><b>No colour</b> Outside your network (VPC)</span></li>
+    </ul>
   );
 }
