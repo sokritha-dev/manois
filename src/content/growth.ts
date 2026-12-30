@@ -7,6 +7,7 @@ export const MAIN_USERS = 'users';
 export const QUIET: Record<string, Config> = {
   clerks: { rps: 5, readPct: 98, staticPct: 0, pattern: 'steady', timeout: 10000, retries: 0, askPct: 0, watchers: 0, work: 6, quiet: true },
   studios: { rps: 20, readPct: 0, staticPct: 0, pattern: 'steady', timeout: 3000, retries: 0, askPct: 0, watchers: 0, quiet: true },
+  bikes: { rps: 100, placePct: 100, readPct: 0, staticPct: 0, pattern: 'steady', timeout: 3000, retries: 0, askPct: 0, watchers: 0, work: 0.05, quiet: true },
   farms: { rps: 20, readPct: 5, staticPct: 0, pattern: 'steady', timeout: 3000, retries: 0, askPct: 0, watchers: 0, quiet: true },
 };
 
@@ -91,11 +92,11 @@ export function recognise(design: Design, needed: string[]): Design | null {
   c.call(free('worker', (n) => sendsCards(n.id)), 'mint');
   c.call(free('queue', (n) => goes(n.id, 'mint')), 'cards');
   c.call(free('worker'), 'pay');
-  const single: [Kind, string][] = [['dns', 'name'], ['storage', 'host'], ['cdn', 'cdn'], ['cache', 'cache'], ['gateway', 'gate'], ['queue', 'orders'], ['function', 'fn'], ['monitor', 'eye'], ['release', 'pipe'], ['backup', 'safe'], ['waf', 'wall'], ['shield', 'shield'], ['captcha', 'captcha'], ['login', 'login'], ['vpn', 'vpn'], ['certs', 'certs'], ['detect', 'detect'], ['chain', 'chain'], ['rpc', 'node'], ['indexer', 'index'], ['wallet', 'wallet'], ['multisig', 'multisig'], ['vault', 'keys'], ['stream', 'news'], ['live', 'live'], ['nat', 'nat'], ['model', 'model'], ['vector', 'facts'], ['guard', 'guard'], ['gpu', 'gpu'], ['box', 'box'], ['monkey', 'monkey'], ['feed', 'feed'], ['graph', 'graph']];
+  const single: [Kind, string][] = [['dns', 'name'], ['storage', 'host'], ['cdn', 'cdn'], ['cache', 'cache'], ['gateway', 'gate'], ['queue', 'orders'], ['function', 'fn'], ['monitor', 'eye'], ['release', 'pipe'], ['backup', 'safe'], ['waf', 'wall'], ['shield', 'shield'], ['captcha', 'captcha'], ['login', 'login'], ['vpn', 'vpn'], ['certs', 'certs'], ['detect', 'detect'], ['chain', 'chain'], ['rpc', 'node'], ['indexer', 'index'], ['wallet', 'wallet'], ['multisig', 'multisig'], ['vault', 'keys'], ['stream', 'news'], ['live', 'live'], ['nat', 'nat'], ['model', 'model'], ['vector', 'facts'], ['guard', 'guard'], ['gpu', 'gpu'], ['box', 'box'], ['monkey', 'monkey'], ['feed', 'feed'], ['graph', 'graph'], ['geo', 'geo']];
   for (const [kind, id] of single) c.call(free(kind), id);
   return needed.every((id) => c.get(id)) ? c.design : null;
 }
-const KNOWN = new Set(['app', 'app2', 'chat', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name', 'box', 'monkey', 'stars', 'intake', 'cutter', 'charts', 'picture', 'taste', 'feed', 'graph']);
+const KNOWN = new Set(['app', 'app2', 'chat', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name', 'box', 'monkey', 'stars', 'intake', 'cutter', 'charts', 'picture', 'taste', 'feed', 'graph', 'geo', 'bank', 'prices', 'receipts', 'safety']);
 
 /** What is still there the next morning: everything you built, without the attackers. */
 export function overnight(design: Design): Company {

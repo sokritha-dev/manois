@@ -18,6 +18,7 @@ const WORDS: [RegExp, string][] = [
   [/price look-?ups/gi, 'profile look-ups'], [/price lookup/g, 'profile look-up'], [/Orders and prices/g, 'Posts and profiles'],
   [/Map updates/g, 'Chat updates'], [/map updates/g, 'chat updates'], [/map update/g, 'chat update'], [/people are watching/g, 'people are chatting'],
   [/questions to the assistant/g, 'lists that must be put in order'], [/question to the assistant/g, 'list that must be put in order'], [/\bQuestions\b/g, 'Lists in order'], [/Customers ask questions, and nobody is there to answer them/g, 'People want to see the best posts first, and no part can choose them'],
+  [/prices, orders/g, 'profiles, posts'], [/live map/g, 'chat'],
   [/new orders/g, 'new posts'], [/\borders\b/g, 'posts'], [/\bOrders\b/g, 'Posts'], [/an order\b/g, 'a post'], [/\border\b/g, 'post'],
   [/customers/g, 'people'], [/Customers/g, 'People'],
 ];

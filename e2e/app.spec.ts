@@ -314,6 +314,9 @@ test('a setting of the friend story can be found and solves its chapter', async 
   await page.getByLabel('Pack small files together').check();
   await expect(page.getByLabel('Pack small files together')).toBeChecked();
   await expect(page.locator('.inspector')).toContainText('At Facebook: Haystack');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.really h4')).toHaveText('What really happened at Facebook', { timeout: 40_000 });
 });
 
 test('the end of the friend story puts the design next to the real one @phone', async ({ page }) => {
@@ -324,6 +327,61 @@ test('the end of the friend story puts the design next to the real one @phone', 
   await expect(page.locator('.jobs li')).toHaveCount(9);
   await expect(page.locator('.today')).toContainText('Haystack');
   await expect(page.locator('.today')).toContainText('not connected to Facebook');
+  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
+});
+
+const RIDE_IDS = ['press-the-button', 'lost-notebook', 'moving-dots', 'same-driver', 'the-rain', 'price-of-rain', 'paid-twice', 'slow-friday', 'every-trip', 'lights-out', 'are-you-there', 'midnight', 'too-many-dots', 'ghost-rides', 'how-long'];
+async function rides(page: Page, solved: number) {
+  await page.goto('/#journey');
+  await page.evaluate((ids) => {
+    localStorage.setItem('system-playground:tale', '"dopme"');
+    localStorage.setItem('system-playground:dopme:solved', JSON.stringify(ids));
+  }, RIDE_IDS.slice(0, solved));
+  await page.goto(`/?rides${solved}#journey`);
+  await page.locator('.app').waitFor();
+}
+
+test('the front page opens the story of DopMe, and keeps it apart from the others @phone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'DopMe' }).click();
+  await expect(page.locator('.site-track .site-dopme')).toBeInViewport({ ratio: 0.2 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Start the motorbike' }).click();
+  await expect(page.locator('.intro .taxi')).toContainText('DopMe');
+  expect(await page.evaluate(() => localStorage.getItem('system-playground:tale'))).toBe('"dopme"');
+});
+
+test('the motorbike taxi app works: ask for a ride, see the driver, pay once, find the umbrella', async ({ page }) => {
+  await rides(page, 6);
+  const site = page.locator('.intro .taxi');
+  await site.getByRole('button', { name: 'Bring me home' }).click();
+  await expect(site.getByRole('status')).toContainText('Mister Vuthy is on his way');
+  await site.getByRole('button', { name: /^Pay \$/ }).click();
+  await expect(site.getByRole('button', { name: 'Paid, once' })).toBeDisabled();
+  await rides(page, 14);
+  await site.getByRole('button', { name: /^Tuk-tuk/ }).click();
+  await expect(site.locator('.tx-price')).toContainText('$1.87');
+  await site.getByRole('button', { name: 'I lost my umbrella' }).click();
+  await expect(site.getByRole('button', { name: 'We found it. It is green.' })).toBeVisible();
+});
+
+test('a setting of the taxi story can be found and solves its chapter', async ({ page }) => {
+  await rides(page, 3);
+  await page.keyboard.press('Escape');
+  await page.locator('.react-flow__node', { hasText: 'App server' }).click();
+  await page.getByLabel('Hold the driver first').check();
+  await expect(page.locator('.inspector')).toContainText('At Uber:');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.really h4')).toHaveText('What really happened at Uber', { timeout: 30_000 });
+});
+
+test('the end of the taxi story puts the design next to the real one @phone', async ({ page }) => {
+  await rides(page, 15);
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: 'Your design and Uber today' }).click();
+  await expect(page.locator('.today')).toContainText('not connected to Uber');
   expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
 });
 

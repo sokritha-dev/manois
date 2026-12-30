@@ -47,7 +47,8 @@ export function headline(node: DesignNode, s: NodeStats | undefined): string {
     case 'guard': return s.blocked >= 1 ? `${count(s.blocked)}/s stopped` : `${count(s.rps)}/s checked`;
     case 'gpu': return s.waiting > 0 ? `${count(s.waiting)} waiting` : `${Math.round(s.utilization * 100)}% busy`;
     case 'feed':
-    case 'graph': return s.waiting > 0 ? `${count(s.waiting)} waiting` : `${count(s.rps)}/s answered`;
+    case 'graph':
+    case 'geo': return s.waiting > 0 ? `${count(s.waiting)} waiting` : `${count(s.rps)}/s answered`;
     case 'nat': return `${count(s.rps)}/s going out`;
     case 'attacker': return node.cfg.attack === 'listen' ? 'Listening' : node.cfg.attack === 'ransom' ? 'Inside, waiting' : s.rps ? `${count(s.rps)} attacks/s` : 'Waiting';
     case 'chain': return s.waiting ? `${count(s.waiting)} waiting` : `${count(s.rps)}/s, ${node.cfg.network === 'main' ? 'main network' : 'layer 2'}`;

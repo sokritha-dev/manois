@@ -507,6 +507,21 @@ const DRAWINGS: Record<Kind, (s: ArtState) => ReactNode> = {
     );
   },
 
+  geo: ({ machines, active }) => {
+    const down = machines.length > 0 && machines.every((m) => m.state === 'down');
+    return (
+      <>
+        <Box x={-36} y={-36} w={72} d={72} h={12} tone={down ? 'dead' : 'part'} />
+        <g transform={onTop(-36, -36, 12)} className={`squares${active && !down ? ' on' : ''}`}>
+          <rect x={4} y={4} width={64} height={64} rx={4} /><rect className="here" x={25.300} y={25.300} width={21.300} height={21.300} />
+          <path d="M25.300 4V68M46.600 4V68M4 25.300H68M4 46.600H68" />
+          {[[13, 14], [58, 12], [40, 40], [31, 32], [60, 56], [14, 58]].map(([x, y], i) => <circle key={i} className={i === 2 || i === 3 ? 'close' : ''} cx={x} cy={y} r={3.600} />)}
+        </g>
+        <path className="pin-drop" d="M0-50C-9-50-14-43-14-36C-14-26 0-12 0-12S14-26 14-36C14-43 9-50 0-50Z" /><circle className="pin-eye" cy={-36} r={5} />
+      </>
+    );
+  },
+
   graph: ({ machines, active }) => {
     const down = machines.length > 0 && machines.every((m) => m.state === 'down');
     const people = [[14, 14], [38, 9], [58, 24], [28, 34], [52, 48], [12, 52], [34, 58]];

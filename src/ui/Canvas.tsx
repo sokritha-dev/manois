@@ -14,6 +14,7 @@ import { PartArt } from './PartArt';
 import { HEALTH_TEXT, headline, health } from './status';
 import { checkDesign } from '../engine/diagnose';
 import { needsOf } from '../content/explain';
+import { retell } from '../content/challenges';
 import { isToolRoad, roadLabels } from '../content/roads';
 import { addDots, removeDots } from './dots';
 
@@ -74,7 +75,7 @@ const FlowEdge = memo(function FlowEdge(props: EdgeProps) {
   const remove = useStore((s) => s.remove);
   const blind = useStore(isBlind);
   const flow = blind ? undefined : sim.history[sim.history.length - 1]?.edges[id];
-  const carries = useStore((s) => roadLabels(s.design)[id]);
+  const carries = useStore((s) => { const text = roadLabels(s.design)[id]; return text && s.challenge ? retell(s.challenge, text) : text; });
   const [labelX, labelY] = carries ? [end.x, end.y] : [middleX, middleY];
   const tool = useStore((s) => isToolRoad(s.design, id));
 

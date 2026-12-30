@@ -396,6 +396,81 @@ Object.assign(FEATURES, {
     why: 'After a storm or a flood, people can press one button to tell their family that they are safe.',
     means: 'Now people need you on their worst day. You may never disappear.',
   },
+  'press-the-button': {
+    name: 'Bring me home',
+    why: 'One button instead of a phone call. Your uncle can keep both hands on the motorbike.',
+    means: 'A button is only a promise. Something must happen when people press it.',
+  },
+  'lost-notebook': {
+    name: 'Your ride has a number',
+    why: 'The driver says a number, so that people do not get on the wrong motorbike.',
+    means: 'Your system must remember who has which number, whatever happens.',
+  },
+  'moving-dots': {
+    name: 'Motorbikes on the map',
+    why: 'People see small motorbikes on a map, and how they move.',
+    means: 'Each dot is a phone that says "I am here", again and again, all day.',
+  },
+  'same-driver': {
+    name: 'This is your driver',
+    why: 'You see the name and the face of your driver, before he comes.',
+    means: 'You promise this one driver to this one person.',
+  },
+  'the-rain': {
+    name: 'A raincoat for you',
+    why: 'When it rains, every driver has a second raincoat with him.',
+    means: 'Now people also want to ride when it rains, and all of them at four o\'clock.',
+  },
+  'price-of-rain': {
+    name: 'The price before you go',
+    why: 'People see the price before they press the button. No talking about money in the rain.',
+    means: 'Now a program decides the price, and it can change every minute.',
+  },
+  'paid-twice': {
+    name: 'Pay in the app',
+    why: 'Nobody needs small money any more. The bank does it.',
+    means: 'The bank is far away, and you cannot see what happens there.',
+  },
+  'slow-friday': {
+    name: 'Get off and go',
+    why: 'You get off, say thank you, and walk away. The payment happens without you.',
+    means: 'A helper machine talks to the bank now. It only has a few hands.',
+  },
+  'every-trip': {
+    name: 'All my rides',
+    why: 'People can see every ride that they ever took. And they can ask for a lost umbrella.',
+    means: 'You may never delete a ride. The list only gets longer.',
+  },
+  'lights-out': {
+    name: 'In sixty cities',
+    why: 'You can use the same app in sixty cities. Press the button, and somebody comes.',
+    means: 'In one of these cities, it is always the busiest hour. You have no quiet time any more.',
+  },
+  'are-you-there': {
+    name: 'He is at the red light',
+    why: 'You see in every second where your driver is, and why he does not move.',
+    means: 'Everybody who waits looks at the screen, and wants to know it now.',
+  },
+  midnight: {
+    name: 'Home after the party',
+    why: 'Before New Year\'s Eve, you tell people: "Drink what you like. We drive."',
+    means: 'You just invited millions of people for the same minute.',
+  },
+  'too-many-dots': {
+    name: 'Motorbike, tuk-tuk or car',
+    why: 'Three people do not fit on one motorbike. Now they can choose.',
+    means: 'Now you have many more drivers, and most of them are in the same few places.',
+  },
+  'ghost-rides': {
+    name: 'A bonus for good drivers',
+    why: 'Drivers who do many rides in one week get some money extra.',
+    means: 'You now pay for a number. Some people will try to make this number bigger.',
+  },
+  'how-long': {
+    name: 'Home at 17:42',
+    why: 'People see the time when they will be at home, before they press the button.',
+    means: 'When you are wrong, dinner is cold. And you must answer for everybody, all the time.',
+  },
 } satisfies Record<string, Feature>);
 
 export const featureOf = (id: string): Feature => FEATURES[id];

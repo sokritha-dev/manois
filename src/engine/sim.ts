@@ -1,4 +1,4 @@
-import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FAR_MS, FEED_LOOKUPS, FEED_MS, FILM_PRICE, FIREWALL, FRIEND_LOOKUPS, FUNCTION_PRICE, GRAPH_MS, HOST_FILMS, MODELS, NETWORKS, OWN_MODEL, PACKED, REPAIR_SECONDS, STORE_SLOTS, TOOLS, cleanConfig, monthlyCost } from './catalog';
+import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FAR_MS, FEED_LOOKUPS, FEED_MS, FILM_PRICE, FIREWALL, FRIEND_LOOKUPS, FUNCTION_PRICE, GRAPH_MS, HOST_FILMS, nearMs, NEAR_LOOKUPS, PLACE_MS, MODELS, NETWORKS, OWN_MODEL, PACKED, REPAIR_SECONDS, STORE_SLOTS, TOOLS, cleanConfig, monthlyCost } from './catalog';
 import { EventHeap } from './heap';
 import { Histogram } from './histogram';
 import { PopularKeys, Random } from './random';
@@ -22,6 +22,12 @@ interface Request {
   star?: boolean;
   /** Comes from the other side of the world. */
   far?: boolean;
+  /** Needs a driver, who can only do one ride at a time. */
+  ride?: boolean;
+  /** The bank already took the money for this one. */
+  paid?: boolean;
+  /** The payment has a number of its own, so the bank knows it when it comes again. */
+  numbered?: boolean;
   attack?: Attack;
   /** Set when a server passed an attacker's text to the database as a command. */
   dangerous?: boolean;
@@ -239,7 +245,13 @@ const ASK_AGAIN_S = 3;
 /** How many drivers there are on the live map. */
 const DRIVERS = 50;
 const QUESTION_KEYS = 1e7;
-const STORES: DesignNode['kind'][] = ['feed', 'graph'];
+const STORES: DesignNode['kind'][] = ['feed', 'graph', 'geo'];
+/** How many free drivers wait near the same place, and how long it takes to ask the next one. */
+const FREE_DRIVERS = 30;
+const NEXT_DRIVER_MS = 2;
+/** What a higher price does: the share of people who do not ride now, and how many more rides the drivers take. */
+const SURGE_WALKS = 0.25;
+const SURGE_DRIVERS = 1.5;
 const STORE_LINE = 400;
 /** A server that repairs values by itself asks again after this time, for so many values at the same time. */
 const REPAIR_AGAIN_MS = 60;
@@ -265,7 +277,7 @@ export class Simulation {
   // Counted since the last snapshot.
   private failures = new Map<string, Failure>();
   private jobFailures = new Map<string, Failure>();
-  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0 };
+  private answered: Snapshot['answered'] = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0, near: 0, place: 0 };
   private lostOrders = 0;
   private expected = 0;
   private delivered = 0;
@@ -282,6 +294,10 @@ export class Simulation {
 
   private security = noSecurity();
   private visitor = 0;
+  /** Drivers that somebody is giving a ride to right now. */
+  private held = new Map<number, number>();
+  private double = 0;
+  private twice = 0;
   /** From when each kind of attack is locked out. */
   private caught = new Map<Attack, number>();
 
@@ -655,7 +671,7 @@ export class Simulation {
       case 'worker': return this.workerReceive(part, request, finish);
       case 'live': return this.liveReceive(part, request, finish);
       case 'box': return this.boxReceive(part, request, finish);
-      case 'external': return this.externalReceive(part, finish);
+      case 'external': return this.externalReceive(part, request, finish);
       case 'chain': return this.chainReceive(part, request, finish);
       case 'rpc': return this.nodeReceive(part, request, finish);
       case 'indexer':
@@ -842,7 +858,7 @@ export class Simulation {
     if (cfg.attack === 'key') return this.useKey(part);
     if (cfg.attack === 'drain') return this.drain(part);
     const request: Request = {
-      kind: cfg.attack === 'trick' ? 'ask' : cfg.attack === 'fake' ? 'write' : 'read', attack: cfg.attack as Attack,
+      kind: cfg.attack === 'trick' ? 'ask' : cfg.attack === 'fake' || cfg.attack === 'ghost' ? 'write' : 'read', attack: cfg.attack as Attack,
       // Attackers ask for everything, not only the popular items, so a cache helps less.
       key: this.random.int(100000), visitor: -1 - this.random.int(num(cfg, 'addresses')),
     };
@@ -981,13 +997,19 @@ export class Simulation {
     part.stored.set(key, this.now + num(part.cfg, 'ttl') * 1000);
   }
 
-  private externalReceive(part: Part, done: Done): void {
+  private externalReceive(part: Part, request: Request, done: Done): void {
     const limit = num(part.cfg, 'limit');
     if (limit > 0 && !this.takeToken(part, limit, Math.max(1, limit / 10))) {
       this.after(REFUSED_MS, () => done(fail('limited', part, 'service-limit')));
       return;
     }
     const bad = this.random.next() * 100 < num(part.cfg, 'errorPct');
+    if (!bad && request.ride && !request.attack) {
+      if (request.paid && !request.numbered) this.twice++;
+      request.paid = true;
+    }
+    // The money is taken, but nobody hears about it.
+    if (!bad && num(part.cfg, 'lostPct') > 0 && this.random.next() * 100 < num(part.cfg, 'lostPct')) return;
     this.after(this.duration(num(part.cfg, 'latency'), part), () => done(bad ? fail('error', part, 'service-error') : good(part)));
   }
 
@@ -1005,7 +1027,7 @@ export class Simulation {
       const up = part.machines.filter((m) => m.state === 'up');
       machine = up.length ? up[part.turn++ % up.length] : primary;
     }
-    const mean = num(part.cfg, request.kind === 'write' ? 'writeMs' : 'readMs') * (request.kind === 'feed' ? FEED_LOOKUPS : request.kind === 'friends' ? FRIEND_LOOKUPS : 1);
+    const mean = num(part.cfg, request.kind === 'write' || request.kind === 'place' ? 'writeMs' : 'readMs') * (request.kind === 'feed' ? FEED_LOOKUPS : request.kind === 'friends' ? FRIEND_LOOKUPS : request.kind === 'near' ? NEAR_LOOKUPS : 1);
     this.serve(part, machine, done, (job) => {
       this.after(this.duration(mean, part), () => {
         if (job.finished) return;
@@ -1054,7 +1076,9 @@ export class Simulation {
           request.viaServer = true;
           if (request.attack === 'inject' && !part.cfg.safeQueries) request.dangerous = true;
         }
-        this.serverCalls(part, request, job, (result) => {
+        this.withDriver(part, request, job, (result) => {
+          const ghost = request.attack === 'ghost' && result.outcome === 'ok';
+          if (ghost) this.steal(part, 'leaks', request.attack);
           const guessed = request.attack === 'password' && result.outcome === 'ok' && !part.cfg.twoStep && !this.helped(part, 'login');
           if (guessed && this.random.int(LUCKY_GUESS) === 0) this.steal(part, 'accounts', request.attack);
           const inside = request.attack === 'insider' && result.outcome === 'ok';
@@ -1063,6 +1087,33 @@ export class Simulation {
         });
       });
     });
+  }
+
+  /** Every ride needs a driver. Without a lock, two servers can choose the same one before the first has written it down. */
+  private withDriver(part: Part, request: Request, job: Job, done: Done): void {
+    if (part.cfg.payOnce) request.numbered = true;
+    if (!request.ride) return this.serverCalls(part, request, job, done);
+    const supply = num(part.cfg, 'supply');
+    if (supply > 0) {
+      const surge = part.cfg.surge === true;
+      // With a higher price, some people walk, and more drivers leave their house.
+      if (surge && this.random.next() < SURGE_WALKS) return done(good(part));
+      if (!this.takeToken(part, supply * (surge ? SURGE_DRIVERS : 1), supply)) return done(fail('limited', part, 'no-driver'));
+    }
+    let driver = this.random.int(FREE_DRIVERS);
+    let tries = 0;
+    while (part.cfg.hold && this.held.has(driver) && tries < FREE_DRIVERS) {
+      driver = (driver + 1) % FREE_DRIVERS;
+      tries++;
+    }
+    if (this.held.has(driver) && !part.cfg.hold) this.double++;
+    this.held.set(driver, (this.held.get(driver) ?? 0) + 1);
+    this.after(tries * NEXT_DRIVER_MS, () => this.serverCalls(part, request, job, (result) => {
+      const left = (this.held.get(driver) ?? 1) - 1;
+      if (left > 0) this.held.set(driver, left);
+      else this.held.delete(driver);
+      done(result);
+    }));
   }
 
   private meetsBadRelease(part: Part, done: Done): boolean {
@@ -1124,8 +1175,9 @@ export class Simulation {
       const missing = this.strict && this.missingParts(part, request);
       if (missing) return done(fail('unreachable', part, missing));
       // It remembers nothing from before the restart, so it cannot say anything about those orders.
-      const store = to(request.kind === 'feed' ? 'feed' : 'graph')[0];
-      if ((request.kind === 'feed' || request.kind === 'friends') && store) return this.dependency(part, store, request, done);
+      const special = { feed: 'feed', friends: 'graph', near: 'geo', place: 'geo' }[request.kind as string] as Kind | undefined;
+      const store = special && to(special)[0];
+      if (store) return this.dependency(part, store, request, done);
       if (request.kind === 'read' && part.wipedUntil > this.now && !to('db').length) return done(fail('error', part, 'forgotten'));
       for (const edge of part.outs) {
         if (edge.to.node.kind === 'server' || edge.to.node.kind === 'lb' || edge.to.node.kind === 'gateway') {
@@ -1136,7 +1188,7 @@ export class Simulation {
       const caches = to('cache');
       const db = dbs.length ? dbs[request.key % dbs.length] : undefined;
       const cache = caches.length ? caches[request.key % caches.length] : undefined;
-      if (request.kind === 'feed' || request.kind === 'friends') {
+      if (special) {
         // Every page is different, so a cache is no help. The database has to look in many places.
         if (db) steps.push(must(db));
       } else if (request.kind === 'read' || request.kind === 'watch') {
@@ -1344,7 +1396,7 @@ export class Simulation {
     let machine: Machine | undefined;
     for (const m of part.machines) if (m.state === 'up' && (!machine || m.busy + m.line.length < machine.busy + machine.line.length)) machine = m;
     const work = FEED_MS[part.cfg.how === 'pull' ? 'pull' : 'push'];
-    const mean = part.node.kind === 'graph' ? GRAPH_MS : request.kind !== 'write' ? work.read : request.star ? work.star : work.write;
+    const mean = part.node.kind === 'geo' ? (request.kind === 'place' ? PLACE_MS : nearMs(String(part.cfg.cell), num(part.cfg, 'crowd'))) : part.node.kind === 'graph' ? GRAPH_MS : request.kind !== 'write' ? work.read : request.star ? work.star : work.write;
     this.serve(part, machine ?? part.machines[0], done, (job) => {
       this.after(this.duration(mean, part), () => this.finish(part, machine!, job, part.errorShare > 0 && this.random.next() < part.errorShare ? fail('error', part, 'broken') : good(part)));
     });
@@ -1374,7 +1426,8 @@ export class Simulation {
     if (this.strict!.memory && part.node.kind === 'server') return null;
     if (request.kind === 'feed' && has('feed')) return null;
     if (request.kind === 'friends' && has('graph')) return null;
-    if (['read', 'watch', 'feed', 'friends'].includes(request.kind)) return has('db') ? null : 'no-database';
+    if ((request.kind === 'near' || request.kind === 'place') && has('geo')) return null;
+    if (['read', 'watch', 'feed', 'friends', 'near', 'place'].includes(request.kind)) return has('db') ? null : 'no-database';
     if (has('queue', ...(part.node.kind === 'worker' ? [] : ['worker' as const])) && !(this.strict!.teams && part.node.kind !== 'worker')) return null; // the worker is checked when it takes the job
     if (!has('db')) return 'no-database';
     const wayOut = has('external') || part.outs.some((e) => e.to.node.kind === 'nat' && e.to.outs.length > 0);
@@ -1608,13 +1661,15 @@ export class Simulation {
     const plain = !isFilm && !isStatic && !isQuestion && !isCard;
     const isFeed = plain && num(cfg, 'feedPct') > 0 && this.random.next() * 100 < num(cfg, 'feedPct');
     const isFriends = plain && !isFeed && num(cfg, 'friendsPct') > 0 && this.random.next() * 100 < num(cfg, 'friendsPct');
-    const kind: RequestKind = isFilm ? 'film' : isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : isFeed ? 'feed' : isFriends ? 'friends' : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
+    const isPlace = plain && num(cfg, 'placePct') > 0 && this.random.next() * 100 < num(cfg, 'placePct');
+    const isNear = plain && !isPlace && num(cfg, 'nearPct') > 0 && this.random.next() * 100 < num(cfg, 'nearPct');
+    const kind: RequestKind = isPlace ? 'place' : isNear ? 'near' : isFilm ? 'film' : isStatic ? 'static' : isQuestion ? 'ask' : isCard ? (this.random.next() * 100 < num(cfg, 'sendPct') ? 'send' : 'card') : isFeed ? 'feed' : isFriends ? 'friends' : this.random.next() * 100 < num(cfg, 'readPct') ? 'read' : 'write';
     this.offered++;
     // Real people ask for something about once every ten seconds.
     const visitor = this.visitor++ % Math.max(1, Math.round(num(cfg, 'rps') * 10));
     const star = kind === 'write' && num(cfg, 'starPct') > 0 && this.random.next() * 100 < num(cfg, 'starPct');
     const far = num(cfg, 'farPct') > 0 ? (visitor * 37) % 100 < num(cfg, 'farPct') : undefined;
-    this.attempt(part, { kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far }, this.now, 0);
+    this.attempt(part, { kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
   }
 
   private attempt(part: Part, request: Request, started: number, tries: number): void {
@@ -1806,7 +1861,7 @@ export class Simulation {
     this.blame = {};
     this.failures = new Map();
     this.jobFailures = new Map();
-    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0 };
+    this.answered = { static: 0, read: 0, write: 0, ask: 0, watch: 0, card: 0, send: 0, film: 0, feed: 0, friends: 0, near: 0, place: 0 };
     this.wrong = 0;
   }
 
@@ -1896,6 +1951,7 @@ export class Simulation {
     return {
       ok: this.allOk, failed: this.allLost, successRate: all ? this.allOk / all : 0, lost: this.lostOrders, unheard: this.expected ? Math.max(0, 1 - this.delivered / this.expected) : 0, wrong: this.allAnswers ? this.allWrong / this.allAnswers : 0,
       p50: this.allLatency.percentile(50), p95: this.allLatency.percentile(95), p99: this.allLatency.percentile(99),
+      double: this.double, twice: this.twice,
       averageCost: this.snapshots ? this.costSum / this.snapshots : this.cost(), backlog, deadJobs,
       security: { ...this.allSecurity },
     };

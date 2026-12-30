@@ -19,6 +19,7 @@ export type Kind =
   | 'box' // keeps films inside an internet company
   | 'feed' // keeps the newest posts of everybody, ready to be read
   | 'graph' // knows who is a friend of whom
+  | 'geo' // knows who is near a place
   | 'monitor' | 'backup' | 'release' | 'monkey' | 'vault' | 'stream' | 'live' | 'function';
 
 export type ConfigValue = number | string | boolean;
@@ -47,8 +48,9 @@ export interface Design {
 /** What a request asks for. Static = images and files, read = load data, write = change data, ask = a question for an AI model, watch = is there any news yet? */
 /** 'film' is a few seconds of a film. Somebody who watches asks for the next piece again and again. */
 /** 'card' asks who owns a digital card, and 'send' gives one to somebody else. Both need a blockchain. */
+/** 'near' asks which drivers are close, and 'place' is the phone of a driver that says where it is. */
 /** 'feed' is one page with the news of all your friends, and 'friends' asks who the friends of your friends are. */
-export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send' | 'film' | 'feed' | 'friends';
+export type RequestKind = 'static' | 'read' | 'write' | 'ask' | 'watch' | 'card' | 'send' | 'film' | 'feed' | 'friends' | 'near' | 'place';
 
 /** Why a request failed. `ok` means it did not. */
 export type Outcome =
@@ -62,8 +64,8 @@ export type Outcome =
   | 'unreachable' // nothing was connected
   | 'blocked'; // a security rule said no
 
-/** What an attacker tries. 'fake' opens accounts for people who do not exist. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
-export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain' | 'fake';
+/** What an attacker tries. 'fake' opens accounts for people who do not exist, and 'ghost' gets paid for rides that never happened. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
+export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain' | 'fake' | 'ghost';
 
 export type FailureReason = Exclude<Outcome, 'ok'>;
 
@@ -83,6 +85,7 @@ export type Cause =
   | 'data-lost' // somebody deleted the data
   | 'held-for-ransom' // criminals locked the data
   | 'bad-release' // a new version of the code is broken
+  | 'no-driver' // more people want a ride than there are free drivers
   | 'photos-full' // a file host cannot look up more photos
   | 'films-full' // a part cannot send more pieces of film
   | 'connections-full'
@@ -219,6 +222,10 @@ export interface Totals {
   lost: number;
   /** The share of messages that a team never got, from 0 to 1. */
   unheard: number;
+  /** Rides that got a driver who already had one. */
+  double: number;
+  /** Rides that were paid more than once. */
+  twice: number;
   p50: number;
   p95: number;
   p99: number;

@@ -135,6 +135,7 @@ path.links { fill: none; stroke: light-dark(#17171b, #f4f3ef); stroke-width: 4; 
 .screen { fill: #14301a; } .eye { fill: #d8ff8a; } .mouth { fill: none; stroke: #d8ff8a; stroke-width: 2.6; stroke-linecap: round; }
 .bubble path { fill: #ffffff; stroke: rgb(0 0 0 / 0.14); stroke-width: 1; } .bubble .words { fill: none; stroke: #a9b0a0; stroke-width: 3; stroke-linecap: round; } .bubble.on .words { stroke: #4f7a10; }
 .fan circle { fill: rgb(0 0 0 / 0.42); } .fan path { fill: rgb(255 255 255 / 0.3); } .fan.on path { fill: #e6ff9e; }
+.squares rect { fill: rgb(0 0 0 / 0.3); } .squares .here { fill: rgb(255 255 255 / 0.4); } .squares path { fill: none; stroke: rgb(255 255 255 / 0.6); stroke-width: 1.6; } .squares circle { fill: #ffffff; } .squares.on .close { fill: #ffe066; } .pin-drop { fill: #e4572e; } .pin-eye { fill: #ffffff; }
 .friends rect { fill: rgb(0 0 0 / 0.34); } .friends path { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 1.8; } .friends circle { fill: #ffffff; } .friends .me { fill: #ffe066; } .friends.on path { stroke: #ffe066; } .post-face { fill: #b9b6ad; } .post-face.on { fill: #e0813a; }
 .stars rect { fill: rgb(0 0 0 / 0.34); } .stars path { fill: none; stroke: rgb(255 255 255 / 0.4); stroke-width: 1.4; } .stars circle { fill: rgb(255 255 255 / 0.65); } .stars .found { fill: #ffe066; } .stars .lens { fill: none; stroke: transparent; stroke-width: 2.4; } .stars.on .lens { stroke: #ffe066; }
 .watch path { fill: #ffffff; } .watch circle { fill: #3c5c0c; } .watch.on circle { fill: #15803d; }
@@ -543,4 +544,5 @@ button.big { min-height: 52px; padding-inline: 26px; font-size: 17px; border-rad
 
 /* The front page is already in the HTML. Somebody who goes straight to the playground should not see it flash. */
 #journey { position: absolute; } :root:has(#journey:target) .landing { visibility: hidden; }
+.moto .tyre { fill: #26262d; } .moto .hub { fill: #d5d8de; } .moto .frame { fill: #ff7a1a; } .moto .seat { fill: #17171b; } .moto .bar { fill: none; stroke: #17171b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tone-brick { --tone: #b8604a; } .b-dorm .pane { fill: #5b2c22; }

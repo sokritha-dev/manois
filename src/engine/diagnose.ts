@@ -1,4 +1,4 @@
-import { FAR_MS, FEED_LOOKUPS, FRIEND_LOOKUPS, PACKED, STORE_SLOTS, BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
+import { nearMs, NEAR_LOOKUPS, FAR_MS, FEED_LOOKUPS, FRIEND_LOOKUPS, PACKED, STORE_SLOTS, BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
 import type { Cause, Design, DesignNode, Failure, Kind, RequestKind, Snapshot } from './types';
 
 export interface Finding {
@@ -19,7 +19,7 @@ export interface Finding {
   goals?: GoalKey[];
 }
 
-export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wrong' | 'lost' | 'unheard';
+export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wrong' | 'lost' | 'unheard' | 'double' | 'twice';
 
 /** What the system must be able to do. Without this, a server may answer everything by itself. */
 export interface Needs {
@@ -40,7 +40,7 @@ export interface Options {
   needs?: Needs;
   /** The limits to judge by, and what was reached. */
   goals?: { p95: number; cost: number };
-  reached?: { p95: number; cost: number; ok: number; wrong: number; lost: number; unheard: number };
+  reached?: { p95: number; cost: number; ok: number; wrong: number; lost: number; unheard: number; double?: number; twice?: number };
   /** The goals that were missed. Each one gets a reason. */
   missed?: GoalKey[];
 }
@@ -212,9 +212,9 @@ const STRUCTURE: Cause[] = ['not-connected', 'files-only', 'nothing-behind', 'no
 /** All of these mean that a part could not keep up. The question is why. */
 const TOO_SLOW: Cause[] = ['crashed', 'starting', 'line-full', 'gave-up'];
 
-const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send', 'film', 'feed', 'friends'];
-const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film', feed: 'news page', friends: 'friend suggestion' };
-const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film', feed: 'news pages', friends: 'friend suggestions' };
+const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card', 'send', 'film', 'feed', 'friends', 'near', 'place'];
+const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film', feed: 'news page', friends: 'friend suggestion', near: 'search for a driver', place: 'place of a driver' };
+const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film', feed: 'news pages', friends: 'friend suggestions', near: 'searches for a driver', place: 'places of drivers' };
 
 const named = (design: Design, id: string | undefined): DesignNode | undefined => design.nodes.find((n) => n.id === id);
 const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]);
@@ -254,7 +254,7 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
     // Slots that are full although the server is fast enough are held by requests that wait for something else.
     // A NAT gateway is only a door, so look at what stands behind it.
     const calls = design.edges.filter((e) => e.from === n.id).flatMap((e) => (named(design, e.to)?.kind === 'nat' ? design.edges.filter((x) => x.from === e.to) : [e]));
-    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc', 'feed', 'graph'].includes(x.kind) && !seen.includes(x.id))
+    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc', 'feed', 'graph', 'geo'].includes(x.kind) && !seen.includes(x.id))
       .map(({ x, road }) => ({
         x, p95: Math.max(0, ...recent.map((s) => s.nodes[x.id]?.p95 ?? 0)),
         // Slots taken = calls a second multiplied by the time of one call. A rare slow call matters less than many waiting ones.
@@ -323,6 +323,17 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       tries: ['Add machines, or let each one answer more questions at once.', 'Remember common answers in a cache.'],
     };
   }
+  if (n.kind === 'geo') {
+    const copies = Number(n.cfg.copies);
+    const [cell, crowd] = [String(n.cfg.cell), Number(n.cfg.crowd)];
+    const wrong = nearMs(cell, crowd) > 1.7 * Math.min(...['city', 'area', 'street'].map((c) => nearMs(c, crowd)));
+    return {
+      level: 'bad', key: `full:${n.id}`, short: 'Overloaded', nodeId: n.id, title: wrong ? `${n.name} looks at too many ${cell === 'street' ? 'squares' : 'drivers'}` : `${n.name} gets more than it can handle`,
+      why: wrong ? (cell === 'street' ? `The squares are tiny. For each question, it must open very many of them. Up to ${fmt(waiting)} other requests wait in line.` : `There are about ${fmt(crowd)} drivers in each district now. For one question, it must look at ${cell === 'city' ? 'every driver of the city' : 'all of them'}, and only the nearest ones are interesting. Up to ${fmt(waiting)} other requests wait in line.`)
+        : `It is busy with ${copies * STORE_SLOTS} things at once, which is all it can do. Up to ${fmt(waiting)} more wait in line.`,
+      tries: wrong ? ['It should look at fewer things for each question. Look at its settings.'] : ['Add a machine.'],
+    };
+  }
   if (n.kind === 'feed' || n.kind === 'graph') {
     const copies = Number(n.cfg.copies);
     const stars = n.kind === 'feed' && n.cfg.how === 'push' && design.nodes.some((x) => x.kind === 'users' && Number(x.cfg.starPct) > 0);
@@ -353,6 +364,7 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       };
     }
     const heavy = ([['feedPct', 'feed', `To make one news page, it must look up the posts of many friends. That is about ${FEED_LOOKUPS} times more work than a normal question.`, 'Keep the newest posts ready in a part that is made for this.'],
+      ['nearPct', 'geo', `Every phone of a driver writes its place again and again. And to find a driver near you, it must look at all of them. That is about ${NEAR_LOOKUPS} times more work than a normal question.`, 'Keep the places in memory, in a part that is made for maps.'],
       ['friendsPct', 'graph', `To find the friends of your friends, it must go through long lists again and again. That is about ${FRIEND_LOOKUPS} times more work than a normal question.`, 'Keep the friendships in a part that is made for connections.']] as const)
       .find(([share, kind]) => Number(crowd?.cfg[share] ?? 0) > 0 && !ins.some((e) => design.edges.some((x) => x.from === e.from && named(design, x.to)?.kind === kind)));
     if (heavy) return { level: 'bad', key: `full:${n.id}`, nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} the bottleneck`, why: `${heavy[2]}${waiting >= 1 ? ` Up to ${fmt(waiting)} questions wait in line.` : ''}`, tries: [heavy[3]] };
@@ -450,6 +462,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
         tries: !pipe ? [`Add a release pipeline, and connect it to ${n.name}.`] : [...(share > 10 ? ['Let fewer customers try a new version first.'] : []), ...(pipe.cfg.rollback ? [] : ['Turn on "Go back when it breaks".'])],
       };
     }
+    case 'no-driver': return { ...base, title: 'There are not enough drivers', why: `The drivers can begin about ${fmt(Number(n.cfg.supply))} rides a second, and more people want one. So the others get no ride, and they press the button again and again.`, tries: ['More servers do not help, because the drivers are missing. How could you bring more of them to the street?'] };
     case 'photos-full': return { ...base, title: `${n.name} cannot find so many photos`, why: `Each photo is a small file of its own. ${n.name} must look several times to find one, so it can find about ${fmt(Number(n.cfg.disk) * (n.cfg.packed ? PACKED : 1))} photos a second.`, tries: [n.cfg.packed ? 'Send fewer requests to it.' : 'Make it easier to find a photo. Look at the settings of this part.'] };
     case 'films-full': {
       const asked = busy(ctx.recent, (s) => s.nodes[n.id]?.rps ?? 0);
@@ -612,7 +625,7 @@ function costFinding(ctx: Context, goal: number, reached: number): Finding {
       tries: ['Choose a cheaper network.', 'Write only what really has to be there.'],
     };
   }
-  const machines = ['server', 'db', 'worker', 'gpu', 'feed', 'graph'].includes(top.n.kind);
+  const machines = ['server', 'db', 'worker', 'gpu', 'feed', 'graph', 'geo'].includes(top.n.kind);
   const files = !unused && design.nodes.some((n) => n.kind === 'server') ? filesOnServers(design) : 0;
   return {
     level: 'bad', key: 'cost', nodeId: top.n.id, title: 'Your servers cost too much', goals: ['cost'],
@@ -690,6 +703,21 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
       level: 'bad', key: 'lost', nodeId: (safe ?? db)?.id, title: `${fmt(reached.lost)} orders are gone for good`, goals: ['lost'],
       why: safe && taken && !safe.cfg.locked ? `The criminals also locked the copies in ${safe.name}. So you have no good copy.` : safe ? `${safe.name} makes a copy every ${Number(safe.cfg.every)} seconds. Everything that was saved after the last one is lost.` : `${taken ? 'Criminals locked them' : 'Somebody deleted them'}, and there is no older copy.`,
       tries: [safe && taken && !safe.cfg.locked ? `Turn on "Locked copies" on ${safe.name}.` : safe && taken && db?.cfg.private !== true ? `They came back again and again. Turn on "Private subnet" on ${db?.name}.` : safe ? 'Make copies more often.' : `Add a backup, and connect it to ${db?.name ?? 'the database'}.`],
+    });
+  }
+  const maker = design.nodes.find((n) => n.kind === 'server');
+  if (missed.includes('double') && reached) {
+    found.push({
+      level: 'bad', key: 'double', nodeId: maker?.id, title: `${fmt(reached.double ?? 0)} drivers got two rides at once`, goals: ['double'],
+      why: 'Two people press the button at the same moment. For both of them, the same driver looks free. Both rides are saved, but there is only one seat.',
+      tries: [`Before it saves a ride, ${maker?.name ?? 'the server'} should make sure that nobody else can take this driver. Look at its settings.`],
+    });
+  }
+  if (missed.includes('twice') && reached) {
+    found.push({
+      level: 'bad', key: 'twice', nodeId: maker?.id, title: `${fmt(reached.twice ?? 0)} rides were paid twice`, goals: ['twice'],
+      why: 'The bank took the money, but its answer got lost on the way. So the phone asked again, and the bank took the money again. It did not know that this was the same ride.',
+      tries: [`The bank must see that it is the same payment. Look at the settings of ${maker?.name ?? 'the server'}.`],
     });
   }
   if (missed.includes('unheard') && reached) {
@@ -827,6 +855,10 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
     if (attack === 'insider') return insiderFindings(n, design, sum((s) => s.leaks), now.rps, period);
     const guarded = has('waf');
     if (sum((s) => s.leaks) > 0) {
+      if (attack === 'ghost') {
+        out.push({ level: 'bad', key: 'ghosts', nodeId: n.id, title: `You paid for ${fmt(sum((s) => s.leaks))} rides that never happened`, why: `They use real phones and real accounts, but the motorbikes never move. Nobody looks at what they do ${period}.`, tries: [has('detect') ? 'Notice them faster. Look at "Acts after".' : 'Watch what people do. Something should notice when a driver does 90 rides without moving.'] });
+        return out;
+      }
       if (attack === 'trick') {
         out.push({ level: 'bad', nodeId: n.id, title: 'The assistant gives away secrets', why: `${sum((s) => s.leaks) === 1 ? 'Once' : `${fmt(sum((s) => s.leaks))} times`} ${period}, somebody tricked the model, and it gave away data of your customers.`, tries: [has('guard') ? 'Check that every road to a model goes through the AI guard.' : 'Put an AI guard between the server and the model.', 'A limit per visitor makes trying more expensive.'] });
         return out;

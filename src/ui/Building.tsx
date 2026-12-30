@@ -99,4 +99,13 @@ const STAGES = [
     <Box x={-44} y={-32} z={64} w={88} d={62} h={6} tone="cream" />
     <Tree x={-64} y={6} /><Tree x={62} y={4} />
   </g>,
+  <g key="stand" className="b-stand">
+    <Tree x={-46} y={-14} />
+    <Box x={-30} y={-26} w={4} d={4} h={50} tone="wood" /><Box x={28} y={-26} w={4} d={4} h={50} tone="wood" />
+    <Box x={-30} y={-20} w={60} d={16} h={14} tone="wood" />
+    <Box x={-36} y={-32} z={50} w={74} d={40} h={5} tone="blue" /><Awning x={-36} y={8} z={51} w={74} />
+    {[[-22, 24], [14, 40]].map(([x, y]) => (
+      <g key={x} transform={`translate(${x} ${y})`} className="moto"><circle className="tyre" cx={-13} r={8} /><circle className="tyre" cx={15} r={8} /><circle className="hub" cx={-13} r={3} /><circle className="hub" cx={15} r={3} /><path className="frame" d="M-13 0L-7-9H8L15 0H4L0-3H-6Z" /><path className="seat" d="M-15-10Q-6-14 4-10L2-7H-12Z" /><path className="bar" d="M8-9L11-19H6" /></g>
+    ))}
+  </g>,
 ];

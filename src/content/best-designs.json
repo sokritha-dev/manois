@@ -1606,5 +1606,292 @@
    "p95": 139,
    "success": 0.9911037730290999
   }
+ },
+ "press-the-button": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 22,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 22,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "lost-notebook": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 47,
+   "p95": 139,
+   "success": 0.9870617696160268
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 47,
+   "p95": 139,
+   "success": 0.9870617696160268
+  }
+ },
+ "moving-dots": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 197,
+   "p95": 94,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 197,
+   "p95": 94,
+   "success": 1
+  }
+ },
+ "same-driver": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 197,
+   "p95": 106,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 197,
+   "p95": 106,
+   "success": 1
+  }
+ },
+ "the-rain": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 297,
+   "p95": 128,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 377,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "price-of-rain": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 297,
+   "p95": 128,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 377,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "paid-twice": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 377,
+   "p95": 169,
+   "success": 0.99998514016539
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 457,
+   "p95": 162,
+   "success": 0.9999814072481984
+  }
+ },
+ "slow-friday": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 452,
+   "p95": 123,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 532,
+   "p95": 123,
+   "success": 1
+  }
+ },
+ "every-trip": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    },
+    "pay": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 437,
+   "p95": 128,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 617,
+   "p95": 134,
+   "success": 1
+  }
+ },
+ "lights-out": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 697,
+   "p95": 134,
+   "success": 0.9594746190520707
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1017,
+   "p95": 134,
+   "success": 0.9594746190520707
+  }
+ },
+ "are-you-there": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 877,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1197,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "midnight": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 1557,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1717,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "too-many-dots": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 1557,
+   "p95": 119,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1717,
+   "p95": 119,
+   "success": 1
+  }
+ },
+ "ghost-rides": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 1644,
+   "p95": 119,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 1804,
+   "p95": 119,
+   "success": 1
+  }
+ },
+ "how-long": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 5244,
+   "p95": 134,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 5404,
+   "p95": 134,
+   "success": 1
+  }
  }
 }

@@ -5,6 +5,7 @@ import type { Design } from '../engine/types';
 import { taleOf, TALES } from '../content/tales';
 import { Marquee } from '../shop/Posters';
 import { AlbumSign } from '../shop/Scenes';
+import { Helmet } from '../shop/City';
 import { Site } from '../shop/Site';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
@@ -153,6 +154,10 @@ const BIG_SITES: { tale: TaleId; title: string; text: string; open: string; sign
   {
     tale: 'friendbook', title: 'FriendBook, the website for friends', open: 'Open the student room', sign: <AlbumSign />,
     text: 'You begin in 2004 with one small computer in a student room. Then come the news of all friends, the chat, a mountain of photos, a star with two million followers, and the day when one wrong command makes you disappear. Its problems happened at Facebook.',
+  },
+  {
+    tale: 'dopme', title: 'DopMe, the motorbike taxi app', open: 'Start the motorbike', sign: <Helmet />,
+    text: 'You begin in 2010 with one uncle, one motorbike and one button. Then come the rain, two people for the same driver, a bank that is too slow, a dark building, New Year\'s Eve, and drivers who never move. Its problems happened at Uber and Grab.',
   },
 ];
 

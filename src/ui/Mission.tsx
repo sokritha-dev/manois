@@ -84,7 +84,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
               </dl>
               {grew && next && <p><b>You are moving:</b> {stages[home].name.toLowerCase()}. {stages[home].about}</p>}
               <p><b>What you learned.</b> <Plain>{c.lesson}</Plain></p>
-              {c.really && <Really really={c.really} note={tale.note} />}
+              {c.really && <Really company={REAL_SITES[tale.id]?.company} really={c.really} note={tale.note} />}
               <Compare challenge={c} cost={outcome.cost} />
             </>
           ) : null}
@@ -99,7 +99,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
   );
 }
 
-const GOAL_NAMES = { success: 'Failed requests', p95: 'Too slow', cost: 'Too expensive', jobsLeft: 'Jobs left undone', stolen: 'Stolen', wrong: 'Wrong answers', lost: 'Lost orders', unheard: 'Missed messages' };
+const GOAL_NAMES = { success: 'Failed requests', p95: 'Too slow', cost: 'Too expensive', jobsLeft: 'Jobs left undone', stolen: 'Stolen', wrong: 'Wrong answers', lost: 'Lost orders', unheard: 'Missed messages', double: 'Two rides at once', twice: 'Paid twice' };
 
 /** The reason behind every goal that was missed, and which requests were hurt. */
 function Why({ challenge }: { challenge: Challenge }) {
@@ -133,10 +133,12 @@ function Why({ challenge }: { challenge: Challenge }) {
 }
 
 /** The true story behind a chapter, and where we read it. */
-function Really({ really, note }: { really: NonNullable<Challenge['really']>; note?: string }) {
+function Really({ really, note, company }: { really: NonNullable<Challenge['really']>; note?: string; company?: string }) {
+  // A few cards are about another company than the rest of their story.
+  const who = company && really.text.includes('Grab') && !really.text.includes(company) ? 'Grab' : company;
   return (
     <div className="really">
-      <h4>What really happened at Netflix</h4>
+      <h4>What really happened{who && ` at ${who}`}</h4>
       <p>{really.text}</p>
       <ul>{really.links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.title}</a></li>)}</ul>
       {note && <p className="quiet">{note}</p>}

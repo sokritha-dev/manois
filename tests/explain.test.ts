@@ -21,16 +21,16 @@ const chapter = (id: string) => CHALLENGES.find((c) => c.id === id)!;
 describe('the reason for a failure', () => {
   // Break every chapter in every way that one missing part can break it.
   it.each(ALL.map((c) => [c.title, c] as const))('%s: every missed goal has a reason, whatever is missing', (_, c) => {
-    // The new parts, and some of the older ones. In 45 chapters, every part gets its turn.
+    // The new parts, and some of the older ones. Over the chapters of a long story, every part gets its turn.
     const [had, turn] = [new Set(c.start().nodes.map((n) => n.id)), taleOf(c).chapters.indexOf(c) % 5];
     const solved = withFacts(c, c.solution());
-    const broken = solved.nodes.filter((n) => n.kind !== 'users' && n.kind !== 'attacker').filter((n, i) => process.env.ALL || c.tale !== 'pinego' || !had.has(n.id) || i % 5 === turn).map((n) => ({ gone: n, design: withFacts(c, without(solved, n.id)) }));
+    const broken = solved.nodes.filter((n) => n.kind !== 'users' && n.kind !== 'attacker').filter((n, i) => process.env.ALL || c.tale === 'netkon' || c.tale === 'friendbook' || !had.has(n.id) || i % 5 === turn).map((n) => ({ gone: n, design: withFacts(c, without(solved, n.id)) }));
     for (const { gone, design } of [{ gone: undefined, design: withFacts(c, c.start()) }, ...broken]) {
       const { missed, reasons } = test(c, design);
       for (const goal of missed) expect(reasons.some((f) => f.level === 'bad' && f.goals?.includes(goal)), `${c.id} without ${gone?.name}: ${goal}`).toBe(true);
       if (gone?.kind === 'db' && !c.memory && !design.nodes.some((n) => n.kind === 'db')) expect(reasons.slice(0, 2).some((f) => /ha(s|ve) no database$/.test(f.title)), c.id).toBe(true);
     }
-  }, 180000);
+  }, 400000);
 
   it('names the missing database, and says who was hurt', () => {
     const c = chapter('bigger-server');

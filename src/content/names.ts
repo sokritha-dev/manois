@@ -19,6 +19,7 @@ export const REAL_NAMES: Partial<Record<Kind, { also: string; products: string[]
   monkey: { also: 'chaos engineering', products: ['Netflix Chaos Monkey', 'Gremlin', 'AWS Fault Injection Service', 'Chaos Mesh'] },
   box: { also: 'edge cache inside an internet provider (ISP)', products: ['Netflix Open Connect', 'Google Global Cache'] },
   feed: { also: 'timeline service, or fan-out store', products: ['Stream', 'Redis lists', 'Apache Cassandra'] },
+  geo: { also: 'geospatial index', products: ['Redis geo commands', 'PostGIS', 'H3', 'Tile38'] },
   graph: { also: 'graph database', products: ['Neo4j', 'Amazon Neptune', 'Dgraph'] },
   release: { also: 'CI/CD, or canary deployment', products: ['GitHub Actions', 'GitLab CI/CD', 'Argo Rollouts'] },
   model: { also: 'large language model (LLM) API', products: ['Claude API', 'OpenAI API', 'Gemini API'] },

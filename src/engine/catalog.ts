@@ -49,7 +49,7 @@ export const CATALOG: Record<Kind, Part> = {
     careful: 'Users give up when an answer takes too long, but your servers keep doing the work they no longer want.',
     sendsTo: ['dns', ...APP, 'storage', 'live', 'box'],
     defaults: {
-      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10, filmPct: 0, feedPct: 0, friendsPct: 0, starPct: 0, farPct: 0,
+      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10, filmPct: 0, feedPct: 0, friendsPct: 0, starPct: 0, farPct: 0, nearPct: 0, placePct: 0, rides: false,
     },
     fields: [
       { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How much traffic arrives at the busiest moment of the pattern.' },
@@ -73,6 +73,9 @@ export const CATALOG: Record<Kind, Part> = {
       { key: 'friendsPct', type: 'number', label: 'Friends of friends', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the other requests, the share that asks: which people do my friends know?' },
       { key: 'starPct', type: 'number', label: 'Posts by stars', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of everything that is written, the share that comes from somebody with millions of followers.' },
       { key: 'farPct', type: 'number', label: 'People far away', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'The share of people who live on the other side of the world. Each question of theirs travels for 250 ms.' },
+      { key: 'nearPct', type: 'number', label: 'Who is near me?', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the requests that are not files, the share that asks which drivers are close.' },
+      { key: 'placePct', type: 'number', label: 'I am here', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'The share of requests in which the phone of a driver only says where it is.' },
+      { key: 'rides', type: 'toggle', label: 'Every order needs a driver', special: true, help: 'A driver can only do one ride at a time.' },
       { key: 'watchers', type: 'number', label: 'People watching a live map', min: 0, max: 50000, step: 500, help: 'Each of them wants to see every change at once. Without a real-time server, their phones ask again every 3 seconds.' },
       { key: 'timeout', type: 'number', label: 'Gives up after', min: 200, max: 30000, step: 100, unit: 'ms', help: 'How long a user waits before giving up.' },
       { key: 'retries', type: 'number', label: 'Retries', min: 0, max: 5, step: 1, help: 'How many times a failed request is sent again.' },
@@ -134,10 +137,10 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'Runs your application code. Each copy handles a fixed number of requests at once, and the rest wait in line.',
     use: 'Every design needs at least one. Add copies behind a load balancer to handle more.',
     careful: 'A request holds its slot while it waits for the database. Slow databases make servers look full.',
-    sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'worker', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer', 'chain', 'feed', 'graph'],
+    sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'worker', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer', 'chain', 'feed', 'graph', 'geo'],
     defaults: {
       copies: 1, slots: 50, ms: 20, line: 200, autoscale: false, maxCopies: 6, target: 70, boot: 6,
-      depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true, place: 'home', repair: false,
+      depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true, place: 'home', repair: false, hold: false, payOnce: false, surge: false, supply: 0,
     },
     fields: [
       { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'How many of the same server are always on. More than one needs a load balancer in front.' },
@@ -151,6 +154,10 @@ export const CATALOG: Record<Kind, Part> = {
         key: 'place', type: 'choice', label: 'Where it stands', special: true, help: 'A question to the other side of the world, and back, takes about 250 ms.',
         options: [{ value: 'home', label: 'At home' }, { value: 'far', label: 'On the other side of the world' }],
       },
+      { key: 'hold', type: 'toggle', label: 'Hold the driver first', special: true, help: 'Puts a lock on the driver before it does anything else. Until the ride is saved, nobody else can get this driver.' },
+      { key: 'surge', type: 'toggle', label: 'Price goes up when drivers are few', special: true, help: 'Then some people wait or walk, and more drivers come out. When there are enough drivers again, the price goes down (surge pricing).' },
+      { key: 'supply', type: 'number', label: 'Rides the drivers can take', min: 0, max: 5000, step: 10, unit: '/s', special: true, help: 'How many new rides the drivers in the city can begin. 0 means that there are always enough.' },
+      { key: 'payOnce', type: 'toggle', label: 'One number for each payment', special: true, help: 'Every payment gets a number of its own (an idempotency key). When the bank sees the same number again, it does not take the money a second time.' },
       { key: 'repair', type: 'toggle', label: 'Repairs wrong values by itself', special: true, help: 'When it cannot get a good value from the database, it asks again and again until the value is right.' },
       { key: 'safeQueries', type: 'toggle', label: 'Safe database queries', help: 'Keeps text from visitors apart from database commands (parameterized queries). Without it, an attacker can type a command and read your data.' },
       { key: 'twoStep', type: 'toggle', label: 'Two-step sign-in', help: 'Asks for a second proof, such as a code. A guessed password is then not enough.' },
@@ -241,8 +248,9 @@ export const CATALOG: Record<Kind, Part> = {
     use: 'Call it from a worker when users do not need the result at once.',
     careful: 'It will be slow or down one day. Plan for it with short timeouts and a circuit breaker.',
     sendsTo: [],
-    defaults: { latency: 300, errorPct: 1, limit: 0 },
+    defaults: { latency: 300, errorPct: 1, limit: 0, lostPct: 0 },
     fields: [
+      { key: 'lostPct', type: 'number', label: 'Answers that get lost', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'It does the work, but its answer never arrives.' },
       { key: 'latency', type: 'number', label: 'Response time', min: 10, max: 10000, step: 10, unit: 'ms', log: true, help: 'How long it usually takes to answer.' },
       { key: 'errorPct', type: 'number', label: 'Error rate', min: 0, max: 100, step: 1, unit: '%', help: 'How often it answers with an error.' },
       { key: 'limit', type: 'number', label: 'Its rate limit', min: 0, max: 5000, step: 10, unit: '/s', advanced: true, help: 'Calls above this rate are refused. 0 means no limit.' },
@@ -269,6 +277,7 @@ export const CATALOG: Record<Kind, Part> = {
           { value: 'ransom', label: 'Lock the data for ransom' },
           { value: 'drain', label: 'Empty the blockchain vault' },
           { value: 'fake', label: 'Open fake accounts' },
+          { value: 'ghost', label: 'Get paid for fake rides' },
         ],
       },
       { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How hard the attacker pushes.' },
@@ -357,7 +366,7 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'Keeps a line open to every phone (a WebSocket) and sends the news as soon as there is some. Nobody has to ask again and again.',
     use: 'Use it for live maps, chats and games. Connect your users to it, and connect it to the place where the news is.',
     careful: 'Each open line takes a little memory, even when nothing happens. One machine holds about 10,000 of them.',
-    sendsTo: ['db', 'cache'],
+    sendsTo: ['db', 'cache', 'geo'],
     defaults: { copies: 1, latency: 5 },
     fields: [
       { key: 'copies', type: 'number', label: 'Machines', min: 1, max: 12, step: 1, help: 'Each one keeps 10,000 lines open.' },
@@ -369,7 +378,7 @@ export const CATALOG: Record<Kind, Part> = {
     what: 'Collects numbers and logs from the parts you connect it to. When one stops working, it calls the person on duty, who repairs it.',
     use: 'Connect it to every part that would hurt when it fails.',
     careful: 'An alarm that rings for every small thing is soon ignored. An alarm that waits too long comes after your customers have called.',
-    sendsTo: ['server', 'db', 'lb', 'gateway', 'waf', 'shield', 'captcha', 'cdn', 'cache', 'queue', 'worker', 'live', 'stream', 'dns', 'nat', 'gpu', 'box', 'feed', 'graph'],
+    sendsTo: ['server', 'db', 'lb', 'gateway', 'waf', 'shield', 'captcha', 'cdn', 'cache', 'queue', 'worker', 'live', 'stream', 'dns', 'nat', 'gpu', 'box', 'feed', 'graph', 'geo'],
     defaults: { alertAfter: 30 },
     fields: [{ key: 'alertAfter', type: 'number', label: 'Alarm after', min: 2, max: 60, step: 1, unit: 's', help: 'How long a part must be down before the alarm rings. After that, a person needs about 4 seconds to repair it. In real life these are minutes.' }],
   },
@@ -399,6 +408,22 @@ export const CATALOG: Record<Kind, Part> = {
         key: 'how', type: 'choice', label: 'When it makes the page', help: 'Writing early makes reading very fast, but one post must be written for every follower. Collecting is a little slower to read, and writing is almost free.',
         options: [{ value: 'push', label: 'Early: write into the page of each friend' }, { value: 'pull', label: 'Late: collect when somebody opens it' }],
       },
+    ],
+  },
+  geo: {
+    kind: 'geo', label: 'Map index', family: 'data', short: 'Knows who is near',
+    what: 'Cuts the map into squares, and remembers in memory who is in which square. To find somebody near you, it only looks into the squares around you.',
+    use: 'Use it when things move all the time, and people ask "What is near me?": drivers, shops, scooters, players in a game.',
+    careful: 'It only knows the last place of everybody. After a restart it is empty for some seconds, until all phones have told it again. So the database still keeps the rides.',
+    sendsTo: [],
+    defaults: { copies: 1, cell: 'area', crowd: 100 },
+    fields: [
+      { key: 'copies', type: 'number', label: 'Machines', min: 1, max: 12, step: 1, help: 'They share the squares by themselves.' },
+      {
+        key: 'cell', type: 'choice', label: 'Size of the squares', help: 'In a big square, it must look at many drivers. With tiny squares, it must open many of them for each question.',
+        options: [{ value: 'city', label: 'One for the whole city' }, { value: 'area', label: 'One for each district' }, { value: 'street', label: 'One for each street' }],
+      },
+      { key: 'crowd', type: 'number', label: 'Drivers in a district', min: 10, max: 10000, step: 10, log: true, special: true, help: 'How many drivers there are in one part of the city.' },
     ],
   },
   graph: {
@@ -620,6 +645,11 @@ export const FRIEND_LOOKUPS = 30;
 /** How long a feed store works on one page or one post, in ms. A star has so many followers that one post is a long list of work. */
 export const FEED_MS = { push: { read: 4, write: 25, star: 40000 }, pull: { read: 22, write: 2, star: 2 } };
 export const GRAPH_MS = 12;
+/** "Who is near me?" in a normal database: it must look at every driver. */
+export const NEAR_LOOKUPS = 15;
+/** How long a map index works on one question, in ms: some time for each driver in the squares, and some for each square that it opens. */
+export const nearMs = (cell: string, crowd: number): number => (cell === 'city' ? 1 + crowd * 0.1 : cell === 'street' ? 12 + crowd * 0.001 : 2 + crowd * 0.01);
+export const PLACE_MS = 1;
 /** How many things one machine of a feed store or a friend map does at once. */
 export const STORE_SLOTS = 20;
 /** How many more photos a file host finds when small files are packed together. */
@@ -648,15 +678,15 @@ export const BUSY_SECONDS = 30 * 3600;
 
 /** Share of each attack a firewall stops, and share of real requests it stops by mistake. */
 export const FIREWALL: Record<string, Record<Attack | 'mistake', number>> = {
-  low: { flood: 0.6, password: 0.2, inject: 0.75, listen: 0, trick: 0.1, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0, mistake: 0 },
-  medium: { flood: 0.9, password: 0.5, inject: 0.93, listen: 0, trick: 0.2, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0.1, mistake: 0.002 },
-  high: { flood: 0.98, password: 0.75, inject: 0.99, listen: 0, trick: 0.35, insider: 0.02, key: 0, ransom: 0, drain: 0, fake: 0.2, mistake: 0.03 },
+  low: { flood: 0.6, password: 0.2, inject: 0.75, listen: 0, trick: 0.1, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0, ghost: 0, mistake: 0 },
+  medium: { flood: 0.9, password: 0.5, inject: 0.93, listen: 0, trick: 0.2, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0.1, ghost: 0, mistake: 0.002 },
+  high: { flood: 0.98, password: 0.75, inject: 0.99, listen: 0, trick: 0.35, insider: 0.02, key: 0, ransom: 0, drain: 0, fake: 0.2, ghost: 0, mistake: 0.03 },
 };
 
 /** The same for the two other guards at the door. They have one job each, and no settings for it. */
 export const DOOR_GUARDS: Record<'shield' | 'captcha', Record<Attack | 'mistake', number>> = {
-  shield: { flood: 0.995, password: 0, inject: 0, listen: 0, trick: 0, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0, mistake: 0 },
-  captcha: { flood: 0.9, password: 0.97, inject: 0.4, listen: 0, trick: 0.3, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0.96, mistake: 0.003 },
+  shield: { flood: 0.995, password: 0, inject: 0, listen: 0, trick: 0, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0, ghost: 0, mistake: 0 },
+  captcha: { flood: 0.9, password: 0.97, inject: 0.4, listen: 0, trick: 0.3, insider: 0, key: 0, ransom: 0, drain: 0, fake: 0.96, ghost: 0, mistake: 0.003 },
 };
 
 export const KINDS = Object.keys(CATALOG) as Kind[];
@@ -678,7 +708,7 @@ export function whyNotConnect(design: Design, from: string, to: string): string 
       return `${CATALOG[a.kind].label} only answers requests. Start the connection from the part that uses it.`;
     }
     if (b.kind === 'worker') return 'Workers take jobs from a server, a queue or an event stream. Connect one of those to this worker.';
-    if (a.kind === 'users' && ['db', 'cache', 'queue', 'external', 'model', 'gpu', 'vector', 'guard', 'stream', 'feed', 'graph'].includes(b.kind)) {
+    if (a.kind === 'users' && ['db', 'cache', 'queue', 'external', 'model', 'gpu', 'vector', 'guard', 'stream', 'feed', 'graph', 'geo'].includes(b.kind)) {
       return `Users should never reach a ${target} directly. Put an app server in between.`;
     }
     return `${CATALOG[a.kind].label} cannot send requests to ${target}.`;
@@ -769,6 +799,7 @@ export function monthlyCost(kind: Kind, cfg: Config, machines: number): number {
     case 'monkey': return 5;
     case 'feed': return machines * 120;
     case 'graph': return machines * 140;
+    case 'geo': return machines * 90;
     case 'gpu': return machines * (300 + n('slots') * 25);
     case 'vector': return 90;
     case 'guard': return 200;

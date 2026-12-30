@@ -13,7 +13,7 @@ export const GROUPS: [string, Kind[]][] = [
   ['Basics', ['storage', 'server', 'db']],
   ['Traffic', ['users', 'lb', 'cdn', 'gateway', 'box']],
   ['Security', ['waf', 'shield', 'captcha', 'login', 'vpn', 'certs', 'vault', 'detect', 'attacker']],
-  ['Speed', ['cache', 'function', 'live', 'feed', 'graph']],
+  ['Speed', ['cache', 'function', 'live', 'feed', 'graph', 'geo']],
   ['Work and news', ['queue', 'stream', 'worker']],
   ['Keeping it alive', ['monitor', 'backup', 'release', 'monkey']],
   ['AI', ['model', 'vector', 'guard', 'gpu']],
@@ -23,7 +23,7 @@ export const GROUPS: [string, Kind[]][] = [
 ];
 
 /** Parts that belong to one story. The workshop has them too. */
-const ONLY_IN: Partial<Record<Kind, TaleId>> = { box: 'netkon', monkey: 'netkon', feed: 'friendbook', graph: 'friendbook' };
+const ONLY_IN: Partial<Record<Kind, TaleId>> = { box: 'netkon', monkey: 'netkon', feed: 'friendbook', graph: 'friendbook', geo: 'dopme' };
 
 export function Palette() {
   const challenge = useStore((s) => s.challenge);

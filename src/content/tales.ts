@@ -1,6 +1,7 @@
 import { CHALLENGES, STAGES, type Challenge, type Stage, type TaleId } from './challenges';
 import { FILM_STAGES, FILMS } from './films';
 import { FRIEND_STAGES, FRIENDS } from './friends';
+import { RIDE_STAGES, RIDES } from './rides';
 
 /** Everything that belongs to one story of the game. */
 export interface Tale {
@@ -52,6 +53,17 @@ export const TALES: Record<TaleId, Tale> = {
       { now: 'Your house is now too small.', text: 'People read the news of all their friends on one page. They chat, and they look at billions of photos. Now a small mistake can stop everything.' },
       { now: 'You are as big as a city.', text: 'You stopped a storm that your own servers made. A star can write to millions, and people on the other side of the world do not wait. Now everybody trusts you.' },
       { now: 'You finished the story of FriendBook.', text: 'You began with one small computer. Now half of the world finds its friends with you. You know the reason for every part, and which problem it solved.' },
+    ],
+  },
+  dopme: {
+    id: 'dopme', title: 'The motorbike taxi app', about: 'From one uncle with a motorbike to rides in hundreds of cities. The company is invented, but its problems really happened at Uber and Grab.', shop: 'DopMe', stages: RIDE_STAGES, chapters: RIDES,
+    finished: 'From one motorbike under a tree to the whole world. Solve a chapter again with a smaller bill to raise your profit.',
+    note: 'DopMe is an invented app, and it only exists in this game. "Dop" is the Khmer word for a ride on the back of a motorbike. This game is not connected to Uber or Grab.',
+    moves: [
+      { now: 'You leave the market.', text: 'You know who drives whom, the motorbikes move on the map, and nobody gets the same driver twice. Now the whole city wants to ride.' },
+      { now: 'The whole city rides with you.', text: 'The rain cannot stop you, nobody pays twice, and a slow bank is no problem any more. Now other cities are calling.' },
+      { now: 'You are in hundreds of cities.', text: 'You split millions of rides, a dark building did not stop you, and New Year\'s Eve was boring. Now the biggest cities of the world want you too.' },
+      { now: 'You finished the story of DopMe.', text: 'You began with one uncle and one button. Now people in many countries come home with you. You know the reason for every part, and which problem it solved.' },
     ],
   },
 };

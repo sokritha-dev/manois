@@ -1,0 +1,23 @@
+/* The motorbike taxi app: deep blue like the evening, an orange helmet, a light map. */
+.taxi { --leaf: #1d3fbf; --deep: #14204d; --line: #d5dded; --mute: #55617f; background: #ffffff; color: #14204d; }
+.shop.taxi header { background: #1d3fbf; border-bottom: 0; color: #ffffff; } .shop.taxi .logo { color: #ffffff; }
+.shop.taxi button:hover:not(:disabled) { background: #16309a; }
+.shop.taxi button.quiet { background: #e8edfa; color: #14204d; } .shop.taxi button.quiet:hover:not(:disabled) { background: #d6def4; }
+.taxi h2 { font-size: clamp(27px, 5.5cqi, 42px); font-weight: 750; text-wrap: balance; } .taxi h3 { font-size: 20px; font-weight: 700; } .taxi small { color: var(--mute); font-size: 13px; line-height: 1.3; }
+.taxi .tx-party { padding-block: 11px; background: #14204d; color: #ffffff; text-align: center; } .taxi .tx-party b { color: #ffc23d; }
+.taxi .tx-cities { margin-left: auto; padding: 5px 12px; border-radius: 8px; background: #16309a; font-size: 14px; font-weight: 600; }
+.shop.taxi .page > .tx-top { display: grid; padding: 0; } .taxi .tx-mapbox { min-height: 230px; overflow: hidden; } .taxi .tx-map { display: block; width: 100%; height: 100%; min-height: 230px; }
+.taxi .tx-order { display: grid; gap: 13px; align-content: center; justify-items: start; padding: 22px; } .taxi .tx-when { color: var(--mute); }
+.taxi .tx-cars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; } .shop.taxi .tx-cars button { display: grid; justify-items: center; gap: 1px; padding: 9px 4px 10px; border-radius: 12px; background: #eef2fb; color: #14204d; line-height: 1.25; } .shop.taxi .tx-cars button:hover:not(:disabled) { background: #dfe6f7; } .shop.taxi .tx-cars button[aria-pressed=true] { background: #ffe9b8; } .taxi .tx-cars svg { width: 56px; height: 34px; }
+.taxi .tx-price { display: flex; align-items: center; gap: 13px; line-height: 1.35; font-size: 14.5px; } .taxi .tx-price b { flex: none; font: 750 30px/1 'Gabarito Variable', 'Onest Variable', sans-serif; }
+.shop.taxi .tx-go { min-height: 56px; padding: 10px 28px; border-radius: 14px; background: #ff7a1a; color: #14204d; font-size: 19px; font-weight: 750; } .shop.taxi .tx-go:hover:not(:disabled) { background: #ff9443; } .taxi .tx-says { font-weight: 600; }
+.taxi .tx-ticket { display: grid; gap: 13px; padding-block: 20px; background: #eef2fb; justify-items: start; } .taxi .tx-driver { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; } .taxi .tx-driver > span:not(.tx-face) { display: grid; line-height: 1.3; } .taxi .tx-driver b { font-size: 18px; }
+.taxi .tx-face { width: 58px; height: 58px; flex: none; border-radius: 50%; overflow: hidden; background: #ffc23d; } .taxi .tx-face svg { display: block; width: 100%; height: 100%; } .taxi .tx-good { padding: 5px 11px; border-radius: 8px; background: #cdeed9; color: #0f5132; font-style: normal; font-size: 13.5px; font-weight: 650; }
+.taxi .tx-number b { font-size: 21px; letter-spacing: 0.03em; }
+.taxi .tx-coat { display: flex; align-items: center; gap: 18px; padding-block: 20px; } .taxi .tx-coat svg { flex: none; } .taxi .tx-coat h3 { margin-bottom: 4px; }
+.taxi .tx-list { display: grid; gap: 12px; justify-items: start; padding-block: 20px; } .taxi .tx-list ul { list-style: none; margin: 0; padding: 0; width: 100%; } .taxi .tx-list li { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; margin: 0; padding: 9px 0; line-height: 1.4; border-top: 1px solid var(--line); } .taxi .tx-list li span { width: 92px; color: var(--mute); font-size: 14px; } .taxi .tx-list i { font-style: normal; color: #b34700; }
+.taxi footer { padding-block: 18px; background: #14204d; color: #f3f6ff; }
+.taxi .tx-ride { offset-rotate: auto 90deg; animation: tx-ride linear infinite; } .taxi .tx-coming { offset-rotate: auto 90deg; animation: tx-ride 7s ease-out forwards; } @keyframes tx-ride { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+.taxi .tx-rain { animation: tx-rain 0.7s linear infinite; } @keyframes tx-rain { from { transform: translate(6px, -20px); } to { transform: translate(0, 0); } }
+@container (min-width: 620px) { .shop.taxi .page > .tx-top { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 380px; } .taxi .tx-order { padding: 26px 30px; } }
+@media (prefers-reduced-motion: reduce) { .taxi .tx-ride { animation-play-state: paused; } .taxi .tx-coming { animation-duration: 0.01s; } .taxi .tx-rain { animation: none; } }

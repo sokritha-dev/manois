@@ -2,6 +2,7 @@ import type { Kind } from '../engine/types';
 import type { TaleId } from './challenges';
 import { FACEBOOK } from './facebook';
 import { NETFLIX } from './netflix';
+import { UBER } from './uber';
 
 /** The real company behind a story: what it uses for each part, and how to begin a small one. */
 export interface RealSite {
@@ -15,4 +16,4 @@ export interface RealSite {
 }
 
 /** A new big site needs one more entry here. */
-export const REAL_SITES: Partial<Record<TaleId, RealSite>> = { netkon: NETFLIX, friendbook: FACEBOOK };
+export const REAL_SITES: Partial<Record<TaleId, RealSite>> = { netkon: NETFLIX, friendbook: FACEBOOK, dopme: UBER };

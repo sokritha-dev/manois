@@ -118,6 +118,10 @@ function Figures() {
           ? <Figure label="Lost orders" value={sim.now ? count(totals.lost) : '–'} note={`goal at most ${goals.lost}`} good={sim.now ? totals.lost <= goals.lost : undefined} />
         : goals?.unheard !== undefined
           ? <Figure label="Missed messages" value={sim.now ? `${(totals.unheard * 100).toFixed(1)}%` : '–'} note={`goal at most ${goals.unheard * 100}%`} good={sim.now ? totals.unheard <= goals.unheard : undefined} />
+        : goals?.double !== undefined
+          ? <Figure label="Two rides at once" value={sim.now ? count(totals.double) : '–'} note="goal: none" good={sim.now ? totals.double <= goals.double : undefined} />
+        : goals?.twice !== undefined
+          ? <Figure label="Paid twice" value={sim.now ? count(totals.twice) : '–'} note="goal: none" good={sim.now ? totals.twice <= goals.twice : undefined} />
         : goals?.wrong !== undefined
           ? <Figure label="Wrong answers" value={totals.wrong ? `${(totals.wrong * 100).toFixed(1)}%` : sim.now ? '0%' : '–'} note={`goal at most ${goals.wrong * 100}%`} good={sim.now ? totals.wrong <= goals.wrong : undefined} />
         : <Figure label="Traffic" value={last ? count(last.offeredRps) : '–'} note="requests a second" />}
