@@ -532,12 +532,14 @@ const STORIES: Story[] = [
   {
     id: 'machine-dies', level: 'Intermediate', title: 'Power cut',
     stage: 2, income: 30000, customers: 110000,
-    story: 'It is a quiet night, so most of your servers are off. After 20 seconds, one server that is on will lose power. Your customers should not notice it.',
+    story: 'At night, you have few customers. So your servers turn off by themselves, to save money. Maybe only one is still on. After 20 seconds, one server loses power. If it was the only one, your shop stops. Your shop must stay open.',
     win: 'One server lost power, and your customers did not notice.',
     goals: { success: 0.98, p95: 400, cost: 590 },
     hints: [
       'If only one server is on and it stops, you have nothing left.',
-      '"Add copies automatically" is not enough. It adds a server only when the others are busy. Always run at least one more copy than you need.',
+      '"Add copies automatically" does not help here. It adds a server only when the others are busy, and that is too late. The second server must already be on before the power cut.',
+      'Select the app server, and look at "Copies". This is how many servers are always on.',
+      'Set "Copies" to 2. If one stops, the other one still works. With 3 or more, you pay too much.',
     ],
     lesson: 'If you have only one of a part, and everything stops when it breaks, it is called a single point of failure. Always have one extra.',
     facts: { users: { rps: 660, staticPct: 40, readPct: 95, retries: 1 }, server: { ms: 60 }, external: BANK },

@@ -134,7 +134,7 @@ export const CATALOG: Record<Kind, Part> = {
       depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true,
     },
     fields: [
-      { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'How many identical servers run. More than one needs a load balancer in front.' },
+      { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'How many of the same server are always on. More than one needs a load balancer in front.' },
       { key: 'slots', type: 'number', label: 'Requests at once', min: 5, max: 200, step: 5, help: 'How many requests one copy works on at the same time. Bigger servers cost more.' },
       { key: 'ms', type: 'number', label: 'Own work per request', min: 1, max: 1000, step: 1, unit: 'ms', log: true, help: 'Time your code needs, without waiting for other parts.' },
       { key: 'autoscale', type: 'toggle', label: 'Add copies automatically', help: 'Starts more copies when busy and removes them when quiet.' },
