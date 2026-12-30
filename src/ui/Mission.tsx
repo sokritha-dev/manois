@@ -99,7 +99,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
   );
 }
 
-const GOAL_NAMES = { success: 'Failed requests', p95: 'Too slow', cost: 'Too expensive', jobsLeft: 'Jobs left undone', stolen: 'Stolen', wrong: 'Wrong answers', lost: 'Lost orders', unheard: 'Missed messages', double: 'Two rides at once', twice: 'Paid twice' };
+const GOAL_NAMES = { success: 'Failed requests', p95: 'Too slow', cost: 'Too expensive', jobsLeft: 'Jobs left undone', stolen: 'Stolen', wrong: 'Wrong answers', lost: 'Lost orders', unheard: 'Missed messages', double: 'Two rides at once', twice: 'Paid twice', mixed: 'Wrong order' };
 
 /** The reason behind every goal that was missed, and which requests were hurt. */
 function Why({ challenge }: { challenge: Challenge }) {
@@ -135,7 +135,7 @@ function Why({ challenge }: { challenge: Challenge }) {
 /** The true story behind a chapter, and where we read it. */
 function Really({ really, note, company }: { really: NonNullable<Challenge['really']>; note?: string; company?: string }) {
   // A few cards are about another company than the rest of their story.
-  const who = company && really.text.includes('Grab') && !really.text.includes(company) ? 'Grab' : company;
+  const who = ['Grab', 'Telegram'].find((name) => company && really.text.includes(name) && !really.text.includes(company)) ?? company;
   return (
     <div className="really">
       <h4>What really happened{who && ` at ${who}`}</h4>

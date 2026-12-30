@@ -1,4 +1,4 @@
-import { nearMs, NEAR_LOOKUPS, FAR_MS, FEED_LOOKUPS, FRIEND_LOOKUPS, PACKED, STORE_SLOTS, BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
+import { BELIEVES, FORWARDS, LIGHT_LINES, nearMs, NEAR_LOOKUPS, FAR_MS, FEED_LOOKUPS, FRIEND_LOOKUPS, PACKED, STORE_SLOTS, BOX_FILMS, CONNECTIONS, HOST_FILMS, MODELS, NETWORKS, REPAIR_SECONDS, TOOLS, monthlyCost } from './catalog';
 import type { Cause, Design, DesignNode, Failure, Kind, RequestKind, Snapshot } from './types';
 
 export interface Finding {
@@ -19,10 +19,12 @@ export interface Finding {
   goals?: GoalKey[];
 }
 
-export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wrong' | 'lost' | 'unheard' | 'double' | 'twice';
+export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wrong' | 'lost' | 'unheard' | 'double' | 'twice' | 'mixed';
 
 /** What the system must be able to do. Without this, a server may answer everything by itself. */
 export interface Needs {
+  /** Messages wait in a waiting room. A database is only for phone numbers. */
+  letters?: boolean;
   database: boolean;
   /** A server may keep orders in its own memory. */
   memory?: boolean;
@@ -40,7 +42,7 @@ export interface Options {
   needs?: Needs;
   /** The limits to judge by, and what was reached. */
   goals?: { p95: number; cost: number };
-  reached?: { p95: number; cost: number; ok: number; wrong: number; lost: number; unheard: number; double?: number; twice?: number };
+  reached?: { p95: number; cost: number; ok: number; wrong: number; lost: number; unheard: number; double?: number; twice?: number; off?: number; dropped?: number; burned?: number; mixed?: number };
   /** The goals that were missed. Each one gets a reason. */
   missed?: GoalKey[];
 }
@@ -121,7 +123,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       found.push({ level: 'bad', key: `no-teams:${n.id}`, short: 'Tells nobody', nodeId: n.id, title: `${n.name} ${plural(n.name, 'tells', 'tell')} nobody about new orders`, why: 'The orders are saved, but no team hears about them.', tries: ['Add an event stream, and connect the teams to it.'] });
     }
     if (n.kind === 'live' && outs(n).length === 0) {
-      found.push({ level: 'bad', key: `no-news:${n.id}`, short: 'No news', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} nothing to tell`, why: 'The lines to the phones are open, but it does not know where the news is.', tries: [database ? `Connect ${n.name} to ${database.name}.` : `Connect ${n.name} to a database.`] });
+      found.push({ level: 'bad', key: `no-news:${n.id}`, short: 'No news', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} nothing to tell`, why: 'The lines to the phones are open, but it does not know where the news is.', tries: [needs?.letters ? `Connect ${n.name} to the waiting room.` : database ? `Connect ${n.name} to ${database.name}.` : `Connect ${n.name} to a database.`] });
     }
     if (TOOLS.includes(n.kind) && outs(n).length === 0) {
       found.push({ level: 'warn', nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} not connected`, why: 'It works on other parts, but it does not know on which ones.', tries: [{ monitor: 'Connect it to the parts it should watch.', backup: 'Connect it to the database it should copy.', release: 'Connect it to the servers that get new versions.', vault: 'Connect it to every part that runs your code.', login: 'Connect it to every server that people sign in to.', vpn: 'Connect it to the servers where your staff work.', certs: 'Connect it to the first part that visitors reach.', detect: 'Connect it to your servers and databases.', wallet: 'Connect it to the servers that send cards.', multisig: 'Connect it to the blockchain.', monkey: 'Connect it to servers that have several copies.' }[n.kind as string]!] });
@@ -166,7 +168,15 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       const next = outs(n);
       const passesOn = n.kind === 'server' && next.some((o) => ['server', 'lb', 'gateway'].includes(o.kind));
       const later = runsCode(n) && (has(next, 'queue') || has(next, 'worker')) && !needs.teams;
-      if (needs.database && !passesOn && !has(next, 'db')) {
+      // Messages wait in a room of their own. A database is only for the phone numbers of everybody.
+      const book = needs.letters && users.some((x) => Number(x.cfg.friendsPct) > 0);
+      const room = design.nodes.find((x) => x.kind === 'inbox');
+      if (needs.letters && !passesOn && !has(next, 'inbox') && !(later && !has(next, 'db'))) {
+        found.push({ level: 'bad', key: `no-database:${n.id}`, short: 'No waiting room', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no place where messages can wait`, why: 'When a phone is not there, its messages have nowhere to wait.', tries: [room ? `Connect ${n.name} to ${room.name}.` : `Add a waiting room, and connect ${n.name} to it.`] });
+      } else if (book && runsCode(n) && !passesOn && !has(next, 'db')) {
+        found.push({ level: 'bad', key: `no-database:${n.id}`, short: 'No database', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no database`, why: 'People ask which of their friends are here. But no part keeps the phone numbers of everybody.', tries: [database ? `Connect ${n.name} to ${database.name}.` : `Add a database, and connect ${n.name} to it.`] });
+      }
+      if (needs.database && !needs.letters && !passesOn && !has(next, 'db')) {
         const why = n.kind === 'worker' ? 'It does the job, but it has nowhere to write the result down.'
           : later ? 'It can hand orders on, but it has nowhere to look up a price.'
             : 'There is nowhere to look up a price, and nowhere to keep an order.';
@@ -216,6 +226,7 @@ const KINDS: RequestKind[] = ['static', 'read', 'write', 'ask', 'watch', 'card',
 const ONE: Record<RequestKind, string> = { static: 'page and photo', read: 'price lookup', write: 'order', ask: 'question to the assistant', watch: 'map update', card: 'card look-up', send: 'card on its way to somebody else', film: 'piece of film', feed: 'news page', friends: 'friend suggestion', near: 'search for a driver', place: 'place of a driver' };
 const MANY: Record<RequestKind, string> = { static: 'pages and photos', read: 'price lookups', write: 'orders', ask: 'questions to the assistant', watch: 'map updates', card: 'card look-ups', send: 'cards sent to somebody else', film: 'pieces of film', feed: 'news pages', friends: 'friend suggestions', near: 'searches for a driver', place: 'places of drivers' };
 
+const crowdOf = (design: Design): DesignNode | undefined => design.nodes.find((n) => n.kind === 'users');
 const named = (design: Design, id: string | undefined): DesignNode | undefined => design.nodes.find((n) => n.id === id);
 const listed = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}` : words[0]);
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
@@ -254,7 +265,7 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
     // Slots that are full although the server is fast enough are held by requests that wait for something else.
     // A NAT gateway is only a door, so look at what stands behind it.
     const calls = design.edges.filter((e) => e.from === n.id).flatMap((e) => (named(design, e.to)?.kind === 'nat' ? design.edges.filter((x) => x.from === e.to) : [e]));
-    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc', 'feed', 'graph', 'geo'].includes(x.kind) && !seen.includes(x.id))
+    const slowest = calls.map((e) => ({ x: named(design, e.to), road: e.id })).filter((c): c is { x: DesignNode; road: string } => c.x !== undefined).filter(({ x }) => ['db', 'external', 'server', 'model', 'gpu', 'guard', 'vector', 'rpc', 'feed', 'graph', 'geo', 'inbox'].includes(x.kind) && !seen.includes(x.id))
       .map(({ x, road }) => ({
         x, p95: Math.max(0, ...recent.map((s) => s.nodes[x.id]?.p95 ?? 0)),
         // Slots taken = calls a second multiplied by the time of one call. A rare slow call matters less than many waiting ones.
@@ -332,6 +343,15 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       why: wrong ? (cell === 'street' ? `The squares are tiny. For each question, it must open very many of them. Up to ${fmt(waiting)} other requests wait in line.` : `There are about ${fmt(crowd)} drivers in each district now. For one question, it must look at ${cell === 'city' ? 'every driver of the city' : 'all of them'}, and only the nearest ones are interesting. Up to ${fmt(waiting)} other requests wait in line.`)
         : `It is busy with ${copies * STORE_SLOTS} things at once, which is all it can do. Up to ${fmt(waiting)} more wait in line.`,
       tries: wrong ? ['It should look at fewer things for each question. Look at its settings.'] : ['Add a machine.'],
+    };
+  }
+  if (n.kind === 'inbox') {
+    const copies = Number(n.cfg.copies);
+    const channel = n.cfg.how !== 'one' && design.nodes.some((x) => x.kind === 'users' && Number(x.cfg.starPct) > 0);
+    return {
+      level: 'bad', key: `full:${n.id}`, short: 'Overloaded', nodeId: n.id, title: channel ? `${n.name} writes the same message millions of times` : `${n.name} gets more than it can handle`,
+      why: channel ? `Some channels have two million readers. For each of their messages, it makes two million copies, one for each person. Up to ${fmt(waiting)} other messages wait behind them.` : `It is busy with ${copies * STORE_SLOTS} things at once, which is all it can do. Up to ${fmt(waiting)} more wait in line.`,
+      tries: channel ? ['All of them read the same words. Look at the settings of this part.'] : ['Add a machine.'],
     };
   }
   if (n.kind === 'feed' || n.kind === 'graph') {
@@ -471,7 +491,7 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       if (n.kind === 'cdn') return { ...base, title: `${n.name} has no room for more films`, why: `The company behind it can send ${fmt(Number(n.cfg.room))} pieces of film a second for you. Your viewers ask for more.`, tries: [box ? `Let your visitors get the films from ${box.name}.` : 'Put the films closer to your viewers, on machines of your own.'] };
       return { ...base, title: `${n.name} cannot send so many films`, why: `A film is thousands of times bigger than a page. ${n.name} can send about ${HOST_FILMS} pieces of film a second, and then it is full.`, tries: ['Keep copies of the films in many cities, with a CDN.'] };
     }
-    case 'connections-full': return { ...base, title: `${n.name} ${plural(n.name, 'has', 'have')} no free lines`, why: `${fmt(Number(design.nodes.find((x) => x.kind === 'users')?.cfg.watchers ?? 0))} people are watching, and ${Number(n.cfg.copies) === 1 ? 'one machine keeps' : `${Number(n.cfg.copies)} machines keep`} ${fmt(Number(n.cfg.copies) * CONNECTIONS)} lines open.`, tries: ['Add a machine.'] };
+    case 'connections-full': return { ...base, title: `${n.name} ${plural(n.name, 'has', 'have')} no free lines`, why: `${fmt(Number(crowdOf(design)?.cfg.phones) || Number(crowdOf(design)?.cfg.watchers ?? 0))} ${Number(crowdOf(design)?.cfg.phones) ? 'phones want an open line' : 'people are watching'}, and ${Number(n.cfg.copies) === 1 ? 'one machine keeps' : `${Number(n.cfg.copies)} machines keep`} ${fmt(Number(n.cfg.copies) * (n.cfg.light ? LIGHT_LINES : CONNECTIONS))} lines open.`, tries: [Number(crowdOf(design)?.cfg.phones) > 12 * CONNECTIONS && !n.cfg.light ? 'You cannot buy enough machines for this. One machine must keep more lines open. Look at its settings.' : 'Add a machine.'] };
     case 'limited': {
       const arrive = busy(ctx.recent, (s) => s.nodes[n.id]?.rps ?? 0);
       const attacks = busy(ctx.recent, (s) => design.edges.reduce((a, e) => a + (e.to === n.id ? s.edges[e.id]?.attacks ?? 0 : 0), 0));
@@ -625,7 +645,7 @@ function costFinding(ctx: Context, goal: number, reached: number): Finding {
       tries: ['Choose a cheaper network.', 'Write only what really has to be there.'],
     };
   }
-  const machines = ['server', 'db', 'worker', 'gpu', 'feed', 'graph', 'geo'].includes(top.n.kind);
+  const machines = ['server', 'db', 'worker', 'gpu', 'feed', 'graph', 'geo', 'inbox'].includes(top.n.kind);
   const files = !unused && design.nodes.some((n) => n.kind === 'server') ? filesOnServers(design) : 0;
   return {
     level: 'bad', key: 'cost', nodeId: top.n.id, title: 'Your servers cost too much', goals: ['cost'],
@@ -691,8 +711,40 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
     if (missed.includes('p95') && !because('p95', (f) => (reached.ok ? loaded(f) : f.share !== undefined))) found.push(slowFinding(ctx, goals.p95, reached.p95));
     if (missed.includes('cost') || (!whole && reached.cost > goals.cost)) found.push({ ...costFinding(ctx, goals.cost, reached.cost), level: whole ? 'bad' : 'warn' });
   }
+  const post = design.nodes.find((n) => n.kind === 'server');
+  const letters = (reached?.off ?? 0) + (reached?.dropped ?? 0) + (reached?.burned ?? 0);
+  if (users?.cfg.stubborn === true && post && post.cfg.calm !== true && missed.some((g) => g === 'success' || g === 'p95')) {
+    found.push({
+      level: 'bad', key: 'storm', share: 1, nodeId: post.id, short: 'Everybody comes back', title: 'All phones come back at the same moment', goals: (['success', 'p95'] as const).filter((g) => missed.includes(g)),
+      why: `When the line is broken, every phone tries again each second. When the line works again, all of them are there at once: up to ${fmt(Math.max(0, ...ctx.recent.map((s) => s.attemptRps)))} requests a second. So ${post.name} breaks again, and the phones try again.`,
+      tries: ['More servers only help a little. The phones should not all come at the same moment. Your program also runs on the phones, so look at its settings.'],
+    });
+  }
+  if (users && Number(users.cfg.rumours) > 0 && post && missed.some((g) => g === 'success' || g === 'p95')) {
+    const to = FORWARDS[String(post.cfg.forward)];
+    if (to * BELIEVES > 1) {
+      found.push({
+        level: 'bad', key: 'rumour', share: 1, nodeId: post.id, short: 'Rumours', title: 'A rumour goes around, and it does not stop', goals: (['success', 'p95'] as const).filter((g) => missed.includes(g)),
+        why: `About one person in seven sends it on, to ${to} chats. So one rumour becomes three, then nine, then twenty-seven. After some seconds, nearly all messages are the same rumour, and there is no room for the others.`,
+        tries: ['More servers only bring the rumour to more people. When each message makes less than one new message, it stops by itself.'],
+      });
+    }
+  }
+  if (missed.includes('mixed') && reached) {
+    found.push({
+      level: 'bad', key: 'mixed', nodeId: post?.id, title: `${fmt(reached.mixed ?? 0)} messages came in the wrong order`, goals: ['mixed'],
+      why: 'Each message goes to another server, and one of them is a little faster. So the second message overtakes the first one.',
+      tries: [`Only messages of the same chat must wait for each other. Look at the settings of ${post?.name ?? 'the server'}.`],
+    });
+  }
   if (missed.includes('wrong') && reached) found.push(wrongFinding(ctx, reached.wrong));
-  if (missed.includes('lost') && reached && needs?.memory && !design.edges.some((e) => named(design, e.to)?.kind === 'db')) {
+  if (missed.includes('lost') && reached && letters > 0) {
+    const room = design.nodes.find((n) => n.kind === 'inbox');
+    const [off, dropped, burned] = [reached.off ?? 0, reached.dropped ?? 0, reached.burned ?? 0];
+    if (off) found.push({ level: 'bad', key: 'lost', nodeId: post?.id, title: `${fmt(off)} messages never arrived`, goals: ['lost'], why: `The other phone was off. ${post?.name ?? 'The server'} had nowhere to keep the message, so it threw it away.`, tries: [room ? `Connect ${post?.name ?? 'the server'} to ${room.name}.` : 'The message must wait somewhere, until the other phone is back.'] });
+    if (dropped) found.push({ level: 'bad', key: 'dropped', nodeId: post?.id, title: `${fmt(dropped)} messages disappeared on the way`, goals: ['lost'], why: `The line to the phone was broken, but ${post?.name ?? 'the server'} did not notice it. It sent the message, and thought that everything was fine.`, tries: [`How can ${post?.name ?? 'the server'} know that a message has arrived? Look at its settings.`] });
+    if (burned) found.push({ level: 'bad', key: 'burned', nodeId: room?.id, title: `${fmt(burned)} waiting messages are gone for good`, goals: ['lost'], why: `One machine of ${room?.name ?? 'the waiting room'} stopped. Each message was only on one machine, so nobody else had it.`, tries: ['More machines do not help, because each message is still on only one of them. Look at the settings of this part.'] });
+  } else if (missed.includes('lost') && reached && needs?.memory && !design.edges.some((e) => named(design, e.to)?.kind === 'db')) {
     const server = design.nodes.find((n) => n.kind === 'server');
     found.push({ level: 'bad', key: 'lost', nodeId: server?.id, title: `${fmt(reached.lost)} orders are gone for good`, goals: ['lost'], why: 'They were only in the memory of the server. When a machine stops, its memory is empty.', tries: ['Write each order down somewhere else. Add a database, and connect the server to it.'] });
   } else if (missed.includes('lost') && reached) {
@@ -857,6 +909,14 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
     if (sum((s) => s.leaks) > 0) {
       if (attack === 'ghost') {
         out.push({ level: 'bad', key: 'ghosts', nodeId: n.id, title: `You paid for ${fmt(sum((s) => s.leaks))} rides that never happened`, why: `They use real phones and real accounts, but the motorbikes never move. Nobody looks at what they do ${period}.`, tries: [has('detect') ? 'Notice them faster. Look at "Acts after".' : 'Watch what people do. Something should notice when a driver does 90 rides without moving.'] });
+        return out;
+      }
+      if (attack === 'peek') {
+        out.push({ level: 'bad', key: 'peek', nodeId: n.id, title: `A stranger read ${fmt(sum((s) => s.leaks))} messages`, why: 'This person has a real key of your building. And in your building, every message is open, like a postcard.', tries: ['You can lock more doors. But it is better when there is nothing to read behind them, for nobody, not even for you.'] });
+        return out;
+      }
+      if (attack === 'spam') {
+        out.push({ level: 'bad', key: 'spam', nodeId: n.id, title: `${fmt(sum((s) => s.leaks))} people got a message from a criminal`, why: `You cannot read the messages, so you cannot see the lie in them. And nobody looks at how these phones behave ${period}.`, tries: [has('detect') ? 'Notice them faster. Look at "Acts after".' : 'Do not look at the words. Look at the behaviour: who writes to 500 strangers in one hour?'] });
         return out;
       }
       if (attack === 'trick') {

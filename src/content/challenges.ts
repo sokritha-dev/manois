@@ -39,12 +39,14 @@ export interface Goals {
   double?: number;
   /** Most rides that may be paid more than once. */
   twice?: number;
+  /** Most messages that may come after a newer one. */
+  mixed?: number;
   /** The largest share of answers from the assistant that may be wrong, from 0 to 1. */
   wrong?: number;
 }
 
 /** The stories of the game. Each has its own company, its own chapters and its own progress. */
-export type TaleId = 'pinego' | 'netkon' | 'friendbook' | 'dopme';
+export type TaleId = 'pinego' | 'netkon' | 'friendbook' | 'dopme' | 'letterbox';
 
 /** What a real company did when it had the same problem. */
 export interface Really { text: string; links: { title: string; url: string }[] }
@@ -134,11 +136,13 @@ export const FREE_SETTINGS: Partial<Record<Kind, string[]>> = {
   feed: ['copies', 'how'],
   graph: ['copies'],
   geo: ['copies', 'cell'],
+  inbox: ['copies'],
 };
 /** Settings that only one story lets people change. */
 const ALSO_FREE: Partial<Record<TaleId, Partial<Record<Kind, string[]>>>> = {
   friendbook: { server: ['place', 'repair'], cache: ['oneAsks'], storage: ['packed'] },
   dopme: { server: ['hold', 'surge', 'payOnce'] },
+  letterbox: { server: ['ack', 'inOrder', 'calm', 'sealed', 'forward'], live: ['light'], inbox: ['twin', 'how'] },
 };
 
 export function isFree(challenge: Challenge, kind: Kind, key: string): boolean {
@@ -147,7 +151,7 @@ export function isFree(challenge: Challenge, kind: Kind, key: string): boolean {
 
 /** In the story, file storage is the web hosting from the first day. */
 export function labelOf(kind: Kind, challenge: Challenge | null): string {
-  const inStory = kind === 'storage' && challenge ? 'Web hosting' : undefined;
+  const inStory = kind === 'storage' && challenge && challenge.tale !== 'letterbox' ? 'Web hosting' : undefined;
   return inStory ?? CATALOG[kind].label;
 }
 
@@ -228,6 +232,9 @@ export function judge(challenge: Challenge, totals: Totals): GoalResult[] {
   if (g.twice !== undefined) {
     out.push({ key: 'twice', label: 'Rides paid twice', target: g.twice ? `at most ${g.twice}` : 'none', actual: String(totals.twice), passed: totals.twice <= g.twice });
   }
+  if (g.mixed !== undefined) {
+    out.push({ key: 'mixed', label: 'Messages in the wrong order', target: g.mixed ? `at most ${g.mixed}` : 'none', actual: String(totals.mixed), passed: totals.mixed <= g.mixed });
+  }
   if (g.wrong !== undefined) {
     out.push({ key: 'wrong', label: 'Wrong answers', target: `at most ${Math.round(g.wrong * 1000) / 10}%`, actual: `${(totals.wrong * 100).toFixed(1)}%`, passed: totals.wrong <= g.wrong });
   }
@@ -275,6 +282,7 @@ export function goalsOf(c: Challenge): string[] {
     ...(c.goals.unheard !== undefined ? ['Every team hears about every order'] : []),
     ...(c.goals.double !== undefined ? ['No driver gets two rides at once'] : []),
     ...(c.goals.twice !== undefined ? ['Nobody pays twice'] : []),
+    ...(c.goals.mixed !== undefined ? ['Every chat keeps its order'] : []),
     ...(c.goals.wrong !== undefined ? [`At most ${c.goals.wrong * 100}% of the answers are wrong`] : []),
     ...(c.needsExternal ? ['Every write reaches the outside service'] : []),
   ].map((goal) => retell(c, goal));

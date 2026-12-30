@@ -1,4 +1,4 @@
-import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FAR_MS, FEED_LOOKUPS, FEED_MS, FILM_PRICE, FIREWALL, FRIEND_LOOKUPS, FUNCTION_PRICE, GRAPH_MS, HOST_FILMS, nearMs, NEAR_LOOKUPS, PLACE_MS, MODELS, NETWORKS, OWN_MODEL, PACKED, REPAIR_SECONDS, STORE_SLOTS, TOOLS, cleanConfig, monthlyCost } from './catalog';
+import { BOX_FILMS, BUSY_SECONDS, CATALOG, CONNECTIONS, DOOR_GUARDS, FAR_MS, FEED_LOOKUPS, FEED_MS, FILM_PRICE, FIREWALL, FRIEND_LOOKUPS, FUNCTION_PRICE, GRAPH_MS, HOST_FILMS, nearMs, NEAR_LOOKUPS, PLACE_MS, INBOX_MS, LIGHT_LINES, FORWARDS, BELIEVES, MODELS, NETWORKS, OWN_MODEL, PACKED, REPAIR_SECONDS, STORE_SLOTS, TOOLS, cleanConfig, monthlyCost } from './catalog';
 import { EventHeap } from './heap';
 import { Histogram } from './histogram';
 import { PopularKeys, Random } from './random';
@@ -26,6 +26,16 @@ interface Request {
   ride?: boolean;
   /** The bank already took the money for this one. */
   paid?: boolean;
+  /** The other phone is off. */
+  off?: boolean;
+  /** It disappears on the way to the other phone, and nobody notices it. */
+  drops?: boolean;
+  /** Which chat it belongs to, when the order is important. */
+  chat?: number;
+  /** For a family group, so it has to be brought to every member. */
+  group?: boolean;
+  /** People want to send this one on. */
+  rumour?: boolean;
   /** The payment has a number of its own, so the bank knows it when it comes again. */
   numbered?: boolean;
   attack?: Attack;
@@ -176,6 +186,10 @@ interface Part {
   answers: boolean;
   /** Whether a request about a digital card can get to a blockchain from here. */
   chains: boolean;
+  /** Whether a message can get to a waiting room from here. */
+  boxes: boolean;
+  /** Waiting room only: messages for phones that are still off. */
+  kept: number;
   /** Blockchain only: when the next change can be written. */
   nextFree: number;
   stores: boolean;
@@ -245,7 +259,16 @@ const ASK_AGAIN_S = 3;
 /** How many drivers there are on the live map. */
 const DRIVERS = 50;
 const QUESTION_KEYS = 1e7;
-const STORES: DesignNode['kind'][] = ['feed', 'graph', 'geo'];
+const STORES: DesignNode['kind'][] = ['feed', 'graph', 'geo', 'inbox'];
+/** How long a phone is off, until it comes back and gets its messages. */
+const PHONE_OFF_MS = 15000;
+/** A family group has this many times more work than one person. */
+const GROUP_WORK = 12;
+/** After this time, somebody sends a rumour on. There is an end to the number of people who can type. */
+const GOSSIP_MS = 4000;
+const GOSSIPS = 9000;
+/** How often a phone looks for a connection before it is out of battery. */
+const STUBBORN_TRIES = 12;
 /** How many free drivers wait near the same place, and how long it takes to ask the next one. */
 const FREE_DRIVERS = 30;
 const NEXT_DRIVER_MS = 2;
@@ -298,6 +321,12 @@ export class Simulation {
   private held = new Map<number, number>();
   private double = 0;
   private twice = 0;
+  /** Messages that never arrived, by the reason. */
+  private gone = { off: 0, dropped: 0, burned: 0 };
+  private mixed = 0;
+  /** For each chat: which messages are on their way, the newest one that arrived, and who waits for an older one. */
+  private chats = new Map<number, { next: number; open: Set<number>; newest: number; waiting: Map<number, () => void> }>();
+  private rumours = 0;
   /** From when each kind of attack is locked out. */
   private caught = new Map<Attack, number>();
 
@@ -384,15 +413,17 @@ export class Simulation {
     for (const part of this.order) {
       part.answers = ['model', 'gpu'].includes(part.node.kind);
       part.chains = part.node.kind === 'chain';
-      part.stores = ['db', 'external', 'queue', 'storage'].includes(part.node.kind);
+      part.boxes = part.node.kind === 'inbox';
+      part.stores = ['db', 'external', 'queue', 'storage', 'inbox'].includes(part.node.kind);
     }
     // What a part can reach travels back along the roads, one step in each round.
     for (let changed = true; changed;) {
       changed = false;
       for (const part of this.order) for (const { to } of part.outs) {
-        if ((to.answers && !part.answers) || (to.stores && !part.stores) || (to.chains && !part.chains)) changed = true;
+        if ((to.answers && !part.answers) || (to.stores && !part.stores) || (to.chains && !part.chains) || (to.boxes && !part.boxes)) changed = true;
         part.answers ||= to.answers;
         part.chains ||= to.chains;
+        part.boxes ||= to.boxes;
         part.stores ||= to.stores;
       }
     }
@@ -409,7 +440,7 @@ export class Simulation {
     return {
       node, cfg, machines: [], outs: [], ins: [], turn: 0, slow: 1, errorShare: 0, arrived: 0, failed: 0, blocked: 0, stolen: 0,
       latency: new Histogram(), hits: 0, lookups: 0, stale: 0, primary: -1, stored: new Map(), written: new Map(),
-      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), asking: new Map(), repairing: 0, answers: false, chains: false, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
+      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), asking: new Map(), repairing: 0, answers: false, chains: false, boxes: false, kept: 0, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
       quietSince: this.now,
     };
   }
@@ -526,6 +557,13 @@ export class Simulation {
     m.held = held;
     this.stop(part, m, false);
     if (part.node.kind === 'cache') part.stored.clear();
+    if (part.node.kind === 'inbox' && part.kept > 0) {
+      // Every message waits on one machine only. The twin has the same ones, and goes on.
+      const burned = part.cfg.twin ? 0 : Math.ceil(part.kept / Math.max(1, part.machines.filter((x) => x.state === 'up').length + 1));
+      part.kept -= burned;
+      this.gone.burned += burned;
+      this.lostOrders += burned;
+    }
     if (part.node.kind === 'db' && part.primary === m.id && part.machines.length > 1) {
       this.after(FAILOVER_MS, () => {
         if (m.state !== 'down' || part.primary !== m.id) return;
@@ -858,7 +896,7 @@ export class Simulation {
     if (cfg.attack === 'key') return this.useKey(part);
     if (cfg.attack === 'drain') return this.drain(part);
     const request: Request = {
-      kind: cfg.attack === 'trick' ? 'ask' : cfg.attack === 'fake' || cfg.attack === 'ghost' ? 'write' : 'read', attack: cfg.attack as Attack,
+      kind: cfg.attack === 'trick' ? 'ask' : ['fake', 'ghost', 'spam'].includes(String(cfg.attack)) ? 'write' : 'read', attack: cfg.attack as Attack,
       // Attackers ask for everything, not only the popular items, so a cache helps less.
       key: this.random.int(100000), visitor: -1 - this.random.int(num(cfg, 'addresses')),
     };
@@ -1054,7 +1092,8 @@ export class Simulation {
 
   // ---------------------------------------------------------------- app servers
 
-  private serverReceive(part: Part, request: Request, done: Done, chosen?: Machine): void {
+  private serverReceive(part: Part, request: Request, answer: Done, chosen?: Machine): void {
+    const done = request.kind === 'write' && !request.attack ? this.carried(part, request, answer) : answer;
     // The question first has to travel to the other side of the world, and the answer back.
     if (request.far !== undefined && request.far !== (part.cfg.place === 'far')) {
       const here = { ...request, far: undefined };
@@ -1077,7 +1116,8 @@ export class Simulation {
           if (request.attack === 'inject' && !part.cfg.safeQueries) request.dangerous = true;
         }
         this.withDriver(part, request, job, (result) => {
-          const ghost = request.attack === 'ghost' && result.outcome === 'ok';
+          // A sealed letter is no use to somebody who opens it in your building.
+          const ghost = (['ghost', 'spam'].includes(request.attack ?? '') || (request.attack === 'peek' && !part.cfg.sealed)) && result.outcome === 'ok';
           if (ghost) this.steal(part, 'leaks', request.attack);
           const guessed = request.attack === 'password' && result.outcome === 'ok' && !part.cfg.twoStep && !this.helped(part, 'login');
           if (guessed && this.random.int(LUCKY_GUESS) === 0) this.steal(part, 'accounts', request.attack);
@@ -1087,6 +1127,54 @@ export class Simulation {
         });
       });
     });
+  }
+
+  /** What happens to a message after the server took it: it may be late, or never arrive at all. */
+  private carried(part: Part, request: Request, done: Done): Done {
+    const chat = request.chat === undefined ? undefined : this.chats.get(request.chat) ?? { next: 0, open: new Set<number>(), newest: -1, waiting: new Map<number, () => void>() };
+    const number = chat ? chat.next++ : 0;
+    if (chat) {
+      this.chats.set(request.chat!, chat);
+      chat.open.add(number);
+    }
+    return (result) => {
+      const arrive = () => {
+        if (result.outcome === 'ok') {
+          if (request.off && !part.boxes) this.vanish('off');
+          else if (request.off) this.keep();
+          else if (request.drops && !part.cfg.ack) this.vanish('dropped');
+          if (chat) {
+            if (number < chat.newest) this.mixed++;
+            chat.newest = Math.max(chat.newest, number);
+          }
+        }
+        done(result);
+        if (!chat) return;
+        chat.open.delete(number);
+        // Who waited for this one may go now, when nothing older is on its way.
+        const oldest = Math.min(...chat.open);
+        const next = chat.waiting.get(oldest);
+        if (next) {
+          chat.waiting.delete(oldest);
+          next();
+        }
+      };
+      if (chat && part.cfg.inOrder && Math.min(...chat.open) < number) chat.waiting.set(number, arrive);
+      else arrive();
+    };
+  }
+
+  private vanish(why: 'off' | 'dropped'): void {
+    this.gone[why]++;
+    this.lostOrders++;
+  }
+
+  /** The message waits until the phone is back. */
+  private keep(): void {
+    const box = this.order.find((p) => p.node.kind === 'inbox');
+    if (!box) return;
+    box.kept++;
+    this.after(PHONE_OFF_MS, () => { box.kept = Math.max(0, box.kept - 1); });
   }
 
   /** Every ride needs a driver. Without a lock, two servers can choose the same one before the first has written it down. */
@@ -1147,7 +1235,7 @@ export class Simulation {
 
   /** Keeps a line open to each phone. It looks up the place of each driver once a second, for everyone together. */
   private liveReceive(part: Part, request: Request, done: Done): void {
-    const room = part.machines.filter((m) => m.state === 'up').length * CONNECTIONS;
+    const room = part.machines.filter((m) => m.state === 'up').length * (part.cfg.light ? LIGHT_LINES : CONNECTIONS);
     if (request.visitor >= room) return done(fail('overload', part, 'connections-full'));
     const source = part.outs[0];
     if (!source) return done(fail('unreachable', part, 'no-news'));
@@ -1175,6 +1263,8 @@ export class Simulation {
       const missing = this.strict && this.missingParts(part, request);
       if (missing) return done(fail('unreachable', part, missing));
       // It remembers nothing from before the restart, so it cannot say anything about those orders.
+      const inbox = to('inbox')[0];
+      if (inbox && (request.kind === 'read' || request.kind === 'watch')) return this.dependency(part, inbox, request, done);
       const special = { feed: 'feed', friends: 'graph', near: 'geo', place: 'geo' }[request.kind as string] as Kind | undefined;
       const store = special && to(special)[0];
       if (store) return this.dependency(part, store, request, done);
@@ -1229,10 +1319,11 @@ export class Simulation {
           this.expected += teams;
         }
         // An order that teams have to hear about is saved first.
-        if (db && (teams || !(queues.length || hands.length))) steps.push(must(db));
+        if (db && !inbox && (teams || !(queues.length || hands.length))) steps.push(must(db));
+        if (inbox && !queues.length && !hands.length) steps.push(must(inbox));
         for (const edge of hands) steps.push(must(edge));
         for (const edge of to('feed')) steps.push(must(edge));
-        if (!db && !queues.length && !hands.length && this.strict?.memory) part.saved++;
+        if (!db && !inbox && !queues.length && !hands.length && this.strict?.memory) part.saved++;
         if (queues.length) steps.push(must(queues[request.key % queues.length]));
         for (const edge of streams) steps.push(must(edge));
         if (cache) {
@@ -1396,7 +1487,8 @@ export class Simulation {
     let machine: Machine | undefined;
     for (const m of part.machines) if (m.state === 'up' && (!machine || m.busy + m.line.length < machine.busy + machine.line.length)) machine = m;
     const work = FEED_MS[part.cfg.how === 'pull' ? 'pull' : 'push'];
-    const mean = part.node.kind === 'geo' ? (request.kind === 'place' ? PLACE_MS : nearMs(String(part.cfg.cell), num(part.cfg, 'crowd'))) : part.node.kind === 'graph' ? GRAPH_MS : request.kind !== 'write' ? work.read : request.star ? work.star : work.write;
+    const letter = part.cfg.how === 'one' ? INBOX_MS.star.one : INBOX_MS.star.each;
+    const mean = part.node.kind === 'inbox' ? (request.kind !== 'write' ? INBOX_MS.read : request.star ? letter : INBOX_MS.write) : part.node.kind === 'geo' ? (request.kind === 'place' ? PLACE_MS : nearMs(String(part.cfg.cell), num(part.cfg, 'crowd'))) : part.node.kind === 'graph' ? GRAPH_MS : request.kind !== 'write' ? work.read : request.star ? work.star : work.write;
     this.serve(part, machine ?? part.machines[0], done, (job) => {
       this.after(this.duration(mean, part), () => this.finish(part, machine!, job, part.errorShare > 0 && this.random.next() < part.errorShare ? fail('error', part, 'broken') : good(part)));
     });
@@ -1427,9 +1519,10 @@ export class Simulation {
     if (request.kind === 'feed' && has('feed')) return null;
     if (request.kind === 'friends' && has('graph')) return null;
     if ((request.kind === 'near' || request.kind === 'place') && has('geo')) return null;
+    if ((request.kind === 'read' || request.kind === 'watch') && has('inbox')) return null;
     if (['read', 'watch', 'feed', 'friends', 'near', 'place'].includes(request.kind)) return has('db') ? null : 'no-database';
     if (has('queue', ...(part.node.kind === 'worker' ? [] : ['worker' as const])) && !(this.strict!.teams && part.node.kind !== 'worker')) return null; // the worker is checked when it takes the job
-    if (!has('db')) return 'no-database';
+    if (!has('db', 'inbox')) return 'no-database';
     const wayOut = has('external') || part.outs.some((e) => e.to.node.kind === 'nat' && e.to.outs.length > 0);
     return this.strict!.needsExternal && !wayOut ? 'no-outside' : null;
   }
@@ -1572,7 +1665,7 @@ export class Simulation {
       for (const source of worker.ins) this.dispatch(source);
     };
     this.serve(worker, machine, done, (job) => {
-      this.after(this.duration(num(worker.cfg, 'ms'), worker), () => {
+      this.after(this.duration(num(worker.cfg, 'ms') * (item.request.group ? GROUP_WORK : 1), worker), () => {
         if (job.finished) return;
         const finish: Done = (r) => this.finish(worker, machine, job, r);
         const card = item.request.kind === 'send';
@@ -1649,10 +1742,11 @@ export class Simulation {
 
   private newUserRequest(part: Part): void {
     const cfg = part.cfg;
+    if (num(cfg, 'rumours') > 0 && this.random.next() * num(cfg, 'rps') < num(cfg, 'rumours')) return this.whisper(part, 0);
     const watching = num(cfg, 'watchers') / ASK_AGAIN_S;
     if (watching > 0 && this.random.next() * (watching + Simulation.rateAt(cfg, this.now)) < watching) {
       this.offered++;
-      return this.attempt(part, { kind: 'watch', key: this.random.int(DRIVERS), visitor: this.random.int(num(cfg, 'watchers')) }, this.now, 0);
+      return this.attempt(part, { kind: 'watch', key: this.random.int(DRIVERS), visitor: this.random.int(num(cfg, 'phones') || num(cfg, 'watchers')) }, this.now, 0);
     }
     const isFilm = num(cfg, 'filmPct') > 0 && this.random.next() * 100 < num(cfg, 'filmPct');
     const isStatic = !isFilm && this.random.next() * 100 < num(cfg, 'staticPct');
@@ -1669,7 +1763,10 @@ export class Simulation {
     const visitor = this.visitor++ % Math.max(1, Math.round(num(cfg, 'rps') * 10));
     const star = kind === 'write' && num(cfg, 'starPct') > 0 && this.random.next() * 100 < num(cfg, 'starPct');
     const far = num(cfg, 'farPct') > 0 ? (visitor * 37) % 100 < num(cfg, 'farPct') : undefined;
-    this.attempt(part, { kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
+    const share = (key: string) => kind === 'write' && num(cfg, key) > 0 && this.random.next() * 100 < num(cfg, key);
+    const off = share('offPct');
+    const letter = { off, drops: !off && share('dropPct'), group: share('groupPct'), chat: kind === 'write' && num(cfg, 'chats') > 0 ? this.random.int(num(cfg, 'chats')) : undefined };
+    this.attempt(part, { ...letter, kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
   }
 
   private attempt(part: Part, request: Request, started: number, tries: number): void {
@@ -1682,6 +1779,7 @@ export class Simulation {
       if (result.outcome === 'ok') {
         const ms = this.now - started;
         this.ok++;
+        if (request.rumour) this.gossip(part);
         this.answered[request.kind]++;
         if (request.kind === 'ask') {
           this.allAnswers++;
@@ -1694,6 +1792,12 @@ export class Simulation {
         this.latency.add(ms);
         this.allLatency.add(ms);
         part.latency.add(ms);
+        return;
+      }
+      // A phone without a connection tries again, until it finds one. The time without a line does not count as waiting for an answer.
+      if (part.cfg.stubborn && tries < STUBBORN_TRIES && result.outcome !== 'blocked' && result.outcome !== 'unreachable') {
+        const wait = this.setting('calm') ? 500 * 2 ** Math.min(tries, 5) * (0.5 + this.random.next()) : 1000;
+        this.after(wait, () => this.attempt(part, request, this.now, tries + 1));
         return;
       }
       if (tries < num(part.cfg, 'retries')) {
@@ -1716,6 +1820,26 @@ export class Simulation {
     this.after(num(part.cfg, 'timeout'), () => {
       const book = request.kind === 'send' ? this.order.find((p) => p.node.kind === 'chain') : undefined;
       settle(fail('timeout', book ?? this.slowest(part), 'gave-up'));
+    });
+  }
+
+  /** A setting of the program that runs on the servers. All of them run the same one. */
+  private setting(key: string): Config[string] | undefined {
+    return this.order.find((p) => p.node.kind === 'server')?.cfg[key];
+  }
+
+  /** Somebody got a rumour. Some people send it on to everybody they can choose, and there it goes on. */
+  private gossip(part: Part): void {
+    let to = this.random.next() < BELIEVES ? FORWARDS[String(this.setting('forward') ?? 'all')] : 0;
+    for (; to > 0 && this.rumours < GOSSIPS; to--) this.whisper(part, this.random.exponential(GOSSIP_MS));
+  }
+
+  private whisper(part: Part, wait: number): void {
+    this.rumours++;
+    this.after(wait, () => {
+      this.rumours--;
+      this.offered++;
+      this.attempt(part, { kind: 'write', key: this.random.int(100000), visitor: this.visitor++ % 5000, rumour: true }, this.now, 0);
     });
   }
 
@@ -1951,7 +2075,7 @@ export class Simulation {
     return {
       ok: this.allOk, failed: this.allLost, successRate: all ? this.allOk / all : 0, lost: this.lostOrders, unheard: this.expected ? Math.max(0, 1 - this.delivered / this.expected) : 0, wrong: this.allAnswers ? this.allWrong / this.allAnswers : 0,
       p50: this.allLatency.percentile(50), p95: this.allLatency.percentile(95), p99: this.allLatency.percentile(99),
-      double: this.double, twice: this.twice,
+      double: this.double, twice: this.twice, ...this.gone, mixed: this.mixed,
       averageCost: this.snapshots ? this.costSum / this.snapshots : this.cost(), backlog, deadJobs,
       security: { ...this.allSecurity },
     };

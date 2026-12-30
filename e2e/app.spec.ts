@@ -385,6 +385,64 @@ test('the end of the taxi story puts the design next to the real one @phone', as
   expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
 });
 
+const LETTER_IDS = ['first-letter', 'phone-was-off', 'ring-ring', 'who-is-here', 'anything-new', 'in-the-lift', 'wrong-order', 'baby-photo', 'sixty-uncles', 'million-lines', 'burning-room', 'all-come-back', 'big-channel', 'nobody-reads', 'the-rumour', 'the-prince'];
+async function letters(page: Page, solved: number) {
+  await page.goto('/#journey');
+  await page.evaluate((ids) => {
+    localStorage.setItem('system-playground:tale', '"letterbox"');
+    localStorage.setItem('system-playground:letterbox:solved', JSON.stringify(ids));
+  }, LETTER_IDS.slice(0, solved));
+  await page.goto(`/?letters${solved}#journey`);
+  await page.locator('.app').waitFor();
+}
+
+test('the front page opens the story of LetterBox, and keeps it apart from the others @phone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'LetterBox' }).click();
+  await expect(page.locator('.site-track .site-letterbox')).toBeInViewport({ ratio: 0.2 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Write the first letter' }).click();
+  await expect(page.locator('.intro .letters')).toContainText('Grandmother');
+  expect(await page.evaluate(() => localStorage.getItem('system-playground:tale'))).toBe('"letterbox"');
+});
+
+test('the app for messages works: write, get an answer, see the photos, block the prince', async ({ page }) => {
+  await letters(page, 15);
+  const site = page.locator('.intro .letters');
+  await site.getByRole('button', { name: 'Block the prince' }).click();
+  await expect(site.locator('.lt-rooms')).not.toContainText('Prince');
+  await site.getByLabel('Your letter').fill('I ate two times');
+  await site.getByRole('button', { name: 'Send', exact: true }).click();
+  const mine = site.locator('.lt-mine', { hasText: 'I ate two times' });
+  await expect(mine).toContainText('Her phone has it');
+  await expect(mine.locator('xpath=following-sibling::li')).toHaveCount(1);
+  await site.getByRole('button', { name: 'See all 40 photos' }).click();
+  await expect(site.locator('.lt-photo')).toContainText('Photo 2 of 40');
+  await site.getByRole('button', { name: /All my uncles/ }).click();
+  await expect(site.locator('.lt-list li')).toHaveCount(4);
+});
+
+test('settings of the message story can be found and solve its chapters', async ({ page }) => {
+  await letters(page, 5);
+  await page.keyboard.press('Escape');
+  await page.locator('.react-flow__node', { hasText: 'App server' }).click();
+  await page.getByLabel('Wait until the phone says "I have it"').check();
+  await expect(page.locator('.inspector')).toContainText('At WhatsApp:');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.locator('.really h4')).toHaveText('What really happened at WhatsApp', { timeout: 40_000 });
+});
+
+test('the end of the message story puts the design next to the real one @phone', async ({ page }) => {
+  await letters(page, 16);
+  await page.keyboard.press('Escape');
+  await page.locator('.owner').click();
+  await page.getByRole('button', { name: 'Your design and WhatsApp today' }).click();
+  await expect(page.locator('.jobs li')).toHaveCount(9);
+  await expect(page.locator('.today')).toContainText('not connected to WhatsApp');
+  expect(await page.evaluate(() => { const d = document.querySelector('dialog')!; return d.scrollWidth <= d.clientWidth; })).toBe(true);
+});
+
 test('the video box and the monkey are only in the film story', async ({ page }) => {
   await company(page, 'photos');
   await page.getByRole('button', { name: 'Go to work' }).click();

@@ -108,4 +108,10 @@ const STAGES = [
       <g key={x} transform={`translate(${x} ${y})`} className="moto"><circle className="tyre" cx={-13} r={8} /><circle className="tyre" cx={15} r={8} /><circle className="hub" cx={-13} r={3} /><circle className="hub" cx={15} r={3} /><path className="frame" d="M-13 0L-7-9H8L15 0H4L0-3H-6Z" /><path className="seat" d="M-15-10Q-6-14 4-10L2-7H-12Z" /><path className="bar" d="M8-9L11-19H6" /></g>
     ))}
   </g>,
+  <g key="cottage" className="b-cottage">
+    <Tree x={-52} y={-6} />
+    <Box x={-34} y={-32} w={56} d={50} h={36} tone="cream"><rect className="door" x={20} y={12} width={15} height={24} rx={1} />{[4, 40].map((x) => <rect key={x} className="lamp" x={x} y={10} width={11} height={12} rx={1} />)}</Box>
+    <Box x={-40} y={-38} z={36} w={68} d={62} h={7} tone="brick" /><Box x={-31} y={-29} z={43} w={50} d={44} h={7} tone="brick" /><Box x={-20} y={-18} z={50} w={28} d={22} h={6} tone="brick" />
+    <Box x={34} y={18} w={4} d={4} h={18} tone="wood" /><Box x={27} y={12} z={18} w={18} d={15} h={14} tone="red"><rect className="mouth-slot" x={3} y={4} width={12} height={2.600} rx={1} /></Box>
+  </g>,
 ];

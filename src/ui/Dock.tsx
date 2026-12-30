@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CHALLENGE_SECONDS } from '../content/challenges';
 import { isBlind, useStore } from '../state/store';
 import { Chart } from './Chart';
+import { retell } from '../content/challenges';
 import { count, money, ms, share } from './format';
 import { Icon } from './icons';
 import { useFindings } from './Inspector';
@@ -115,13 +116,15 @@ function Figures() {
       {attacks > 0 || taken > 0 || goals?.stolen !== undefined
         ? <Figure label="Stolen" value={count(taken)} note={attacks ? `${Math.floor((sum((s) => s.security.stopped) / attacks) * 100)}% of attacks stopped` : 'accounts and data'} good={goals?.stolen === undefined && taken === 0 ? undefined : taken <= (goals?.stolen ?? 0)} />
         : goals?.lost !== undefined
-          ? <Figure label="Lost orders" value={sim.now ? count(totals.lost) : '–'} note={`goal at most ${goals.lost}`} good={sim.now ? totals.lost <= goals.lost : undefined} />
+          ? <Figure label={retell(challenge!, 'Lost orders')} value={sim.now ? count(totals.lost) : '–'} note={`goal at most ${goals.lost}`} good={sim.now ? totals.lost <= goals.lost : undefined} />
         : goals?.unheard !== undefined
           ? <Figure label="Missed messages" value={sim.now ? `${(totals.unheard * 100).toFixed(1)}%` : '–'} note={`goal at most ${goals.unheard * 100}%`} good={sim.now ? totals.unheard <= goals.unheard : undefined} />
         : goals?.double !== undefined
           ? <Figure label="Two rides at once" value={sim.now ? count(totals.double) : '–'} note="goal: none" good={sim.now ? totals.double <= goals.double : undefined} />
         : goals?.twice !== undefined
           ? <Figure label="Paid twice" value={sim.now ? count(totals.twice) : '–'} note="goal: none" good={sim.now ? totals.twice <= goals.twice : undefined} />
+        : goals?.mixed !== undefined
+          ? <Figure label="Wrong order" value={sim.now ? count(totals.mixed) : '–'} note="goal: none" good={sim.now ? totals.mixed <= goals.mixed : undefined} />
         : goals?.wrong !== undefined
           ? <Figure label="Wrong answers" value={totals.wrong ? `${(totals.wrong * 100).toFixed(1)}%` : sim.now ? '0%' : '–'} note={`goal at most ${goals.wrong * 100}%`} good={sim.now ? totals.wrong <= goals.wrong : undefined} />
         : <Figure label="Traffic" value={last ? count(last.offeredRps) : '–'} note="requests a second" />}

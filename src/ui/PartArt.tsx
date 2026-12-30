@@ -507,6 +507,21 @@ const DRAWINGS: Record<Kind, (s: ArtState) => ReactNode> = {
     );
   },
 
+  inbox: ({ machines, active }) => {
+    const down = machines.length > 0 && machines.every((m) => m.state === 'down');
+    const tone = down ? 'dead' : 'part';
+    const holes = (n: number) => range(n * 3).map((i) => {
+      const [x, y] = [5 + (i % n) * 14.500, 6 + Math.floor(i / n) * 17];
+      return <g key={i}><rect className="slot" x={x} y={y} width={12} height={13} rx={1.500} />{(i * 5) % 7 < 4 && !down && <g className={active && i === 4 ? 'letter on' : 'letter'}><rect x={x + 1.500} y={y + 5} width={9} height={7} rx={0.800} /><path d={`M${x + 1.500} ${y + 5.500}l4.500 3.600 4.500-3.600`} /></g>}</g>;
+    });
+    return (
+      <>
+        <Box x={-34} y={-22} w={68} d={44} h={62} tone={tone}>{holes(4)}</Box>
+        <g transform={onRight(34, 22, 62)}>{holes(3)}</g>
+      </>
+    );
+  },
+
   geo: ({ machines, active }) => {
     const down = machines.length > 0 && machines.every((m) => m.state === 'down');
     return (

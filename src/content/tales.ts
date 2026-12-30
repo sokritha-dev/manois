@@ -1,6 +1,7 @@
 import { CHALLENGES, STAGES, type Challenge, type Stage, type TaleId } from './challenges';
 import { FILM_STAGES, FILMS } from './films';
 import { FRIEND_STAGES, FRIENDS } from './friends';
+import { LETTER_STAGES, LETTERS } from './letters';
 import { RIDE_STAGES, RIDES } from './rides';
 
 /** Everything that belongs to one story of the game. */
@@ -64,6 +65,17 @@ export const TALES: Record<TaleId, Tale> = {
       { now: 'The whole city rides with you.', text: 'The rain cannot stop you, nobody pays twice, and a slow bank is no problem any more. Now other cities are calling.' },
       { now: 'You are in hundreds of cities.', text: 'You split millions of rides, a dark building did not stop you, and New Year\'s Eve was boring. Now the biggest cities of the world want you too.' },
       { now: 'You finished the story of DopMe.', text: 'You began with one uncle and one button. Now people in many countries come home with you. You know the reason for every part, and which problem it solved.' },
+    ],
+  },
+  letterbox: {
+    id: 'letterbox', title: 'The app for messages', about: 'From one letter to your grandmother to three billion people. The company is invented, but its problems really happened at WhatsApp and Telegram.', shop: 'LetterBox', stages: LETTER_STAGES, chapters: LETTERS,
+    finished: 'From one grandmother to all grandmothers of the world. Solve a chapter again with a smaller bill to raise your profit.',
+    note: 'LetterBox is an invented app, and it only exists in this game. No letter leaves this page. This game is not connected to WhatsApp, Meta or Telegram.',
+    moves: [
+      { now: 'Your grandmother is online.', text: 'Letters wait for phones that are off, the other phone rings, and people find their friends. Now all your friends want to write.' },
+      { now: 'All your friends write to you.', text: 'Every phone has an open line, no letter gets lost in a lift, and the answer never comes before the question. Now other countries begin to write.' },
+      { now: 'You are in many countries.', text: 'Sixty uncles, a million silent lines, smoke in the waiting room, and a cable that somebody pulled. You are still there. Now the whole world writes.' },
+      { now: 'You finished the story of LetterBox.', text: 'You began with one letter: "Eat more." Now three billion people write to each other, and nobody else can read it, not even you. You know the reason for every part, and which problem it solved.' },
     ],
   },
 };

@@ -471,6 +471,86 @@ Object.assign(FEATURES, {
     why: 'People see the time when they will be at home, before they press the button.',
     means: 'When you are wrong, dinner is cold. And you must answer for everybody, all the time.',
   },
+  'first-letter': {
+    name: 'Write to your grandmother',
+    why: 'You write a line, press "Send", and she can read it on her phone. It costs nothing.',
+    means: 'A letter has to find a phone, and nobody knows where this phone is.',
+  },
+  'phone-was-off': {
+    name: 'It waits for her phone',
+    why: 'You see that your letter waits, when the other phone is off.',
+    means: 'You now say "do not worry" to people. So nothing may get lost.',
+  },
+  'ring-ring': {
+    name: 'It rings',
+    why: 'The phone rings when a letter comes. You can also make a chat quiet.',
+    means: 'You must reach a phone while your app is closed.',
+  },
+  'who-is-here': {
+    name: 'Your friends are already here',
+    why: 'A new person sees at once which friends use the app too.',
+    means: 'Each new person sends you a whole phone book, and wants an answer.',
+  },
+  'anything-new': {
+    name: 'She is writing',
+    why: 'You see that the other one is here, and that she is writing at this moment.',
+    means: 'News must now be on the other phone in less than a second.',
+  },
+  'in-the-lift': {
+    name: 'One tick, two ticks',
+    why: 'One tick: we have your letter. Two ticks: the other phone has it.',
+    means: 'Now everybody can see if you tell the truth.',
+  },
+  'wrong-order': {
+    name: 'Answer this letter',
+    why: 'You can choose one letter and answer exactly this one.',
+    means: 'An answer makes no sense when it comes before the question.',
+  },
+  'baby-photo': {
+    name: 'Send a photo',
+    why: 'One tap, and the whole family sees the baby.',
+    means: 'People now send much more than words.',
+  },
+  'sixty-uncles': {
+    name: 'A chat for the whole family',
+    why: 'One chat for sixty people. Everybody sees what everybody writes.',
+    means: 'One letter goes in, and sixty come out.',
+  },
+  'million-lines': {
+    name: 'Also on your old phone',
+    why: 'The app works on old phones with buttons, and it is always on.',
+    means: 'Millions of phones stay connected, day and night.',
+  },
+  'burning-room': {
+    name: 'Your letters wait for 30 days',
+    why: 'Go to the mountains for a month. Your letters are here when you come back.',
+    means: 'Now many more letters lie in your house, and for a long time.',
+  },
+  'all-come-back': {
+    name: 'You are connected',
+    why: 'A small green light shows that the app has a connection. It finds it again by itself.',
+    means: 'Millions of apps now look for you, all the time, without any person.',
+  },
+  'big-channel': {
+    name: 'One writes, everybody reads',
+    why: 'A channel is for people who have something to say to very many others.',
+    means: 'Some people have more readers than a newspaper.',
+  },
+  'nobody-reads': {
+    name: 'Only you two can read this',
+    why: 'A small lock at the top of each chat.',
+    means: 'You make a promise that you also must keep against your own people.',
+  },
+  'the-rumour': {
+    name: 'Send on a letter',
+    why: 'One tap, and you give a letter to somebody else, without writing it again.',
+    means: 'Words can now travel faster than people can think.',
+  },
+  'the-prince': {
+    name: 'Block and report',
+    why: 'You can stop a person who writes to you, and tell us about him.',
+    means: 'Criminals know now where all the grandmothers are.',
+  },
 } satisfies Record<string, Feature>);
 
 export const featureOf = (id: string): Feature => FEATURES[id];

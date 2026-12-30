@@ -4,14 +4,14 @@ import { isFree, retell, type Challenge } from './challenges';
 
 /** What the story asks of every design: a place for data, and sometimes a service from outside. */
 export function needsOf(challenge: Challenge): Needs {
-  return { database: !challenge.memory, memory: challenge.memory, teams: challenge.teams, lease: isFree(challenge, 'cache', 'oneAsks'), outside: challenge.needsExternal ? challenge.start().nodes.find((n) => n.kind === 'external')?.name ?? 'the outside service' : undefined };
+  return { letters: challenge.tale === 'letterbox' && !challenge.memory, database: !challenge.memory, memory: challenge.memory, teams: challenge.teams, lease: isFree(challenge, 'cache', 'oneAsks'), outside: challenge.needsExternal ? challenge.start().nodes.find((n) => n.kind === 'external')?.name ?? 'the outside service' : undefined };
 }
 
 /** Explains a chapter while it runs, or the whole test once it is over. */
 export function explain(challenge: Challenge, design: Design, history: Snapshot[], totals: Totals, missed?: GoalKey[]): Finding[] {
   const found = diagnose(design, history, {
     whole: missed !== undefined, needs: needsOf(challenge), goals: challenge.goals, missed,
-    reached: { p95: totals.p95, cost: Math.ceil(totals.averageCost), ok: totals.ok, wrong: totals.wrong, lost: totals.lost, unheard: totals.unheard, double: totals.double, twice: totals.twice },
+    reached: { p95: totals.p95, cost: Math.ceil(totals.averageCost), ok: totals.ok, wrong: totals.wrong, lost: totals.lost, unheard: totals.unheard, double: totals.double, twice: totals.twice, off: totals.off, dropped: totals.dropped, burned: totals.burned, mixed: totals.mixed },
   });
   const say = (text: string) => retell(challenge, text);
   return challenge.says ? found.map((f) => ({ ...f, title: say(f.title), why: say(f.why), harm: f.harm && say(f.harm), tries: f.tries.map(say) })) : found;

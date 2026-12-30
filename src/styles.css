@@ -546,3 +546,4 @@ button.big { min-height: 52px; padding-inline: 26px; font-size: 17px; border-rad
 #journey { position: absolute; } :root:has(#journey:target) .landing { visibility: hidden; }
 .moto .tyre { fill: #26262d; } .moto .hub { fill: #d5d8de; } .moto .frame { fill: #ff7a1a; } .moto .seat { fill: #17171b; } .moto .bar { fill: none; stroke: #17171b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tone-brick { --tone: #b8604a; } .b-dorm .pane { fill: #5b2c22; }
+.letter rect { fill: #ffffff; } .letter path { fill: none; stroke: #b9b6ad; stroke-width: 1; } .letter.on rect { fill: #ffe066; } .b-cottage .mouth-slot { fill: #5e120c; }

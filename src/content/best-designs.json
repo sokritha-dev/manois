@@ -1893,5 +1893,305 @@
    "p95": 134,
    "success": 1
   }
+ },
+ "first-letter": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 21,
+   "p95": 123,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 21,
+   "p95": 123,
+   "success": 1
+  }
+ },
+ "phone-was-off": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 101,
+   "p95": 128,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 101,
+   "p95": 128,
+   "success": 1
+  }
+ },
+ "ring-ring": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 101,
+   "p95": 281,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 101,
+   "p95": 281,
+   "success": 1
+  }
+ },
+ "who-is-here": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 151,
+   "p95": 260,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 151,
+   "p95": 260,
+   "success": 1
+  }
+ },
+ "anything-new": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 306,
+   "p95": 27,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 306,
+   "p95": 27,
+   "success": 1
+  }
+ },
+ "in-the-lift": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 306,
+   "p95": 27,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 306,
+   "p95": 27,
+   "success": 1
+  }
+ },
+ "wrong-order": {
+  "cheap": {
+   "set": {},
+   "without": [],
+   "cost": 406,
+   "p95": 119,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 406,
+   "p95": 119,
+   "success": 1
+  }
+ },
+ "baby-photo": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 367,
+   "p95": 119,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 407,
+   "p95": 119,
+   "success": 1
+  }
+ },
+ "sixty-uncles": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 486,
+   "p95": 87,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 526,
+   "p95": 87,
+   "success": 1
+  }
+ },
+ "million-lines": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 582,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 622,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "burning-room": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 822,
+   "p95": 101,
+   "success": 0.9999985388298658
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 862,
+   "p95": 101,
+   "success": 0.9999985371840501
+  }
+ },
+ "all-come-back": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 782,
+   "p95": 106,
+   "success": 1
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 1
+    }
+   },
+   "without": [],
+   "cost": 782,
+   "p95": 106,
+   "success": 1
+  }
+ },
+ "big-channel": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 822,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 862,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "nobody-reads": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 822,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 862,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "the-rumour": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 822,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 862,
+   "p95": 101,
+   "success": 1
+  }
+ },
+ "the-prince": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 909,
+   "p95": 101,
+   "success": 1
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 2
+    }
+   },
+   "without": [],
+   "cost": 909,
+   "p95": 101,
+   "success": 1
+  }
  }
 }

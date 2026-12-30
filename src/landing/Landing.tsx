@@ -6,6 +6,7 @@ import { taleOf, TALES } from '../content/tales';
 import { Marquee } from '../shop/Posters';
 import { AlbumSign } from '../shop/Scenes';
 import { Helmet } from '../shop/City';
+import { Postbox } from '../shop/Postbox';
 import { Site } from '../shop/Site';
 import { Shop } from '../shop/Shop';
 import { companyFrom } from '../state/company';
@@ -158,6 +159,10 @@ const BIG_SITES: { tale: TaleId; title: string; text: string; open: string; sign
   {
     tale: 'dopme', title: 'DopMe, the motorbike taxi app', open: 'Start the motorbike', sign: <Helmet />,
     text: 'You begin in 2010 with one uncle, one motorbike and one button. Then come the rain, two people for the same driver, a bank that is too slow, a dark building, New Year\'s Eve, and drivers who never move. Its problems happened at Uber and Grab.',
+  },
+  {
+    tale: 'letterbox', title: 'LetterBox, the app for messages', open: 'Write the first letter', sign: <Postbox />,
+    text: 'You begin in 2009 with one letter to your grandmother. Then come phones that are off, a letter that disappears in a lift, sixty uncles at midnight, a man who reads your letters, a rumour, and a prince with too much gold. Its problems happened at WhatsApp and Telegram.',
   },
 ];
 

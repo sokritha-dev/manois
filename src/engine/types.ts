@@ -20,6 +20,7 @@ export type Kind =
   | 'feed' // keeps the newest posts of everybody, ready to be read
   | 'graph' // knows who is a friend of whom
   | 'geo' // knows who is near a place
+  | 'inbox' // keeps messages for phones that are off
   | 'monitor' | 'backup' | 'release' | 'monkey' | 'vault' | 'stream' | 'live' | 'function';
 
 export type ConfigValue = number | string | boolean;
@@ -64,8 +65,8 @@ export type Outcome =
   | 'unreachable' // nothing was connected
   | 'blocked'; // a security rule said no
 
-/** What an attacker tries. 'fake' opens accounts for people who do not exist, and 'ghost' gets paid for rides that never happened. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
-export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain' | 'fake' | 'ghost';
+/** What an attacker tries. 'fake' opens accounts for people who do not exist, 'ghost' gets paid for rides that never happened, 'peek' reads messages inside your building, and 'spam' writes to people to get their money. An insider signs in with a stolen staff password, a key thief uses your secret key, and ransom locks your data. */
+export type Attack = 'flood' | 'password' | 'inject' | 'listen' | 'trick' | 'insider' | 'key' | 'ransom' | 'drain' | 'fake' | 'ghost' | 'peek' | 'spam';
 
 export type FailureReason = Exclude<Outcome, 'ok'>;
 
@@ -226,6 +227,12 @@ export interface Totals {
   double: number;
   /** Rides that were paid more than once. */
   twice: number;
+  /** Messages that never arrived, by the reason. They are also in `lost`. */
+  off: number;
+  dropped: number;
+  burned: number;
+  /** Messages that arrived after a newer one from the same chat. */
+  mixed: number;
   p50: number;
   p95: number;
   p99: number;
