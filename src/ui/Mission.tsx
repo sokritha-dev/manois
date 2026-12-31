@@ -1,3 +1,4 @@
+import { signal } from '../visits';
 import { useEffect, useRef, useState } from 'react';
 import { goalsOf, retell, type Challenge } from '../content/challenges';
 import { buildingOf, taleOf } from '../content/tales';
@@ -37,6 +38,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
   useEffect(() => { if (outcome && top.current?.parentElement) top.current.parentElement.scrollTop = 0; }, [outcome]);
   const goals = goalsOf(c);
   const showSolution = () => {
+    if (!useStore.getState().progress.solved.includes(c.id)) signal(c, 'solution');
     useStore.getState().open(solutionOf(c), c);
     useStore.getState().say('This is one solution. Run the test, then look at each part.');
   };

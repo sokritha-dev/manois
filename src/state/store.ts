@@ -11,6 +11,7 @@ import { findChapter, TALES } from '../content/tales';
 import { nextChapter } from './company';
 import { baseKey, builtKey, draftKey, loadProgress, saveProgress, TALE_IDS, type Progress } from './progress';
 import { fromText, load, save } from './storage';
+import { signal } from '../visits';
 
 export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | 'today' | null;
 export type PanelName = 'parts' | 'story' | 'side' | 'numbers';
@@ -449,6 +450,11 @@ export function startClock(): () => void {
   return () => cancelAnimationFrame(frame);
 }
 
+// Counts how many people begin a chapter. Somebody who solved it before does not begin again.
+useStore.subscribe((s, before) => {
+  if (s.running && !before.running && s.challenge && !s.progress.solved.includes(s.challenge.id)) signal(s.challenge, 'started');
+});
+
 const fired = new WeakMap<Simulation, number>();
 
 function finish(challenge: Challenge, sim: Simulation): void {
@@ -461,6 +467,7 @@ function finish(challenge: Challenge, sim: Simulation): void {
   // The party comes once, when the last chapter of a stage is solved for the first time.
   const milestone = passed && !progress.solved.includes(challenge.id) ? completes(challenge.id) : null;
   if (passed) {
+    if (!progress.solved.includes(challenge.id)) signal(challenge, 'solved');
     save(builtKey(challenge.id), design);
     const profit = challenge.income - cost;
     const best = Math.max(profit, progress.profits[challenge.id] ?? -Infinity);

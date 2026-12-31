@@ -55,7 +55,7 @@ npm run dev
 
 There is no server and no account. Everything you build is saved in the browser and sent to nobody.
 
-[manois.dev](https://manois.dev) counts visits with Vercel Web Analytics: which page was opened, and which story. The counter is only in a build on Vercel. Your own copy, the one-file version and the tests do not have it. The code is in `src/visits.ts`.
+[manois.dev](https://manois.dev) counts visits with Vercel Web Analytics: which page was opened, and which story. It also counts when somebody starts a chapter, solves it, or looks at our solution, each once per browser (such as `/play/pinego/07-photos/solved`). It never sends the design or a name. The counter is only in a build on Vercel. Your own copy, the one-file version and the tests do not have it. The code is in `src/visits.ts`.
 
 The build also writes the front page and the words page as plain HTML, with a sitemap, so search engines can read them. Set `SITE_URL` when your site has another address than `https://manois.dev`.
 
