@@ -15,7 +15,7 @@ export const LETTER_STAGES: Stage[] = [
 
 const WORDS: [RegExp, string][] = [
   [/look up a price/g, 'look for new messages'], [/keep an order/g, 'keep a message'], [/take an order/g, 'take a message'],
-  [/price look-?ups/gi, 'looks for new messages'], [/price lookup/g, 'look for new messages'], [/prices, orders/g, 'messages'], [/Orders and prices/g, 'Messages'],
+  [/Price look-?ups/g, 'Looks for new messages'], [/price look-?ups/g, 'looks for new messages'], [/price lookup/g, 'look for new messages'], [/prices, orders/g, 'messages'], [/Orders and prices/g, 'Messages'],
   [/friend suggestions/g, 'phone book searches'], [/Friend suggestions/g, 'Phone book searches'], [/friend suggestion/g, 'phone book search'],
   [/Map updates/g, 'Questions for news'], [/map updates/g, 'questions for news'], [/map update/g, 'question for news'], [/people are watching/g, 'phones wait for news'], [/live map/g, 'new messages'],
   [/pages and photos/g, 'photos'], [/Pages and photos/g, 'Photos'], [/page and photo/g, 'photo'], [/pages, photos/g, 'photos'],

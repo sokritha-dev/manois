@@ -218,7 +218,7 @@ const STORIES: Story[] = [
       text: 'In early 2014, the rides of Uber got 20% more each month, and all of them were in one database. They calculated that it would be full before the end of the year. So they built their own system on top of many MySQL databases, and moved everything into it. They wanted to be ready before Halloween, because it is one of their busiest nights.',
       links: [{ title: 'Uber: Project Mezzanine', url: 'https://www.uber.com/blog/mezzanine-codebase-data-migration/' }, { title: 'Uber: How we built Schemaless', url: 'https://www.uber.com/blog/schemaless-part-one-mysql-datastore/' }],
     },
-    facts: { users: { rps: 3700, staticPct: 45, readPct: 85, nearPct: 40, rides: true, retries: 0 }, server: { ms: 60, slots: 100 }, storage: { latency: 60 }, db: { slots: 5, readMs: 2, writeMs: 19 }, lb: { algorithm: 'round' }, worker: { ms: 30 }, external: { latency: 250, errorPct: 0, limit: 0 } },
+    facts: { users: { rps: 3700, staticPct: 45, readPct: 85, nearPct: 40, rides: true, retries: 0 }, server: { ms: 60, slots: 100 }, storage: { latency: 60 }, db: { slots: 5, readMs: 1, writeMs: 30 }, lb: { algorithm: 'round' }, worker: { ms: 30 }, external: { latency: 250, errorPct: 0, limit: 0 } },
     own: { bikes: { rps: 1100 } },
     needsExternal: true,
     enter: (c) => c.set('pay', { copies: 2, slots: 60 }),

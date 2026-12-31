@@ -4,7 +4,7 @@ import { isFree, retell, type Challenge } from './challenges';
 
 /** What the story asks of every design: a place for data, and sometimes a service from outside. */
 export function needsOf(challenge: Challenge): Needs {
-  return { letters: challenge.tale === 'letterbox' && !challenge.memory, database: !challenge.memory, memory: challenge.memory, teams: challenge.teams, lease: isFree(challenge, 'cache', 'oneAsks'), outside: challenge.needsExternal ? challenge.start().nodes.find((n) => n.kind === 'external')?.name ?? 'the outside service' : undefined };
+  return { ownModel: challenge.tale !== 'pinego' && challenge.solution().nodes.some((n) => n.kind === 'gpu'), letters: challenge.tale === 'letterbox' && !challenge.memory, database: !challenge.memory, memory: challenge.memory, teams: challenge.teams, lease: isFree(challenge, 'cache', 'oneAsks'), outside: challenge.needsExternal ? challenge.start().nodes.find((n) => n.kind === 'external')?.name ?? 'the outside service' : undefined };
 }
 
 /** Explains a chapter while it runs, or the whole test once it is over. */

@@ -547,3 +547,15 @@ button.big { min-height: 52px; padding-inline: 26px; font-size: 17px; border-rad
 .moto .tyre { fill: #26262d; } .moto .hub { fill: #d5d8de; } .moto .frame { fill: #ff7a1a; } .moto .seat { fill: #17171b; } .moto .bar { fill: none; stroke: #17171b; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tone-brick { --tone: #b8604a; } .b-dorm .pane { fill: #5b2c22; }
 .letter rect { fill: #ffffff; } .letter path { fill: none; stroke: #b9b6ad; stroke-width: 1; } .letter.on rect { fill: #ffe066; } .b-cottage .mouth-slot { fill: #5e120c; }
+/* While somebody changes a part, the story makes room for its settings. The last hint stays. */
+.story-back { display: none; }
+@media (min-width: 1181px) {
+  .aside:has(.inspector) .mission:not(:has(.won, .lost)) > :not(header, .hints, .story-back) { display: none; }
+  .aside:has(.inspector) .mission:not(:has(.won, .lost)) .hints li:not(:last-child) { display: none; }
+  .aside:has(.inspector) .mission:not(:has(.won, .lost)) { gap: 4px; padding-bottom: 12px; } .aside:has(.inspector) .story-back { display: block; justify-self: start; font-size: 14px; }
+  .aside:has(.inspector) .float:has(.lost) { max-height: 38%; }
+}
+/* In a big design, the parts of the chapter stay bright. A pale part that has a problem comes back. */
+.react-flow__node.pale:not(:has(.is-bad, .is-down)) { opacity: 0.38; } .react-flow__node.pale:hover { opacity: 1; } .react-flow__edge.pale, .label-pale { opacity: 0.22; }
+.far .react-flow__node.pale:not(:hover, :has(.is-bad, .is-down)) .plaque { visibility: hidden; }
+.network-map .pale { opacity: 0.22; }

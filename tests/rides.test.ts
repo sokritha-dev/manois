@@ -93,7 +93,7 @@ describe('the story of DopMe', () => {
     expect(RIDES.map((c) => why(c.id))).toEqual([
       'Nobody can take a ride', 'App server forgot every ride', 'Database is the bottleneck', '74 drivers got two rides at once', 'App server gets more than it can handle', 'There are not enough drivers',
       '885 rides were paid twice', 'Payment helper has no free hand', 'Database is the bottleneck', 'Load balancer stopped working', 'App server gets more than it can handle', 'Map index gets more than it can handle',
-      'Map index looks at too many drivers', 'You paid for 1,132 rides that never happened', 'App server has no AI model',
+      'Map index looks at too many drivers', 'You paid for 1,100 rides that never happened', 'App server has no AI model',
     ]);
   });
   it('needs at most one new component in every chapter, and keeps everything that was there', () => {

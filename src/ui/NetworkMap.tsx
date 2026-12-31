@@ -17,7 +17,8 @@ const SIDES = [
 ];
 
 /** Paints your private network (VPC) on the floor: the public subnet, the private subnet and the border around both. */
-export function NetworkMap({ design }: { design: Design }) {
+export function NetworkMap({ design, focus }: { design: Design; focus: Set<string> | null }) {
+  const pale = (id: string) => (focus && !focus.has(id) ? ' pale' : '');
   const squares = design.nodes.flatMap((n) => {
     const subnet = subnetOf(n);
     return subnet ? [{ id: n.id, x: n.x + 80, y: n.y + 76, subnet }] : [];
@@ -28,7 +29,7 @@ export function NetworkMap({ design }: { design: Design }) {
     const all = squares.filter((s) => s.subnet === subnet);
     // Prefer a square with nothing on its upper left, because that is where the words go.
     const busy = (s: (typeof all)[number]) => (design.nodes.some((n) => Math.abs(n.x + 80 - (s.x - W)) < 4 && Math.abs(n.y + 76 - (s.y - H)) < 4) ? 1 : 0);
-    return all.sort((a, b) => busy(a) - busy(b) || a.y - b.y || a.x - b.x)[0];
+    return all.sort((a, b) => pale(a.id).length - pale(b.id).length || busy(a) - busy(b) || a.y - b.y || a.x - b.x)[0];
   };
   const left = Math.min(...squares.map((s) => s.x)) - W - 40;
   const top = Math.min(...squares.map((s) => s.y)) - H - 60;
@@ -36,11 +37,11 @@ export function NetworkMap({ design }: { design: Design }) {
   const bottom = Math.max(...squares.map((s) => s.y)) + H + 40;
   return (
     <svg className="network-map" style={{ left, top }} width={right - left} height={bottom - top} viewBox={`${left} ${top} ${right - left} ${bottom - top}`} role="img" aria-label="Your private network">
-      {squares.map((s) => <polygon key={s.id} className={s.subnet} points={`${s.x},${s.y - H} ${s.x + W},${s.y} ${s.x},${s.y + H} ${s.x - W},${s.y}`} />)}
+      {squares.map((s) => <polygon key={s.id} className={s.subnet + pale(s.id)} points={`${s.x},${s.y - H} ${s.x + W},${s.y} ${s.x},${s.y + H} ${s.x - W},${s.y}`} />)}
       {squares.flatMap((s) => SIDES.map((side, i) => {
         const next = at(s.x + side.dx, s.y + side.dy);
         if (next && next.subnet === s.subnet) return null;
-        return <line key={`${s.id}${i}`} className={next ? 'between' : `border ${s.subnet}`} x1={s.x + side.from[0]} y1={s.y + side.from[1]} x2={s.x + side.to[0]} y2={s.y + side.to[1]} />;
+        return <line key={`${s.id}${i}`} className={(next ? 'between' : `border ${s.subnet}`) + pale(s.id)} x1={s.x + side.from[0]} y1={s.y + side.from[1]} x2={s.x + side.to[0]} y2={s.y + side.to[1]} />;
       }))}
       {(['public', 'private'] as const).map((subnet) => {
         const s = label(subnet);

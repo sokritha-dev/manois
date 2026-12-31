@@ -2,8 +2,9 @@ import {
   BaseEdge, ConnectionMode, EdgeLabelRenderer, Handle, Position, ReactFlow, ViewportPortal,
   useReactFlow, useViewport, type Edge, type EdgeProps, type Node, type NodeProps, type OnNodesChange,
 } from '@xyflow/react';
-import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { COLUMN, ROW, nearestSquare, road } from '../content/layout';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { focusOf } from '../content/focus';
+import { COLUMN, ROW, nearestSquare, road, routes, type Route } from '../content/layout';
 import { CATALOG, KINDS, wayToConnect } from '../engine/catalog';
 import type { DesignNode, Kind } from '../engine/types';
 import { onPhone, isBlind, showsNetwork, useStore } from '../state/store';
@@ -20,7 +21,7 @@ import { addDots, removeDots } from './dots';
 
 type PartNode = Node<{ part: DesignNode }, 'part'>;
 /** When a part is selected, its own roads stand out and all the others step back. */
-type Near = 'joined' | 'apart' | undefined;
+type Near = 'joined' | 'apart' | 'pale' | undefined;
 
 const NODE_WIDTH = 160;
 /** From the middle of a part to its connection dots. */
@@ -63,11 +64,21 @@ const PartView = memo(function PartView({ data, selected }: NodeProps<PartNode>)
   );
 });
 
+const shifted = (r: Route, dx: number, dy: number) => ({
+  d: r.d.replace(/(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)/g, (_, x, y) => `${Number(x) + dx} ${Number(y) + dy}`),
+  x: r.x + dx, y: r.y + dy, end: { x: r.end.x + dx, y: r.end.y + dy },
+});
+
 const FlowEdge = memo(function FlowEdge(props: EdgeProps) {
   const { id, sourceX, sourceY, targetX, targetY, selected } = props;
   const near = props.data?.near as Near;
   // Roads run from the middle of one part to the middle of the next, not between their edges.
-  const { d: path, x: middleX, y: middleY, end } = road(sourceX - HALF, sourceY, targetX + HALF, targetY);
+  const route = props.data?.route as Route | undefined;
+  const [ax, bx] = [sourceX - HALF, targetX + HALF];
+  // The road was planned for the places in the design. The library measures from the middle of a part, so it moves along.
+  // While somebody drags a part, a simple road is enough.
+  const still = route && Math.hypot(bx - ax - (route.to.x - route.from.x), targetY - sourceY - (route.to.y - route.from.y)) < 3;
+  const { d: path, x: middleX, y: middleY, end } = useMemo(() => (still ? shifted(route, ax - route.from.x, sourceY - route.from.y) : road(ax, sourceY, bx, targetY)), [still, route, ax, sourceY, bx, targetY]);
   const group = useRef<SVGGElement>(null);
   const line = useRef<SVGPathElement>(null);
   const sim = useStore((s) => s.sim);
@@ -134,6 +145,15 @@ export function Canvas() {
   const network = useStore(showsNetwork);
   const linking = useStore((s) => s.linking);
   const { select, moveNodes, addNode, startLinking, finishLinking } = useStore.getState();
+  const challenge = useStore((s) => s.challenge);
+  const everything = useStore((s) => s.everything);
+  const ways = useMemo(() => routes(design), [design]);
+  // In a big design, the parts of this chapter stay bright, and the others step back.
+  const region = useMemo(() => (challenge ? focusOf(challenge, design) : null), [challenge, design]);
+  const focus = everything ? null : region;
+  /** What has to be on the screen. A big design is closer when it shows only the parts of the chapter. */
+  const bright = useRef<{ id: string }[] | undefined>(undefined);
+  useEffect(() => { bright.current = focus ? [...focus].map((id) => ({ id })) : undefined; }, [focus]);
   const [nodes, setNodes] = useState<PartNode[]>([]);
   const [dropped, refresh] = useState(0);
   const flow = useReactFlow();
@@ -154,9 +174,9 @@ export function Canvas() {
   }, [design, selected, dropped]);
 
   useEffect(() => {
-    const t = setTimeout(() => flow.fitView(fitOptions()), 60);
+    const t = setTimeout(() => flow.fitView({ ...fitOptions(), nodes: bright.current }), 60);
     return () => clearTimeout(t);
-  }, [fit, card, flow]);
+  }, [fit, card, everything, flow]);
 
   // On a phone the settings cover the lower part, so move the selected part above them.
   useEffect(() => {
@@ -177,7 +197,7 @@ export function Canvas() {
       if (Math.abs(now - width) > 40 || Math.abs(tall - height) > 40) {
         width = now;
         height = tall;
-        flow.fitView(fitOptions());
+        flow.fitView({ ...fitOptions(), nodes: bright.current });
       }
     });
     watch.observe(box.current);
@@ -190,9 +210,10 @@ export function Canvas() {
   const joined = design.edges.filter((e) => e.from === selected || e.to === selected);
   const friends = new Set(joined.flatMap((e) => [e.from, e.to]));
   // The roads of the selected part come last, so that no other road is drawn over them.
-  const edges: Edge[] = [...design.edges.filter((e) => !joined.includes(e)), ...joined].map((e) => {
+  const pale = (e: { from: string; to: string }) => focus !== null && !(focus.has(e.from) && focus.has(e.to));
+  const edges: Edge[] = [...design.edges.filter((e) => !joined.includes(e) && pale(e)), ...design.edges.filter((e) => !joined.includes(e) && !pale(e)), ...joined].map((e) => {
     const near: Near = joined.length === 0 ? undefined : joined.includes(e) ? 'joined' : 'apart';
-    return { id: e.id, source: e.from, target: e.to, type: 'flow', selected: e.id === selected, className: near, data: { near } };
+    return { id: e.id, source: e.from, target: e.to, type: 'flow', selected: e.id === selected, className: near ?? (!linking && pale(e) ? 'pale' : undefined), data: { near: near ?? (!linking && pale(e) ? 'pale' : undefined), route: ways.get(e.id) } };
   });
 
   const onNodesChange: OnNodesChange<PartNode> = useCallback((changes) => {
@@ -212,7 +233,8 @@ export function Canvas() {
 
   const look = (id: string) => {
     if (linking) return id === linking.id ? 'joining' : 'why' in wayToConnect(design, linking.id, id, linking.out) ? 'apart' : 'can-join';
-    return joined.length && !friends.has(id) ? 'apart' : undefined;
+    if (joined.length) return friends.has(id) ? undefined : 'apart';
+    return focus && !focus.has(id) && id !== selected ? 'pale' : undefined;
   };
   /** The part under the finger or the mouse. Any place on it will do, not only its dots. */
   const partAt = (e: MouseEvent | TouchEvent) => {
@@ -229,9 +251,9 @@ export function Canvas() {
   };
 
   return (
-    <div className={`canvas${far ? ' far' : ''}`} style={{ '--grow': far ? Math.min(3, (zoom < 0.3 ? 0.6 : 0.72) / zoom) : 1 } as CSSProperties} ref={box} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
+    <div className={`canvas${far ? ' far' : ''}${focus ? ' focused' : ''}`} style={{ '--grow': far ? Math.min(3.4, (focus ? 0.84 : zoom < 0.3 ? 0.6 : 0.72) / zoom) : 1 } as CSSProperties} ref={box} onDrop={onDrop} onDragOver={(e) => e.preventDefault()}>
       <ReactFlow
-        nodes={joined.length || linking ? nodes.map((n) => ({ ...n, className: look(n.id) })) : nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
+        nodes={joined.length || linking || focus ? nodes.map((n) => ({ ...n, className: look(n.id) })) : nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onNodesChange={onNodesChange}
         connectionMode={ConnectionMode.Loose} connectOnClick={false}
         onConnectStart={(_, from) => { if (from.nodeId) startLinking(from.nodeId, from.handleType !== 'target', true); }}
         onConnectEnd={(e, state) => finishLinking(partAt(e) ?? state.toNode?.id ?? null)}
@@ -251,7 +273,7 @@ export function Canvas() {
         deleteKeyCode={null} selectionKeyCode={null} multiSelectionKeyCode={null} connectionRadius={70} minZoom={0.12} maxZoom={2}
         zoomOnDoubleClick={false} elevateNodesOnSelect={false} elevateEdgesOnSelect={false}
       >
-        <ViewportPortal><Floor />{network && <NetworkMap design={shown} />}</ViewportPortal>
+        <ViewportPortal><Floor />{network && <NetworkMap design={shown} focus={linking || joined.length ? null : focus} />}</ViewportPortal>
       </ReactFlow>
       {linking && !linking.drag && (
         <p className="join-help" role="status">
@@ -272,6 +294,7 @@ export function Canvas() {
       <div className="floor-tools">
         <button onClick={() => useStore.getState().arrange()}>Tidy up</button>
         <button aria-pressed={network} title="Blue: the internet can reach it. Green: only your own parts can." onClick={() => useStore.getState().setNetwork(!network)}>Zones</button>
+        {region && <button aria-pressed={!everything} title="The parts of this chapter stay bright. The others are pale." onClick={() => useStore.setState({ everything: !everything })}>This chapter</button>}
       </div>
       <button className="round fit" onClick={() => flow.fitView({ ...fitOptions(), duration: 250 })} aria-label="Fit everything on screen"><Icon name="fit" /></button>
     </div>

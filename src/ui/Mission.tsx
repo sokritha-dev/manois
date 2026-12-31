@@ -47,6 +47,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
         <h2><b>{c.title}</b><small>Chapter {index + 1}, {c.year ?? stages[home].name.toLowerCase()}</small></h2>
         <Minimise panel="story" />
       </header>
+      {!outcome && <button className="link story-back" onClick={() => useStore.getState().select(null)}>Read the story and the goals</button>}
       {!outcome && (
         <>
           <p><Plain>{c.story}</Plain></p>

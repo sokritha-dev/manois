@@ -1250,3 +1250,41 @@ test('a refresh shows the word for pineapple first, on both pages @phone', async
   await expect(page.locator('.intro')).toBeVisible();
   await expect(page.locator('html')).not.toHaveClass(/arriving|booting/);
 });
+
+test('the part with the name you typed comes first in the list', async ({ page }) => {
+  await company(page, null);
+  for (const [text, name] of [['DNS', 'DNS'], ['Worker', 'Worker'], ['cache', 'Cache'], ['Database', 'Database'], ['server', 'App server']]) {
+    await page.getByLabel('Find a part').fill(text);
+    await expect(page.locator('.palette li button, .palette .part-button, nav.palette button').filter({ hasText: new RegExp(name) }).first()).toBeVisible();
+    const names = await page.locator('nav.palette button').allInnerTexts();
+    expect(names.map((x) => x.split('\n')[0]).filter((x) => x && x !== 'All parts')[0]).toBe(name);
+  }
+});
+
+test('the settings of a part get most of the side, and the story comes back with one click', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await company(page, 'growing-line');
+  await page.keyboard.press('Escape');
+  await part(page, 'App server').first().click();
+  await expect(page.locator('.inspector')).toBeVisible();
+  expect(await page.locator('.side').evaluate((e) => e.clientHeight)).toBeGreaterThan(400);
+  await page.getByRole('button', { name: 'Read the story and the goals' }).click();
+  await expect(page.locator('.inspector')).toHaveCount(0);
+  await expect(page.locator('.mission')).toContainText('requests succeed');
+});
+
+test('a big design shows the parts of the chapter, and all parts with one click', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await company(page, 'open-vault');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.react-flow__node.pale').first()).toBeAttached();
+  await page.getByRole('button', { name: 'This chapter' }).click();
+  await expect(page.locator('.react-flow__node.pale')).toHaveCount(0);
+});
+
+test('the address of the shop fits on a phone @phone', async ({ page }) => {
+  await company(page, 'moving-day');
+  const url = page.locator('.shop .url').first();
+  await expect(url).toBeVisible();
+  expect(await url.evaluate((e) => [...e.children].concat(e).every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline'))).toBe(true);
+});

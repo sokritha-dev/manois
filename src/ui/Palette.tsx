@@ -37,7 +37,18 @@ export function Palette() {
   // People who know Redis or Kafka find the part by that name.
   const product = (k: Kind) => (looks.length > 1 ? REAL_NAMES[k]?.products.find(has) : undefined);
   const fits = (k: Kind) => !looks || [labelOf(k, challenge), CATALOG[k].short, CATALOG[k].what, REAL_NAMES[k]?.also ?? ''].some(has) || !!product(k);
-  const groups = GROUPS.map(([title, kinds]) => [title, kinds.filter((k) => fits(k) && !(challenge && (k === 'users' || k === 'attacker')) && !(challenge && ONLY_IN[k] && ONLY_IN[k] !== challenge.tale))] as const).filter(([, kinds]) => kinds.length);
+  /** The part with this name comes first, then parts with the word in their name, then those that only talk about it. */
+  const rank = (k: Kind) => {
+    const name = labelOf(k, challenge).toLowerCase();
+    const word = looks.replace(/s$/, '');
+    if (name === looks || name === word) return 0;
+    if (product(k)?.toLowerCase().includes(word)) return 1;
+    if (name.split(/[^a-z0-9]+/).includes(word)) return 2;
+    if (name.startsWith(word)) return 3;
+    return has(name) ? 3.5 : [REAL_NAMES[k]?.also ?? ''].some(has) ? 4 : has(CATALOG[k].short) ? 5 : 6;
+  };
+  const inGroups = GROUPS.map(([title, kinds]) => [title, kinds.filter((k) => fits(k) && !(challenge && (k === 'users' || k === 'attacker')) && !(challenge && ONLY_IN[k] && ONLY_IN[k] !== challenge.tale))] as const).filter(([, kinds]) => kinds.length);
+  const groups = looks ? (inGroups.length ? [['Found', inGroups.flatMap(([, kinds]) => kinds).sort((a, b) => rank(a) - rank(b))] as const] : []) : inGroups;
   return (<>
     {all && <button className="palette-shade" onClick={close} aria-label="Close the list of parts" tabIndex={-1} />}
     <nav className={`palette${all ? ' open' : ''}`} aria-label="Parts" onKeyDown={(e) => { if (all && e.key === 'Escape') close(); }}>

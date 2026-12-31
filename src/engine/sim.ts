@@ -1669,7 +1669,10 @@ export class Simulation {
         if (job.finished) return;
         const finish: Done = (r) => this.finish(worker, machine, job, r);
         const card = item.request.kind === 'send';
-        const ways = worker.outs.filter((e) => (e.to.node.kind === 'rpc') === card);
+        // Two databases split the data, so each job is written to only one of them.
+        const dbs = worker.outs.filter((e) => e.to.node.kind === 'db');
+        const home = dbs[item.request.key % dbs.length];
+        const ways = worker.outs.filter((e) => (e.to.node.kind === 'rpc') === card && (e.to.node.kind !== 'db' || e === home));
         if (card && ways.length === 0) return finish(fail('unreachable', worker, 'no-chain'));
         // A team that only listens needs nothing else.
         const missing = !card && this.strict && !this.strict.teams && this.missingParts(worker, item.request);

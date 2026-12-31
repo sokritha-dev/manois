@@ -93,3 +93,5 @@
 @container (max-width: 430px) { .lights { display: none; } .address { padding-inline: 8px; } .shop .page > * { padding-inline: 16px; } }
 .shop .order-number { font-size: 14px; } .shop .order-number b { color: var(--deep); }
 .shop .compared { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--leaf); }
+/* On a phone, the old and the new address do not fit next to each other. */
+@container (max-width: 520px) { .shop .url s { display: none; } }

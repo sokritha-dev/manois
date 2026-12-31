@@ -23,6 +23,8 @@ export type GoalKey = 'success' | 'p95' | 'cost' | 'jobsLeft' | 'stolen' | 'wron
 
 /** What the system must be able to do. Without this, a server may answer everything by itself. */
 export interface Needs {
+  /** There are so many questions that a rented AI model is too expensive. */
+  ownModel?: boolean;
   /** Messages wait in a waiting room. A database is only for phone numbers. */
   letters?: boolean;
   database: boolean;
@@ -141,7 +143,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       found.push({ level: 'bad', key: `private-door:${n.id}`, short: 'Closed to visitors', nodeId: n.id, title: `Visitors cannot get into ${n.name}`, why: 'It is in a private subnet, and nobody from the internet can enter that.', tries: ['Send visitors to a public part, such as a load balancer, and connect that to it.'] });
     }
     if (questions && runsCode(n) && called.includes(n) && busy.has(n.id) && !called.some((x) => reachesModel(design, x.id)) && !outs(n).some((o) => ['server', 'lb', 'gateway', 'guard'].includes(o.kind))) {
-      found.push({ level: 'bad', key: `no-model:${n.id}`, short: 'No AI model', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no AI model`, why: 'Customers ask questions, and nobody is there to answer them.', tries: [brain ? `Connect ${n.name} to ${brain.name}.` : `Add an AI model, and connect ${n.name} to it.`] });
+      found.push({ level: 'bad', key: `no-model:${n.id}`, short: 'No AI model', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no AI model`, why: 'Customers ask questions, and nobody is there to answer them.', tries: [brain ? `Connect ${n.name} to ${brain.name}.` : needs?.ownModel ? `A rented AI model costs money for each question, and you have hundreds of them every second. Add your own AI server, and connect ${n.name} to it.` : `Add an AI model, and connect ${n.name} to it.`] });
     }
     if ((n.kind === 'rpc' || n.kind === 'indexer') && !reachesChain(design, n.id)) {
       const target = n.kind === 'rpc' ? chain : node;
@@ -208,6 +210,8 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
 }
 
 interface Context {
+  /** Several teams must hear about each order. */
+  teams?: boolean;
   lease?: boolean;
   /** The full run, or the last ten seconds. */
   recent: Snapshot[];
@@ -247,6 +251,19 @@ function filesOnServers(design: Design): number {
   return share >= 20 && !design.nodes.some((n) => n.kind === 'cdn' || n.kind === 'storage') ? share : 0;
 }
 const FILES_TRY = 'Let web hosting, file storage or a CDN send the pages and photos.';
+
+/** A database that is busy with writing. Only another database helps then, not a copy of this one. */
+function writesMost(design: Design, db: DesignNode): boolean {
+  const reaches = (id: string, seen: string[] = []): boolean => id === db.id || (!seen.includes(id) && design.edges.some((e) => e.from === id && reaches(e.to, [...seen, id])));
+  let [reads, writes] = [0, 0];
+  for (const u of design.nodes.filter((x) => x.kind === 'users' && reaches(x.id))) {
+    const asks = Number(u.cfg.rps) * (1 - Number(u.cfg.staticPct) / 100);
+    const special = Math.min(1, ['feedPct', 'friendsPct', 'nearPct', 'placePct', 'askPct', 'filmPct'].reduce((a, k) => a + Number(u.cfg[k] ?? 0), 0) / 100);
+    reads += asks * (1 - special) * (Number(u.cfg.readPct) / 100) * Number(db.cfg.readMs);
+    writes += asks * (1 - special) * (1 - Number(u.cfg.readPct) / 100) * Number(db.cfg.writeMs);
+  }
+  return writes > reads * 1.5;
+}
 
 /** Why a part could not keep up. Follows the waiting to the part that causes it. */
 function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
@@ -292,17 +309,24 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
           tries: ['Put the cards in a queue. A worker of its own can wait for the blockchain.'],
         };
       }
+      // It already stops waiting early, so there are simply too many people.
+      const speeds = recent.map((x) => x.nodes[slowest.x.id]?.p95 ?? 0).filter((x) => x > 0).sort((a, b) => a - b);
+      const wasQuick = (speeds[Math.floor(speeds.length / 2)] ?? 0) > Number(slowest.x.cfg.latency) * 4;
+      const careful = slowest.x.kind === 'external' && n.cfg.breaker === true;
       if (slowest.x.kind !== 'external') {
         const root = overloaded(slowest.x, ctx, [...seen, n.id]);
         return { ...root, why: `${root.why} ${n.name} ${plural(n.name, 'waits', 'wait')} too${crashed ? `, until ${plural(n.name, 'it crashes', 'they crash')}` : ''}.` };
       }
-      return {
+      if (!careful) return {
         level: 'bad', key: `stuck:${n.id}`, short: 'Stuck waiting', nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} stuck waiting for ${slowest.x.name}`,
         why: `${slowest.x.name} takes up to ${ms(slowest.p95)} to answer. During this time, each request uses one of the ${slots} places on ${n.name} busy, until none are free${crashed ? ' and it crashes' : ''}. More servers will not fix this.`,
-        tries: ['Move that work to a queue and a worker.', 'Shorten "Stops waiting after", or turn on the circuit breaker.'],
+        // A service that is slow today will be fast again, so do not wait for it. One that is always slow needs another way.
+        tries: ((a, b) => (wasQuick ? [b, a] : [a, b]))('Move that work to a queue and a worker.', 'Shorten "Stops waiting after", or turn on the circuit breaker.'),
       };
     }
     const files = filesOnServers(design);
+    // Short waves of people who try again: more machines cost too much, and a limit helps the most.
+    const gate = design.nodes.find((x) => x.kind === 'gateway' && Number(x.cfg.limit) > limit) && design.nodes.some((x) => x.kind === 'users' && x.cfg.pattern === 'spike' && Number(x.cfg.retries) > 0 && x.cfg.backoff !== true) ? design.nodes.find((x) => x.kind === 'gateway') : undefined;
     const extra = [
       polls ? `Most of them are phones that only ask if there is any news.` : '',
       attacks > arrive * 0.2 ? `${fmt(attacks)} of them are attacks.` : '',
@@ -316,11 +340,12 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
         ? `About ${fmt(arrive)} requests a second arrive, but it can finish at most ${fmt(limit)}${copies > 1 ? ` with ${copies} copies` : ''}. ${extra}`.trim()
         : `It was busy with as many requests as it can do at once, and up to ${fmt(waiting)} requests waited in line. ${extra}`.trim(),
       tries: [
-        ...(attacks > arrive * 0.2 ? [ins.some((e) => named(design, e.from)?.kind === 'attacker') ? 'Close the direct way in: put it in a private subnet.' : 'Stop the attacks at the door, with a firewall or a limit per visitor.'] : []),
+        ...(attacks > arrive * 0.2 ? [ins.some((e) => named(design, e.from)?.kind === 'attacker') ? 'Close the direct way in: put it in a private subnet.' : design.nodes.some((x) => x.kind === 'attacker' && x.cfg.attack === 'fake') ? 'A program does this, and each time it has another address. Let every visitor show at the door that he is a person.' : 'Stop the attacks at the door, with a firewall or a limit per visitor.'] : []),
         ...(slots < 25 ? ['Rent a bigger machine, one that can do more requests at once.'] : []),
         ...(design.nodes.some((x) => x.kind === 'users' && x.cfg.pattern === 'once') ? ['For a short rush like this, use a serverless function. It has no limit of copies.'] : []),
         ...(files ? [FILES_TRY] : []),
         ...(polls ? ['Add a real-time server, so people get the news without asking.'] : []),
+        ...(gate ? [`You cannot help everybody at once. Let ${gate.name} say no a little earlier: set its limit just below what ${n.name} can do.`] : []),
         shared ? 'Add copies, or let it add them automatically.' : 'Put a load balancer in front, and add copies.',
       ],
     };
@@ -389,11 +414,12 @@ function overloaded(n: DesignNode, ctx: Context, seen: string[] = []): Finding {
       .find(([share, kind]) => Number(crowd?.cfg[share] ?? 0) > 0 && !ins.some((e) => design.edges.some((x) => x.from === e.from && named(design, x.to)?.kind === kind)));
     if (heavy) return { level: 'bad', key: `full:${n.id}`, nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} the bottleneck`, why: `${heavy[2]}${waiting >= 1 ? ` Up to ${fmt(waiting)} questions wait in line.` : ''}`, tries: [heavy[3]] };
     const direct = busy(recent, (s) => ins.reduce((a, e) => a + (named(design, e.from)?.kind === 'attacker' ? s.edges[e.id]?.rps ?? 0 : 0), 0));
+    const writes = writesMost(design, n);
     const cached = ins.some((e) => design.edges.some((x) => x.from === e.from && named(design, x.to)?.kind === 'cache'));
     return {
       level: 'bad', key: `full:${n.id}`, nodeId: n.id, title: `${n.name} ${plural(n.name, 'is', 'are')} the bottleneck`,
       why: `Everything has to wait for it. It is busy with ${Number(n.cfg.slots)} things at once, which is all it can do${waiting >= 1 ? `, and up to ${fmt(waiting)} more wait in line` : ''}.${direct > 1 ? ` About ${fmt(direct)} a second come straight from an attacker.` : ''}`,
-      tries: [...(direct > 1 ? ['Close the direct way in: put it in a private subnet.'] : []), ...(cached ? [] : ['Add a cache for data that is read often.']), 'Add read replicas if most queries are reads.', 'Give it more connections.', 'Split the data over two databases.'],
+      tries: writes ? ['Nearly all of its work is writing. A cache or a copy does not help, because every copy must write everything too. Split the data: add one more database, and connect the same parts to both.'] : [...(direct > 1 ? ['Close the direct way in: put it in a private subnet.'] : []), ...(cached ? [] : ['Add a cache for data that is read often.']), 'Add read replicas if most queries are reads.', 'Give it more connections.', 'Split the data over two databases.'],
     };
   }
   const slow = Math.max(0, ...recent.map((s) => s.nodes[n.id]?.p95 ?? 0));
@@ -436,9 +462,10 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       }
       // A second database looks like a copy, but it only takes a part of the data.
       const half = n.kind === 'db' && design.nodes.find((x) => x.kind === 'db' && x.id !== n.id && design.edges.some((a) => a.to === x.id && design.edges.some((b) => b.to === n.id && b.from === a.from)));
-      const watch = ['server', 'db', 'lb', 'gateway', 'worker'].includes(n.kind) ? ['Let Monitoring watch it, so that somebody repairs it.'] : [];
+      const watch = ['dns', 'server', 'db', 'lb', 'gateway', 'worker'].includes(n.kind) ? ['Let Monitoring watch it, so that somebody repairs it.'] : [];
       const spares = n.kind === 'server' && Number(n.cfg.copies) > 1;
-      return { ...base, title: `${n.name} stopped working`, why: `${whole && since ? `It was switched off after ${Math.max(0, Math.round(since.t / 1000) - 1)} seconds, and` : 'It is switched off, and'} ${sign ? `${sign.name} still sends everyone there` : 'nothing took over its work'}.${half ? ` ${half.name} cannot help, because it is not a copy. Two databases split the data: each one has a different part.` : ''}`, tries: [...(spares && !sign ? [] : [sign ? `Connect ${sign.name} to a place that works.` : spare ?? 'Give people a second way that does not need it.']), ...(sign ? [] : watch)] };
+      const callers = n.kind === 'worker' ? design.nodes.filter((x) => x.kind === 'server' && design.edges.some((e) => e.from === x.id && e.to === n.id)) : [];
+      return { ...base, title: `${n.name} stopped working`, why: `${whole && since ? `It was switched off after ${Math.max(0, Math.round(since.t / 1000) - 1)} seconds, and` : 'It is switched off, and'} ${sign ? `${sign.name} still sends everyone there` : 'nothing took over its work'}.${ctx.teams && callers.length ? ` And ${callers[0].name} waits for it.` : ''}${half ? ` ${half.name} cannot help, because it is not a copy. Two databases split the data: each one has a different part.` : ''}`, tries: n.kind === 'dns' && !sign ? watch : ctx.teams && callers.length ? ['Do not call each team directly. Write the news into one long list, an event stream, and let every team read it at its own speed.'] : [...(spares && !sign ? [] : [sign ? `Connect ${sign.name} to a place that works.` : spare ?? 'Give people a second way that does not need it.']), ...(sign ? [] : watch)] };
     }
     case 'stopped-waiting': {
       const from = named(design, f.from);
@@ -685,7 +712,7 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
   if (history.length < 2) return drawn;
   const recent = history.slice(-5);
   const last = recent[recent.length - 1];
-  const ctx: Context = { lease: needs?.lease, recent: whole ? history : history.slice(-10), whole, design, last, avg: (pick) => recent.reduce((a, s) => a + pick(s), 0) / recent.length };
+  const ctx: Context = { lease: needs?.lease, teams: Boolean(needs?.teams), recent: whole ? history : history.slice(-10), whole, design, last, avg: (pick) => recent.reduce((a, s) => a + pick(s), 0) / recent.length };
   const counted = failureFindings(ctx, drawn);
   const found = [...counted, ...drawn];
   for (const n of design.nodes) if (last.nodes[n.id]) found.push(...nodeFindings(n, ctx));
@@ -796,7 +823,9 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
   const structural = (f: Finding) => (STRUCTURE.some((c) => f.key?.startsWith(`${c}:`)) ? 0 : 1);
   // Theft is worse than a slow page. A slow database makes the servers in front of it look full.
   const depth = (f: Finding) => ({ attacker: 0, db: 1, external: 1 })[named(design, f.nodeId)?.kind as string] ?? 2;
-  found.sort((a, b) => rank[a.level] - rank[b.level] || (b.goals ? 1 : 0) - (a.goals ? 1 : 0) || structural(a) - structural(b) || (b.share ?? 0) - (a.share ?? 0) || depth(a) - depth(b));
+  // When enough people got an answer, a few refused ones are not the first thing to repair.
+  const minor = (f: Finding) => (whole && missed.length > 0 && !missed.includes('success') && !f.goals?.some((g) => missed.includes(g)) ? 1 : 0);
+  found.sort((a, b) => rank[a.level] - rank[b.level] || minor(a) - minor(b) || (b.goals ? 1 : 0) - (a.goals ? 1 : 0) || structural(a) - structural(b) || (b.share ?? 0) - (a.share ?? 0) || depth(a) - depth(b));
   if (found.length === 0 && total > 0) {
     const busiest = design.nodes
       .filter((n) => ['server', 'db', 'worker', 'gpu'].includes(n.kind) && last.nodes[n.id])
