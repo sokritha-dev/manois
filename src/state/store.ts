@@ -13,7 +13,7 @@ import { baseKey, builtKey, draftKey, loadProgress, saveProgress, TALE_IDS, type
 import { fromText, load, save } from './storage';
 import { signal } from '../visits';
 
-export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | 'today' | null;
+export type Panel = 'intro' | 'guess' | 'website' | 'company' | 'designs' | 'loadtest' | 'guide' | 'party' | 'today' | 'notebook' | null;
 export type PanelName = 'parts' | 'story' | 'side' | 'numbers';
 export type Panels = Record<PanelName, boolean>;
 export interface Outcome {

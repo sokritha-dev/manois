@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { goalsOf, retell, type Challenge } from '../content/challenges';
 import { buildingOf, taleOf } from '../content/tales';
 import { reminder } from '../content/again';
+import { noteOf } from '../content/notebook';
 import { differences, rivalsOf, solutionOf, type Rival } from '../content/compare';
 import { REAL_SITES } from '../content/today';
 import { served } from '../content/explain';
@@ -90,6 +91,7 @@ function Card({ challenge: c, outcome, started }: CardProps) {
               </dl>
               {grew && next && <p><b>You are moving:</b> {stages[home].name.toLowerCase()}. {stages[home].about}</p>}
               <p><b>What you learned.</b> <Plain>{c.lesson}</Plain></p>
+              {noteOf(c.id) && <p className="kept"><Icon name="check" size={16} /><span>This is in your notebook now. <button className="link" onClick={() => useStore.getState().show('notebook')}>Open it</button></span></p>}
               {c.really && <Really company={REAL_SITES[tale.id]?.company} really={c.really} note={tale.note} />}
               <Compare challenge={c} cost={outcome.cost} />
             </>

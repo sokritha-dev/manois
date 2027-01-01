@@ -51,6 +51,7 @@ function TopBar() {
         {workshop && <button onClick={() => show('designs')}>Designs</button>}
         {!workshop && <button onClick={() => show('website')}>Website</button>}
         <button className="top-more" onClick={() => show('loadtest')}>Find the limit</button>
+        <button className="top-more" onClick={() => show('notebook')}>Notebook</button>
         <button className="top-more" onClick={() => show('guide')}>Guide</button>
       </nav>
       <div className="tools">

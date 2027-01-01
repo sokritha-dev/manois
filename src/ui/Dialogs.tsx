@@ -10,6 +10,7 @@ import { REAL_SITES } from '../content/today';
 import { Guess } from './Guess';
 import { Icon } from './icons';
 import { Party } from './Milestone';
+import { Notebook } from './Notebook';
 import { PartArt } from './PartArt';
 import { Company, Intro } from './Company';
 import { Today } from './Today';
@@ -47,6 +48,7 @@ function Panel({ name }: { name: State['panel'] }) {
     case 'party': return <Dialog title="" label="Congratulations" wide><Party /></Dialog>;
     case 'today': return <Dialog title={`Your design and ${REAL_SITES[useStore.getState().progress.tale]?.company} today`} wide><Today /></Dialog>;
     case 'website': return <Dialog title="Your website" wide><Website /></Dialog>;
+    case 'notebook': return <Dialog title="My notebook" wide><Notebook /></Dialog>;
     case 'designs': return <Designs />;
     case 'company': return <Dialog title="Your company" wide><Company /></Dialog>;
     case 'loadtest': return <LoadTest />;

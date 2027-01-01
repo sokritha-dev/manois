@@ -58,6 +58,7 @@ export function ViewMenu() {
       {open && (
         <div className="view-menu" role="group" aria-label="Panels">
           <button className="phone-only nav-copy" onClick={() => go(() => show('loadtest'))}>Find the limit</button>
+          <button className="phone-only nav-copy" onClick={() => go(() => show('notebook'))}>Notebook</button>
           <button className="phone-only nav-copy" onClick={() => go(() => show('guide'))}>Guide</button>
           <button className="phone-only tidy-item" onClick={() => go(arrange)}>Tidy up</button>
           {shown.map((p) => <label key={p} className={p === 'side' ? 'only-wide' : ''}>{NAMES[p]}<input id={`view-${p}`} type="checkbox" role="switch" checked={panels[p]} onChange={(e) => togglePanel(p, e.target.checked)} /></label>)}

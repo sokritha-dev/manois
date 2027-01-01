@@ -1310,3 +1310,25 @@ test('somebody who met an idea before is first asked to remember it @phone', asy
   await page.getByRole('button', { name: 'Next hint (1 of 4)' }).click();
   await expect(page.locator('.hints li')).toHaveCount(2);
 });
+
+test('the notebook keeps what was learned, and gives nothing else away @phone', async ({ page, isMobile }) => {
+  await company(page, 'guessed-passwords');
+  await page.keyboard.press('Escape');
+  const open = async () => {
+    if (isMobile) await page.getByRole('button', { name: 'View', exact: true }).click();
+    await page.getByRole('button', { name: 'Notebook', exact: true }).filter({ visible: true }).click();
+  };
+  await open();
+  const book = page.getByRole('dialog', { name: 'My notebook' });
+  await expect(book.locator('.learned')).toHaveCount(8);
+  await expect(book.locator('.note-places li')).toHaveCount(37);
+  await expect(book).toContainText('8 of 45');
+  await expect(book).not.toContainText('Two-step');
+  expect(await book.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await book.getByLabel('Find a card').fill('database same');
+  await expect(book.locator('.learned')).toHaveCount(1);
+  await expect(book.locator('.learned h4')).toHaveText('Caching');
+  await book.getByRole('button', { name: 'Play chapter 8 again: The daily deal' }).click();
+  await expect(book).toHaveCount(0);
+  await expect(page.locator('.mission, .closed-panels, [role=dialog], dialog').first()).toBeVisible();
+});

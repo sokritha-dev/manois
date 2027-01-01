@@ -27,8 +27,11 @@ export const chapterPath = (c: Challenge, step: Step): string =>
   `/play/${c.tale}/${String(taleOf(c).chapters.indexOf(c) + 1).padStart(2, '0')}-${c.id}/${step}`;
 
 /** Tells which chapters are too hard. Each step is told only once in a browser. Gives the address, or null when it was told before. */
-export function signal(c: Challenge, step: Step): string | null {
-  const path = chapterPath(c, step);
+export const signal = (c: Challenge, step: Step): string | null => once(chapterPath(c, step));
+/** Somebody looked into the notebook. Tells if it is useful. */
+export const openedNotebook = (): string | null => once('/notebook');
+
+function once(path: string): string | null {
   const told = load<string[]>('told', []);
   if (told.includes(path)) return null;
   save('told', [...told, path]);
