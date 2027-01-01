@@ -3,7 +3,7 @@
 - **Date:** 2027-01-01
 - **Verdict:** adapt
 - **Ask from:** Claude, and Sokritha said to look into it
-- **Outcome:** pending
+- **Outcome:** pending. Compare `/solution` and `/solved` of the repeated chapters on 2027-02-01.
 
 ## Claim
 
@@ -60,4 +60,5 @@ own. Inside PineGo, only 3 chapters repeat an idea. The groups were made by hand
 
 Adapt. Take no hint away. When a player has solved a chapter with the same idea
 before, show one reminder in front of the hints: "You had this problem before,
-in …. What helped there?" All old hints stay behind it. Not built yet.
+in …. What helped there?" All old hints stay behind it. Built on 2027-01-01
+in `src/content/again.ts`.

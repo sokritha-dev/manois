@@ -2,10 +2,11 @@ import { signal } from '../visits';
 import { useEffect, useRef, useState } from 'react';
 import { goalsOf, retell, type Challenge } from '../content/challenges';
 import { buildingOf, taleOf } from '../content/tales';
+import { reminder } from '../content/again';
 import { differences, rivalsOf, solutionOf, type Rival } from '../content/compare';
 import { REAL_SITES } from '../content/today';
 import { served } from '../content/explain';
-import { carried, openChapter, useStore } from '../state/store';
+import { carried, openChapter, solvedAnywhere, useStore } from '../state/store';
 import { Building } from './Building';
 import { money, ms } from './format';
 import { Icon } from './icons';
@@ -28,6 +29,8 @@ type CardProps = Pick<ReturnType<typeof useStore.getState>, 'outcome'> & {
 
 function Card({ challenge: c, outcome, started }: CardProps) {
   const [hints, setHints] = useState(0);
+  // Somebody who met the idea before is first asked to remember it. All other hints come after that.
+  const [all] = useState(() => [reminder(c, solvedAnywhere()) ?? [], c.hints].flat());
   const tale = taleOf(c);
   const { stages } = tale;
   const index = tale.chapters.indexOf(c);
@@ -55,11 +58,11 @@ function Card({ challenge: c, outcome, started }: CardProps) {
           <p><Plain>{c.story}</Plain></p>
           <ul className="goals">{goals.map((g) => <li key={g}><Icon name="target" size={15} />{g}</li>)}</ul>
           {!started && <p className="quiet">{index < 2 ? 'Click a part in the list to add it. To connect it, drag from a dot to the other part. Then press "Run the test".' : 'Change the design, then press "Run the test". If it fails, you will see why.'}</p>}
-          {hints > 0 && <ol className="hints">{c.hints.slice(0, hints).map((h) => <li key={h}><Plain>{h}</Plain></li>)}</ol>}
-          <Words chapter={c} text={[c.story, ...c.hints.slice(0, hints)].join(' ')} />
+          {hints > 0 && <ol className="hints">{all.slice(0, hints).map((h) => <li key={h}>{c.hints.includes(h) ? <Plain>{h}</Plain> : h}</li>)}</ol>}
+          <Words chapter={c} text={[c.story, ...all.slice(0, hints).filter((h) => c.hints.includes(h))].join(' ')} />
           <div className="row">
-            {hints < c.hints.length
-              ? <button onClick={() => setHints(hints + 1)}>{hints ? `Next hint (${hints} of ${c.hints.length})` : 'Give me a hint'}</button>
+            {hints < all.length
+              ? <button onClick={() => setHints(hints + 1)}>{hints ? `Next hint (${hints} of ${all.length})` : 'Give me a hint'}</button>
               : <button onClick={showSolution}>Show a solution</button>}
             <button className="link" onClick={() => useStore.getState().show('website')}>Visit the website</button>
             <button className="link" onClick={() => openChapter(c.id, 'fresh')}>Start over</button>

@@ -565,6 +565,9 @@ export function openLab(design?: Design): void {
   useStore.getState().open(ready);
 }
 
+/** The solved chapters of all stories together. */
+export const solvedAnywhere = (): string[] => TALE_IDS.flatMap((tale) => (tale === useStore.getState().progress.tale ? useStore.getState().progress : loadProgress(tale)).solved);
+
 export const isFinished = (p: Progress): boolean => TALES[p.tale].chapters.every((c) => p.solved.includes(c.id));
 
 /** The chapter to continue with, or null when the whole story is done. */

@@ -1288,3 +1288,25 @@ test('the address of the shop fits on a phone @phone', async ({ page }) => {
   await expect(url).toBeVisible();
   expect(await url.evaluate((e) => [...e.children].concat(e).every((x) => x.scrollWidth <= x.clientWidth + 1 || getComputedStyle(x).display === 'inline'))).toBe(true);
 });
+
+test('somebody who met an idea before is first asked to remember it @phone', async ({ page }) => {
+  const hint = async () => {
+    const closed = page.getByRole('button', { name: 'Show story and goals' });
+    if (await closed.count()) await closed.click();
+    await page.getByRole('button', { name: 'Give me a hint' }).click();
+    return page.locator('.hints li').first();
+  };
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('system-playground:netkon:solved', JSON.stringify(['film-by-post'])));
+  await company(page, 'photos');
+  await page.keyboard.press('Escape');
+  await expect(await hint()).toContainText('Look at the line to your web hosting');
+  // The daily deal and the front page of NetKon have the same answer.
+  await page.goto('/?other');
+  await page.evaluate(() => localStorage.setItem('system-playground:netkon:solved', JSON.stringify(['same-front-page'])));
+  await company(page, 'same-page');
+  await page.keyboard.press('Escape');
+  await expect(await hint()).toContainText('You had a problem like this before, in the story of NetKon, chapter 10, "The front page". What helped there?');
+  await page.getByRole('button', { name: 'Next hint (1 of 4)' }).click();
+  await expect(page.locator('.hints li')).toHaveCount(2);
+});
