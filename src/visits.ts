@@ -23,7 +23,7 @@ export function visit(tale: TaleId | null): void {
 export type Step = 'started' | 'solved' | 'solution';
 
 /** Chapters that came after the counting began on 2026-12-31. They stand as 32a, 32b, so the others keep the address that is counted already. */
-const LATER = ['one-big-program'];
+const LATER = ['one-big-program', 'my-orders'];
 
 /** Such as /play/pinego/07-photos/solved. The number is for people who read the list. */
 export const chapterPath = (c: Challenge, step: Step): string => {

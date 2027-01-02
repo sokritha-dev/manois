@@ -42,6 +42,7 @@ export const NOTEBOOK: { title: string; notes: Record<string, Note> }[] = [
     'three-teams': { name: 'Publish and subscribe', see: 'Only one of the teams hears about each order', why: 'A queue gives each message to one reader.', helped: 'An event stream, where every reader gets every message' },
     'second-city': { name: 'Availability zones', see: 'A whole building stops', why: 'All servers were in the same place.', helped: 'Servers in a second building, and DNS that sends people there' },
     'one-big-program': { name: 'Microservices', see: 'A mistake in a page that few people use stops everything', why: 'All the code is one program (a monolith), so it stops together.', helped: 'A server of its own for this one job' },
+    'my-orders': { name: 'N+1 problem', see: 'A page with a list is slow, and it stops when another service stops', why: 'It asks the other service once for each line of the list.', helped: 'A copy of the names, which hears about changes from the event stream' },
   } },
   { title: 'Somebody attacks', notes: {
     'guessed-passwords': { name: 'Two-step sign-in', see: 'Somebody tries thousands of passwords', why: 'Sooner or later, one of them is right.', helped: 'Two-step sign-in, so that a password is not enough' },

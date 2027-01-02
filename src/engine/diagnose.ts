@@ -69,6 +69,11 @@ function reachedFrom(design: Design, from: string[]): Set<string> {
 /** Parts that other companies run, out on the internet. */
 const abroad = (n: DesignNode) => n.kind === 'external' || n.kind === 'model';
 
+/** A server with only one job, such as the reports, never sees an order. */
+const takesOrders = (n: DesignNode) => (n.cfg.runs ?? 'all') === 'all';
+/** True when the product server tells this one about every change. */
+const hearsNames = (design: Design, id: string) => design.edges.some((e) => e.from === id && named(design, e.to)?.kind === 'stream' && design.edges.some((x) => x.to === e.to && named(design, x.from)?.cfg.runs === 'products'));
+
 export function checkDesign(design: Design, needs?: Needs): Finding[] {
   const found: Finding[] = [];
   const byId = new Map(design.nodes.map((n) => [n.id, n]));
@@ -121,7 +126,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       const nat = outs(n).find((o) => o.kind === 'nat');
       found.push({ level: 'bad', key: `no-way-out:${n.id}`, short: 'No way out', nodeId: n.id, title: `${n.name} cannot reach ${target.name}`, why: 'It is in a private subnet. A private subnet has no way to the internet.', tries: [nat ? `Connect ${nat.name} to ${target.name}.` : `Add a NAT gateway. Connect ${n.name} to it, and connect it to ${target.name}.`] });
     }
-    if (n.cfg.runs !== 'reports' && needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
+    if (takesOrders(n) && needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
       found.push({ level: 'bad', key: `no-teams:${n.id}`, short: 'Tells nobody', nodeId: n.id, title: `${n.name} ${plural(n.name, 'tells', 'tell')} nobody about new orders`, why: 'The orders are saved, but no team hears about them.', tries: ['Add an event stream, and connect the teams to it.'] });
     }
     if (n.kind === 'live' && outs(n).length === 0) {
@@ -142,14 +147,14 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
     if (n.cfg.private === true && ins(n).some((i) => i.kind === 'users' || i.kind === 'dns')) {
       found.push({ level: 'bad', key: `private-door:${n.id}`, short: 'Closed to visitors', nodeId: n.id, title: `Visitors cannot get into ${n.name}`, why: 'It is in a private subnet, and nobody from the internet can enter that.', tries: ['Send visitors to a public part, such as a load balancer, and connect that to it.'] });
     }
-    if (questions && runsCode(n) && called.includes(n) && busy.has(n.id) && !called.some((x) => reachesModel(design, x.id)) && !outs(n).some((o) => ['server', 'lb', 'gateway', 'guard'].includes(o.kind))) {
+    if (questions && runsCode(n) && called.includes(n) && busy.has(n.id) && !called.some((x) => reachesModel(design, x.id)) && !outs(n).some((o) => takesOrders(o) && ['server', 'lb', 'gateway', 'guard'].includes(o.kind))) {
       found.push({ level: 'bad', key: `no-model:${n.id}`, short: 'No AI model', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no AI model`, why: 'Customers ask questions, and nobody is there to answer them.', tries: [brain ? `Connect ${n.name} to ${brain.name}.` : needs?.ownModel ? `A rented AI model costs money for each question, and you have hundreds of them every second. Add your own AI server, and connect ${n.name} to it.` : `Add an AI model, and connect ${n.name} to it.`] });
     }
     if ((n.kind === 'rpc' || n.kind === 'indexer') && !reachesChain(design, n.id)) {
       const target = n.kind === 'rpc' ? chain : node;
       found.push({ level: 'bad', key: `nothing-behind:${n.id}`, short: 'Nothing behind it', nodeId: n.id, title: `${n.name} cannot reach a blockchain`, why: n.kind === 'rpc' ? 'It is a door, and there is nothing behind it.' : 'It has nothing to read and put in order.', tries: [target ? `Connect it to ${target.name}.` : n.kind === 'rpc' ? 'Add a blockchain, and connect it.' : 'Connect it to a blockchain node.'] });
     }
-    if (cards && runsCode(n) && called.includes(n) && busy.has(n.id) && !talks(n) && !outs(n).some((o) => ['server', 'lb', 'gateway'].includes(o.kind))) {
+    if (cards && runsCode(n) && called.includes(n) && busy.has(n.id) && !talks(n) && !outs(n).some((o) => takesOrders(o) && ['server', 'lb', 'gateway'].includes(o.kind))) {
       const sends = outs(n).some((o) => ['rpc', 'queue', 'worker'].includes(o.kind) && reachesChain(design, o.id));
       const looks = outs(n).some((o) => ['rpc', 'indexer'].includes(o.kind) && reachesChain(design, o.id));
       // One server that knows the way is enough.
@@ -168,7 +173,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
     const chatOnly = runsCode(n) && reachesModel(design, n.id) && called.some((x) => x !== n && !reachesModel(design, x.id));
     if (needs && !chatOnly && !onlyFiles && (runsCode(n) || (n.kind === 'worker' && !needs.teams)) && ins(n).length > 0) {
       const next = outs(n);
-      const passesOn = n.kind === 'server' && next.some((o) => ['server', 'lb', 'gateway'].includes(o.kind));
+      const passesOn = n.kind === 'server' && next.some((o) => takesOrders(o) && ['server', 'lb', 'gateway'].includes(o.kind));
       const later = runsCode(n) && (has(next, 'queue') || has(next, 'worker')) && !needs.teams;
       // Messages wait in a room of their own. A database is only for the phone numbers of everybody.
       const book = needs.letters && users.some((x) => Number(x.cfg.friendsPct) > 0);
@@ -185,7 +190,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
         found.push({ level: 'bad', key: `no-database:${n.id}`, short: 'No database', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no database`, why, tries: [database ? `Connect ${n.name} to ${database.name}.` : `Add a database, and connect ${n.name} to it.`] });
       }
       const wayOut = has(next, 'external') || next.some((o) => o.kind === 'nat' && has(outs(o), 'external'));
-      if (needs.outside && n.cfg.runs !== 'reports' && !passesOn && !later && !wayOut) {
+      if (needs.outside && takesOrders(n) && !passesOn && !later && !wayOut) {
         const name = outside?.name ?? needs.outside;
         const nat = next.find((o) => o.kind === 'nat');
         found.push({
@@ -194,6 +199,10 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
           tries: [outside ? `Connect ${(nat ?? n).name} to ${name}.` : `Add ${name} from the parts list, and connect ${(nat ?? n).name} to it.`],
         });
       }
+    }
+    if (n.kind === 'server' && n.cfg.names === 'copy' && !hearsNames(design, n.id)) {
+      const goods = design.nodes.find((x) => x.cfg.runs === 'products');
+      found.push({ level: 'bad', key: `slow:names:${n.id}`, short: 'The copy is empty', nodeId: n.id, title: `The copy on ${n.name} stays empty`, why: 'Nobody tells it the names, so it still asks for each one.', tries: [`When a name changes, ${goods?.name ?? 'the product server'} should tell everybody who wants to know. You already have a part for news like this.`] });
     }
     if (n.kind === 'server') {
       const callers = ins(n);
@@ -449,6 +458,9 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
   switch (f.cause) {
     case 'old-address': return { ...base, short: 'Old address', title: `${n.name} still use the old address`, why: 'It was switched off after 20 seconds. They know only your new name now. But no part tells them the address for it.', tries: [design.nodes.some((x) => x.kind === 'dns') ? `Connect ${n.name} to the DNS.` : `Add DNS, which is like a phone book for names. Connect ${n.name} to it.`] };
     case 'switched-off': {
+      if (n.cfg.runs === 'products') {
+        return { ...base, title: `"My orders" stops when ${n.name} stops`, why: 'The product team works on its server, and nobody can say for how long. Each page with old orders needs an answer from it, so none of them opens.', tries: ['The names of products change perhaps once a month. Does the page really have to ask for them each time?'] };
+      }
       const monkey = design.nodes.find((x) => x.kind === 'monkey' && design.edges.some((e) => e.from === x.id && e.to === n.id));
       if (monkey) return { ...base, title: `${monkey.name} switches off ${n.name}`, why: `Every ${Number(monkey.cfg.every)} seconds it switches off one machine, and that machine is away for about 12 seconds. ${n.kind === 'server' ? `With only ${Number(n.cfg.copies)} ${Number(n.cfg.copies) === 1 ? 'copy' : 'copies'}, each one that is missing hurts many people.` : 'Nothing takes over its work.'}`, tries: [n.kind === 'server' ? 'Run more copies, so that one of them is not important.' : 'Give it a copy that can take over.', ...(n.kind === 'server' ? ['Let the load balancer check more often if a server is alive.'] : [])] };
       const shared = design.edges.some((e) => e.to === n.id && design.nodes.find((x) => x.id === e.from)?.kind === 'lb');
@@ -489,6 +501,10 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       if (!safe.cfg.locked) return { ...base, title: `Criminals locked ${safe.name} too`, why: `They looked for your backups first. ${safe.name} can be changed by anyone who is inside, so now it is as useless as ${n.name}.`, tries: [`Turn on "Locked copies" on ${safe.name}.`] };
       if (n.cfg.private !== true) return { ...base, title: `Criminals locked ${n.name}, again and again`, why: `You put the copy back each time, but ${n.name} is still open to the internet. They come back through the same door.`, tries: [`Turn on "Private subnet" on ${n.name}.`] };
       return { ...base, title: `${n.name} had to be restored`, why: `Criminals locked it. For 4 seconds nothing worked, until the copy from ${safe.name} was back.`, tries: ['This is normal. You paid them nothing.'] };
+    }
+    case 'no-names': {
+      const goods = design.nodes.find((x) => x.cfg.runs === 'products');
+      return { ...base, short: 'No names', title: `${n.name} does not know the names of the products`, why: 'An old order only has the numbers of its products. Without names, the page "My orders" cannot be shown.', tries: [goods ? `Connect ${n.name} to ${goods.name}, or find another way to get the names.` : 'Start over. The product server is part of the story.'] };
     }
     case 'bad-page': {
       const own = design.nodes.find((x) => x.kind === 'server' && x.cfg.runs === 'reports');
@@ -655,7 +671,7 @@ function costFinding(ctx: Context, goal: number, reached: number): Finding {
     const mean = (pick: (s: Snapshot['nodes'][string]) => number) => seen.reduce((a, s) => a + pick(s), 0) / Math.max(1, seen.length);
     return { n, cost: monthlyCost(n.kind, n.cfg, Math.max(1, mean((s) => s.total))) + mean((s) => s.spend), used: mean((s) => s.utilization), rps: mean((s) => s.rps), total: Math.round(mean((s) => s.total)) };
   }).sort((a, b) => b.cost - a.cost);
-  const unused = parts.find((p) => p.cost > 0 && p.rps === 0 && p.n.kind !== 'attacker' && !TOOLS.includes(p.n.kind) && !(p.n.kind === 'gpu' && design.nodes.some((n) => n.kind === 'model')) && p.cost > (reached - goal) * 0.5);
+  const unused = parts.find((p) => p.cost > 0 && p.rps === 0 && p.n.kind !== 'attacker' && !TOOLS.includes(p.n.kind) && p.n.cfg.runs !== 'products' && !(p.n.kind === 'gpu' && design.nodes.some((n) => n.kind === 'model')) && p.cost > (reached - goal) * 0.5);
   const top = unused ?? parts[0];
   if (top.n.kind === 'model') {
     const size = String(top.n.cfg.size);
@@ -744,6 +760,14 @@ export function diagnose(design: Design, history: Snapshot[], options: Options =
   };
   const loaded = (f: Finding) => /^(full|stuck|slow):/.test(f.key ?? '');
   if (goals && reached) {
+    const asks = design.nodes.find((n) => n.kind === 'server' && takesOrders(n) && n.cfg.names !== 'list' && !(n.cfg.names === 'copy' && hearsNames(design, n.id)) && design.edges.some((e) => e.from === n.id && named(design, e.to)?.cfg.runs === 'products'));
+    if (missed.includes('p95') && asks && Number(users?.cfg.historyPct) >= 5 && !found.some((f) => f.key === `slow:names:${asks.id}`)) {
+      found.push({
+        level: 'bad', key: `slow:names:${asks.id}`, short: 'Asks 20 times', nodeId: asks.id, title: `${asks.name} asks 20 times for one page`, goals: ['p95'],
+        why: 'The page "My orders" shows 20 orders. For each of them, it asks for the name of the product, and waits for the answer before it asks again. Each answer is quick, but 20 of them are slow.',
+        tries: ['A faster server only helps a little. Ask fewer times. Look at the settings of the server that asks.'],
+      });
+    }
     if (missed.includes('p95') && !because('p95', (f) => (reached.ok ? loaded(f) : f.share !== undefined))) found.push(slowFinding(ctx, goals.p95, reached.p95));
     if (missed.includes('cost') || (!whole && reached.cost > goals.cost)) found.push({ ...costFinding(ctx, goals.cost, reached.cost), level: whole ? 'bad' : 'warn' });
   }

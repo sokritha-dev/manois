@@ -29,7 +29,7 @@ other addresses stay the same.
 ### G3 — Every chapter works
 
 - **Metric:** chapters that a player can solve in the real page, out of all chapters
-- **Baseline:** 108 of 108, measured 2026-12-31. 109 of 109 on 2027-01-02, with "The page that stops the shop"
+- **Baseline:** 108 of 108, measured 2026-12-31. 110 of 110 on 2027-01-02, with PineGo 33 and 34
 - **Target:** all of them at every push (a standard)
 - **Guardrail:** the start of each chapter still fails for the reason that its story tells
 - **Method:** `npm test` for the design of every chapter, and `npm run test:e2e` for the page

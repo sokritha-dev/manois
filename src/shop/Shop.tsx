@@ -272,7 +272,7 @@ export function Shop({ name, chapter, show, weather }: { name: string; chapter: 
 
             <footer>
               <div><b>{name}</b><p>The old market, stall 12. Every day from 6 to 11.</p></div>
-              {has('machine-dies') && <div><b>Help</b><p>Delivery and returns</p><p>Talk to us</p></div>}
+              {has('machine-dies') && <div><b>Help</b><p>Delivery and returns</p><p>Talk to us</p>{has('my-orders') && <p className={mark('my-orders').trim()}>My orders</p>}</div>}
               {has('month-end') && <div className={mark('month-end').trim()}><b>Offices</b><p>One invoice a month</p><button type="button" className="quiet" onClick={() => say('Your invoice for December is ready')}>Open my invoice</button></div>}
               {has('in-the-dark') && <div className={`light${mark('in-the-dark')}`}><b>Shop status</b><p><i />Everything works</p></div>}
               {has('back-door') && <div className={mark('back-door').trim()}><b>Partners</b><p>Farmer sign-in</p><p>Driver sign-in</p>{has('one-big-program') && <p className={mark('one-big-program').trim()}>Sales for farmers</p>}</div>}

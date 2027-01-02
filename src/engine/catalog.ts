@@ -49,7 +49,7 @@ export const CATALOG: Record<Kind, Part> = {
     careful: 'Users give up when an answer takes too long, but your servers keep doing the work they no longer want.',
     sendsTo: ['dns', ...APP, 'storage', 'live', 'box'],
     defaults: {
-      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10, filmPct: 0, feedPct: 0, friendsPct: 0, starPct: 0, farPct: 0, nearPct: 0, placePct: 0, reportPct: 0, rides: false, offPct: 0, dropPct: 0, chats: 0, groupPct: 0, phones: 0, rumours: 0, stubborn: false,
+      rps: 200, pattern: 'steady', readPct: 90, staticPct: 0, timeout: 3000, retries: 0, backoff: true, keys: 10000, askPct: 0, watchers: 0, chainPct: 0, sendPct: 10, filmPct: 0, feedPct: 0, friendsPct: 0, starPct: 0, farPct: 0, nearPct: 0, placePct: 0, reportPct: 0, historyPct: 0, rides: false, offPct: 0, dropPct: 0, chats: 0, groupPct: 0, phones: 0, rumours: 0, stubborn: false,
     },
     fields: [
       { key: 'rps', type: 'number', label: 'Requests per second', min: 1, max: 10000, step: 1, log: true, help: 'How much traffic arrives at the busiest moment of the pattern.' },
@@ -73,6 +73,7 @@ export const CATALOG: Record<Kind, Part> = {
       { key: 'friendsPct', type: 'number', label: 'Friends of friends', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the other requests, the share that asks: which people do my friends know?' },
       { key: 'starPct', type: 'number', label: 'Posts by stars', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of everything that is written, the share that comes from somebody with millions of followers.' },
       { key: 'farPct', type: 'number', label: 'People far away', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'The share of people who live on the other side of the world. Each question of theirs travels for 250 ms.' },
+      { key: 'historyPct', type: 'number', label: 'Old orders', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the requests that only read, the share that opens the page with the last twenty orders.' },
       { key: 'reportPct', type: 'number', label: 'Reports', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the requests that only read, the share that opens a page with a report.' },
       { key: 'nearPct', type: 'number', label: 'Who is near me?', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'Of the requests that are not files, the share that asks which drivers are close.' },
       { key: 'placePct', type: 'number', label: 'I am here', min: 0, max: 100, step: 1, unit: '%', special: true, help: 'The share of requests in which the phone of a driver only says where it is.' },
@@ -148,12 +149,16 @@ export const CATALOG: Record<Kind, Part> = {
     sendsTo: ['server', 'lb', 'gateway', 'cache', 'db', 'queue', 'stream', 'worker', 'storage', 'nat', 'external', 'model', 'gpu', 'vector', 'guard', 'rpc', 'indexer', 'chain', 'feed', 'graph', 'geo', 'inbox'],
     defaults: {
       copies: 1, slots: 50, ms: 20, line: 200, autoscale: false, maxCopies: 6, target: 70, boot: 6,
-      depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true, place: 'home', repair: false, hold: false, payOnce: false, surge: false, supply: 0, ack: false, inOrder: false, calm: false, sealed: false, forward: 'all', runs: 'all',
+      depTimeout: 5000, breaker: false, crash: true, safeQueries: true, twoStep: false, leastAccess: true, private: false, https: true, place: 'home', repair: false, hold: false, payOnce: false, surge: false, supply: 0, ack: false, inOrder: false, calm: false, sealed: false, forward: 'all', runs: 'all', names: 'each',
     },
     fields: [
       {
         key: 'runs', type: 'choice', label: 'What runs here', special: true, help: 'Your program can stay in one piece, or a team can take one job out of it. A load balancer looks at the address of the page, such as /reports, and sends it to the right server.',
-        options: [{ value: 'all', label: 'The whole shop' }, { value: 'reports', label: 'Only the reports' }],
+        options: [{ value: 'all', label: 'The whole shop' }, { value: 'reports', label: 'Only the reports' }, { value: 'products', label: 'Only the products', special: true }],
+      },
+      {
+        key: 'names', type: 'choice', label: 'Names for the page "My orders"', special: true, when: { key: 'runs', is: 'all' }, help: 'An order only knows the numbers of its products. A copy of the names is quick, but somebody has to tell it when a name changes.',
+        options: [{ value: 'each', label: 'Ask for each name' }, { value: 'list', label: 'Ask once for all names' }, { value: 'copy', label: 'Keep a copy of the names here' }],
       },
       { key: 'copies', type: 'number', label: 'Copies', min: 1, max: 12, step: 1, help: 'How many of the same server are always on. More than one needs a load balancer in front.' },
       { key: 'slots', type: 'number', label: 'Requests at once', min: 5, max: 200, step: 5, help: 'How many requests one copy works on at the same time. Bigger servers cost more.' },

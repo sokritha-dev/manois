@@ -141,7 +141,7 @@ function Inspector({ node }: { node: DesignNode }) {
         <section>
           <h3>Settings</h3>
           {shown.map((f) => (
-            <FieldRow key={f.key} id={`set-${f.key}`} field={challenge && f.type === 'choice' ? { ...f, options: f.options.filter((o) => !o.special || challenge.tale === 'friendbook') } : f} value={node.cfg[f.key]} locked={!!challenge && !isFree(challenge, node.kind, f.key)} onChange={(v) => setConfig(node.id, f.key, v)} />
+            <FieldRow key={f.key} id={`set-${f.key}`} field={challenge && f.type === 'choice' ? { ...f, options: f.options.filter((o) => !o.special || challenge.tale === 'friendbook' || o.value === node.cfg[f.key]) } : f} value={node.cfg[f.key]} locked={!!challenge && !isFree(challenge, node.kind, f.key)} onChange={(v) => setConfig(node.id, f.key, v)} />
           ))}
           {fields.some((f) => f.advanced) && <button className="link" onClick={() => setAll(!all)}>{all ? 'Show fewer settings' : 'Show all settings'}</button>}
         </section>

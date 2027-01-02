@@ -163,6 +163,11 @@ const FEATURES: Record<string, Feature> = {
     why: 'Farmers want to know how much fruit they sold. So they get a page with their numbers.',
     means: 'This page adds up thousands of orders. It is a small piece of the big program that also takes the orders.',
   },
+  'my-orders': {
+    name: 'My orders',
+    why: 'Customers often want the same fruit again. So they can look at their last 20 orders.',
+    means: 'The orders are in your big program, and the names of the products are with another team.',
+  },
   'opening-night': {
     name: 'New Year gifts',
     why: 'For Khmer New Year, people can send a gift box to anyone in the country.',

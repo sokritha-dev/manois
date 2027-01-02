@@ -204,7 +204,7 @@ describe('nothing disappears between two chapters', () => {
   it('puts no part of the answer on the floor', () => {
     // People, attackers and other companies come with the story. So do the teams and the sensors, which are the problem and not the answer.
     // The blockchain belongs to nobody, so the partners bring it, like the bank.
-    const story = ['kitchen', 'drivers', 'books', 'sensors'];
+    const story = ['kitchen', 'drivers', 'books', 'sensors', 'goods'];
     for (let i = 0; i < CHALLENGES.length; i++) {
       const had = i ? CHALLENGES[i - 1].solution().nodes.map((n) => n.id) : [];
       const given = CHALLENGES[i].start().nodes.filter((n) => !had.includes(n.id) && !['users', 'attacker', 'external'].includes(n.kind) && !(n.id === 'chain' && CHALLENGES[i].id === 'club-card') && !story.includes(n.id));

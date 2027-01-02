@@ -86,6 +86,7 @@ export type Cause =
   | 'data-lost' // somebody deleted the data
   | 'held-for-ransom' // criminals locked the data
   | 'bad-release' // a new version of the code is broken
+  | 'no-names' // a page needs the names of the products, and nobody can tell them
   | 'bad-page' // one page has a mistake, and it stops the whole program that it is in
   | 'no-driver' // more people want a ride than there are free drivers
   | 'photos-full' // a file host cannot look up more photos

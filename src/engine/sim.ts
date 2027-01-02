@@ -18,6 +18,10 @@ interface Request {
   work?: number;
   /** Opens the page with the reports. */
   report?: boolean;
+  /** Opens the page with the last twenty orders. */
+  history?: boolean;
+  /** One server asks another one for the names of products. */
+  names?: boolean;
   /** True for reports from machines. No team waits for those. */
   quiet?: boolean;
   /** Written by somebody with millions of followers. */
@@ -219,6 +223,9 @@ const SNAPSHOT_MS = 1000;
 const HISTORY = 180;
 const CRASH_AFTER_MS = 5000;
 const RESTART_MS = 8000;
+/** How many orders stand on the page "My orders", and the work for one name and for all of them in one answer. */
+const OLD_ORDERS = 20;
+const NAME_WORK = { one: 0.3, all: 0.5 };
 /** A report has to add up many orders. */
 const REPORT_WORK = 4;
 const SCALE_DOWN_AFTER_MS = 4000;
@@ -1284,7 +1291,11 @@ export class Simulation {
       const store = special && to(special)[0];
       if (store) return this.dependency(part, store, request, done);
       if (request.kind === 'read' && part.wipedUntil > this.now && !to('db').length) return done(fail('error', part, 'forgotten'));
+      // It has all the products in its memory.
+      if (request.names) return done(good(part));
+      if (request.history && part.cfg.runs === 'all') steps.push((next) => this.names(part, (r) => (r.outcome === 'ok' ? next() : done(r))));
       for (const edge of part.outs) {
+        if (edge.to.cfg.runs === 'products') continue;
         if (edge.to.node.kind === 'server' || edge.to.node.kind === 'lb' || edge.to.node.kind === 'gateway') {
           steps.push(must(edge));
         }
@@ -1357,6 +1368,20 @@ export class Simulation {
     run(0);
   }
 
+  /** An order only knows the numbers of its products. The names are on the product server, or in a copy that hears about every change. */
+  private names(part: Part, done: Done): void {
+    const news = part.outs.filter((e) => e.to.node.kind === 'stream').map((e) => e.to);
+    if (part.cfg.names === 'copy' && news.some((s) => s.ins.some((x) => x.cfg.runs === 'products'))) return done(good(part));
+    const edges = part.outs.filter((e) => e.to.cfg.runs === 'products');
+    if (!edges.length) return done(fail('unreachable', part, 'no-names'));
+    const once = part.cfg.names === 'list';
+    const ask = (left: number) => {
+      const request: Request = { kind: 'read', key: 0, visitor: 0, names: true, work: once ? NAME_WORK.all : NAME_WORK.one };
+      this.dependency(part, edges[part.turn++ % edges.length], request, (r) => (r.outcome !== 'ok' || left === 1 ? done(r) : ask(left - 1)));
+    };
+    ask(once ? 1 : OLD_ORDERS);
+  }
+
   /** Asks again and again in the background, until the value is right. Only a circuit breaker can stop it. */
   private repair(part: Part, db: Edge, cache: Edge | undefined, request: Request): void {
     if (part.repairing >= REPAIRS) return;
@@ -1376,6 +1401,9 @@ export class Simulation {
     if (edges.length < 2) return edges;
     const lines = edges.filter((e) => e.to.node.kind === 'live');
     if (lines.length) edges = request.kind === 'watch' ? lines : edges.filter((e) => !lines.includes(e));
+    // The product server talks only to other servers. Visitors do not go there.
+    const shops = edges.filter((e) => e.to.cfg.runs !== 'products');
+    if (shops.length) edges = shops;
     const reports = edges.filter((e) => e.to.cfg.runs === 'reports');
     if (reports.length) {
       if (request.report) return reports;
@@ -1534,7 +1562,7 @@ export class Simulation {
   /** What this part needs for a request, and does not have. */
   private missingParts(part: Part, request: Request): 'no-database' | 'no-outside' | null {
     const has = (...kinds: DesignNode['kind'][]) => part.outs.some((e) => kinds.includes(e.to.node.kind));
-    if (part.node.kind === 'server' && has('server', 'lb', 'gateway')) return null; // the next service answers
+    if (part.node.kind === 'server' && part.outs.some((e) => ['server', 'lb', 'gateway'].includes(e.to.node.kind) && e.to.cfg.runs !== 'products')) return null; // the next service answers
     if (this.strict!.memory && part.node.kind === 'server') return null;
     if (request.kind === 'feed' && has('feed')) return null;
     if (request.kind === 'friends' && has('graph')) return null;
@@ -1790,7 +1818,7 @@ export class Simulation {
     const share = (key: string) => kind === 'write' && num(cfg, key) > 0 && this.random.next() * 100 < num(cfg, key);
     const off = share('offPct');
     const letter = { off, drops: !off && share('dropPct'), group: share('groupPct'), chat: kind === 'write' && num(cfg, 'chats') > 0 ? this.random.int(num(cfg, 'chats')) : undefined };
-    this.attempt(part, { ...letter, kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1) * (report ? REPORT_WORK : 1), report, quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
+    this.attempt(part, { ...letter, kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1) * (report ? REPORT_WORK : 1), report, history: kind === 'read' && !report && (visitor * 37) % 100 < num(cfg, 'historyPct'), quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
   }
 
   private attempt(part: Part, request: Request, started: number, tries: number): void {

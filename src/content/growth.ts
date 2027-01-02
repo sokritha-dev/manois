@@ -80,6 +80,7 @@ export function recognise(design: Design, needed: string[]): Design | null {
   const goes = (from: string | undefined, to: string | undefined) => c.design.edges.some((e) => e.from === from && e.to === to);
   const free = (kind: Kind, test: (n: DesignNode) => boolean = () => true) => nodes.find((n) => n.kind === kind && !KNOWN.has(n.id) && test(n));
   const leadsTo = (n: DesignNode, ...kinds: Kind[]) => nodes.some((x) => kinds.includes(x.kind) && goes(n.id, x.id));
+  c.call(free('server', (n) => n.cfg.runs === 'products'), 'goods');
   c.call(free('server', (n) => n.cfg.runs === 'reports'), 'reports');
   c.call(free('server', (n) => leadsTo(n, 'model', 'guard', 'gpu')), 'chat');
   c.call(free('server', (n) => leadsTo(n, 'db')) ?? free('server'), 'app');
@@ -97,7 +98,7 @@ export function recognise(design: Design, needed: string[]): Design | null {
   for (const [kind, id] of single) c.call(free(kind), id);
   return needed.every((id) => c.get(id)) ? c.design : null;
 }
-const KNOWN = new Set(['app', 'app2', 'chat', 'reports', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name', 'box', 'monkey', 'stars', 'intake', 'cutter', 'charts', 'picture', 'taste', 'feed', 'graph', 'geo', 'bank', 'prices', 'receipts', 'safety', 'room', 'bell', 'post', 'photos']);
+const KNOWN = new Set(['app', 'app2', 'chat', 'reports', 'goods', 'sensors', 'db', 'db2', 'db3', 'db4', 'lb', 'lb2', 'memory', 'cache', 'pay', 'kitchen', 'drivers', 'books', 'host', 'cdn', 'gate', 'shield', 'captcha', 'login', 'vpn', 'certs', 'detect', 'chain', 'node', 'index', 'wallet', 'multisig', 'cards', 'mint', 'orders', 'fn', 'eye', 'pipe', 'safe', 'wall', 'keys', 'news', 'live', 'nat', 'model', 'facts', 'guard', 'gpu', 'name', 'box', 'monkey', 'stars', 'intake', 'cutter', 'charts', 'picture', 'taste', 'feed', 'graph', 'geo', 'bank', 'prices', 'receipts', 'safety', 'room', 'bell', 'post', 'photos']);
 
 /** What is still there the next morning: everything you built, without the attackers. */
 export function overnight(design: Design): Company {

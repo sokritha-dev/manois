@@ -24,7 +24,7 @@ const company = async (page: Page, now: string | null, more: Record<string, unkn
   await page.locator('.app').waitFor();
   await page.locator('.loader').waitFor({ state: 'detached' });
 };
-const IDS = ['static-page', 'open-the-shop', 'forgetful-server', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'price-copier', 'cafe-wifi', 'slow-checkout', 'lunch-bell', 'day-and-night', 'month-end', 'machine-dies', 'in-the-dark', 'dangerous-search', 'friday-release', 'database-dies', 'wrong-button', 'master-key', 'leaked-key', 'friend-in-trouble', 'jealous-rival', 'too-many-writes', 'three-teams', 'flash-sale', 'live-driver', 'back-door', 'ransom-note', 'second-city', 'one-big-program', 'opening-night', 'mango-expert', 'slow-thinker', 'made-up-price', 'first-ai-bill', 'trick-question', 'own-brain', 'club-card', 'card-gift', 'slow-pages', 'network-fees', 'card-search', 'open-vault'];
+const IDS = ['static-page', 'open-the-shop', 'forgetful-server', 'bigger-server', 'growing-line', 'moving-day', 'photos', 'same-page', 'guessed-passwords', 'price-copier', 'cafe-wifi', 'slow-checkout', 'lunch-bell', 'day-and-night', 'month-end', 'machine-dies', 'in-the-dark', 'dangerous-search', 'friday-release', 'database-dies', 'wrong-button', 'master-key', 'leaked-key', 'friend-in-trouble', 'jealous-rival', 'too-many-writes', 'three-teams', 'flash-sale', 'live-driver', 'back-door', 'ransom-note', 'second-city', 'one-big-program', 'my-orders', 'opening-night', 'mango-expert', 'slow-thinker', 'made-up-price', 'first-ai-bill', 'trick-question', 'own-brain', 'club-card', 'card-gift', 'slow-pages', 'network-fees', 'card-search', 'open-vault'];
 const workshop = async (page: Page, design = 'First web app') => {
   await company(page, null);
   await page.getByRole('button', { name: 'Designs' }).click();
@@ -1328,8 +1328,8 @@ test('the notebook keeps what was learned, and gives nothing else away @phone', 
   await open();
   const book = page.getByRole('dialog', { name: 'My notebook' });
   await expect(book.locator('.learned')).toHaveCount(8);
-  await expect(book.locator('.note-places li')).toHaveCount(38);
-  await expect(book).toContainText('8 of 46');
+  await expect(book.locator('.note-places li')).toHaveCount(39);
+  await expect(book).toContainText('8 of 47');
   await expect(book).not.toContainText('Two-step');
   expect(await book.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
   await book.getByLabel('Find a card').fill('database same');
@@ -1379,4 +1379,24 @@ test('a mistake in one page does not stop the orders when it runs alone', async 
   await page.getByRole('button', { name: 'Run the test' }).click();
   await expect(page.getByText('Farmers wait until tomorrow for their numbers.').first()).toBeVisible({ timeout: 90000 });
   await page.screenshot({ path: 'test-results/one-big-program.png' });
+});
+
+test('a page with twenty orders keeps the names itself', async ({ page }) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await company(page, 'my-orders', { asks: false });
+  await expect(page.locator('.intro .overnight')).toContainText('Product server');
+  await page.screenshot({ path: 'test-results/my-orders-story.png' });
+  await page.getByRole('button', { name: 'Go to work' }).click();
+  await part(page, 'App server').click();
+  await page.getByLabel('Names for the page "My orders"').selectOption({ label: 'Keep a copy of the names here' });
+  await page.keyboard.press('Escape');
+  await part(page, 'Product server').click();
+  await page.locator('#connect-to').selectOption({ label: 'Order news' });
+  await page.screenshot({ path: 'test-results/my-orders-work.png' });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '8×' }).click();
+  await page.getByRole('button', { name: 'Run the test' }).click();
+  await expect(page.getByText('nobody knows that the product team had a bad day').first()).toBeVisible({ timeout: 90000 });
+  await page.screenshot({ path: 'test-results/my-orders-win.png' });
 });

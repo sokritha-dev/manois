@@ -200,3 +200,32 @@ describe('one big program', () => {
     CHALLENGES.forEach((x, i) => expect(isFree(x, 'server', 'runs'), x.id).toBe(i >= at));
   });
 });
+
+describe('my last twenty orders', () => {
+  const c = CHALLENGES.find((x) => x.id === 'my-orders')!;
+  const failed = (names: string, without: string[] = []) => {
+    const d = c.solution();
+    d.nodes.find((n) => n.id === 'app')!.cfg.names = names;
+    d.edges = d.edges.filter((e) => !without.includes(e.id));
+    return judge(c, play(c, d)).filter((g) => !g.passed).map((g) => g.key);
+  };
+  it('is slow with twenty questions, quick with one, and safe only with a copy', () => {
+    expect(failed('each')).toEqual(['success', 'p95']);
+    expect(failed('list')).toEqual(['success']);
+    expect(failed('copy')).toEqual([]);
+  });
+  it('needs somebody who tells the copy about changes, and not the road to the product server', () => {
+    expect(failed('copy', ['goods-news'])).toEqual(['success', 'p95']);
+    expect(failed('copy', ['app-goods'])).toEqual([]);
+  });
+  it('does not let the product server take orders', () => {
+    expect(failed('copy', ['app-db'])).toContain('success');
+    const d = c.solution();
+    d.edges = d.edges.filter((e) => e.id !== 'app-db');
+    expect(checkDesign(d, needsOf(c)).map((f) => f.title)).toContain('App server has no database');
+  });
+  it('shows the setting only from this chapter on', () => {
+    const at = CHALLENGES.indexOf(c);
+    CHALLENGES.forEach((x, i) => expect(isFree(x, 'server', 'names'), x.id).toBe(i >= at));
+  });
+});
