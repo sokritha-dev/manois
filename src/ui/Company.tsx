@@ -142,8 +142,8 @@ export function Company() {
           <li key={stage.name} className={i <= company.stage ? 'reached' : ''}>
             <Building stage={buildingOf(tale, i)} size={104} />
             <div>
-              <h3>{stage.name}</h3>
-              {solved.includes(milestoneOf(i, tale).id) && <button className="link" onClick={() => useStore.getState().celebrate(i)}>See the celebration</button>}
+              <header><h3>{stage.name}</h3>
+              {solved.includes(milestoneOf(i, tale).id) && <button className="link" onClick={() => useStore.getState().celebrate(i)}>See the celebration</button>}</header>
               <div className="levels">
                 {tale.chapters.map((c, n) => {
                   if (c.stage !== i) return null;
