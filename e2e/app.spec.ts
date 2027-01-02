@@ -1348,11 +1348,11 @@ test('the switch of a big design shows all parts, or only those of the chapter @
   if (isMobile) await page.getByRole('button', { name: 'View', exact: true }).tap();
   else await page.setViewportSize({ width: 1440, height: 900 });
   const hint = page.locator('.chapter-hint').filter({ visible: true });
-  if (!isMobile) { await expect(hint).toHaveCount(0); await page.getByRole('switch', { name: 'Show all parts' }).hover(); }
+  if (!isMobile) { await expect(hint).toHaveCount(0); await page.getByRole('switch', { name: 'Only this chapter' }).hover(); }
   await expect(hint).toContainText('the thing to fix is usually near the bright parts');
-  await page.getByRole('switch', { name: 'Show all parts' }).click();
+  await page.getByRole('switch', { name: 'Only this chapter' }).click();
   await expect(pale).toHaveCount(0);
-  await page.getByRole('switch', { name: 'Show only this chapter' }).click();
+  await page.getByRole('switch', { name: 'Only this chapter' }).click();
   await expect(pale.first()).toBeAttached();
 });
 

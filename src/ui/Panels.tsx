@@ -41,7 +41,7 @@ export function ChapterSwitch({ at }: { at: 'top' | 'menu' }) {
   if (!big) return null;
   return (
     <div className={`chapter-switch at-${at}`}>
-      <label>{on ? 'Show all parts' : 'Show only this chapter'}<input id={`chapter-${at}`} type="checkbox" role="switch" checked={on} aria-describedby={`chapter-${at}-hint`} onChange={(e) => useStore.setState({ everything: !e.target.checked })} /></label>
+      <label>Only this chapter<input id={`chapter-${at}`} type="checkbox" role="switch" checked={on} aria-describedby={`chapter-${at}-hint`} onChange={(e) => useStore.setState({ everything: !e.target.checked })} /></label>
       <p id={`chapter-${at}-hint`} className="chapter-hint">{on ? 'The bright parts matter in this chapter.' : 'All parts look the same now. Switch it on, and the parts of this chapter are bright.'} <b>A small hint:</b> the thing to fix is usually near the bright parts.</p>
     </div>
   );
