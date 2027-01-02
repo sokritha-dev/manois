@@ -146,11 +146,9 @@ export function Canvas() {
   const linking = useStore((s) => s.linking);
   const { select, moveNodes, addNode, startLinking, finishLinking } = useStore.getState();
   const challenge = useStore((s) => s.challenge);
-  const everything = useStore((s) => s.everything);
   const ways = useMemo(() => routes(design), [design]);
   // In a big design, the parts of this chapter stay bright, and the others step back.
-  const region = useMemo(() => (challenge ? focusOf(challenge, design) : null), [challenge, design]);
-  const focus = everything ? null : region;
+  const focus = useMemo(() => (challenge ? focusOf(challenge, design) : null), [challenge, design]);
   /** What has to be on the screen. A big design is closer when it shows only the parts of the chapter. */
   const bright = useRef<{ id: string }[] | undefined>(undefined);
   useEffect(() => { bright.current = focus ? [...focus].map((id) => ({ id })) : undefined; }, [focus]);
@@ -176,7 +174,7 @@ export function Canvas() {
   useEffect(() => {
     const t = setTimeout(() => flow.fitView({ ...fitOptions(), nodes: bright.current }), 60);
     return () => clearTimeout(t);
-  }, [fit, card, everything, flow]);
+  }, [fit, card, flow]);
 
   // On a phone the settings cover the lower part, so move the selected part above them.
   useEffect(() => {
@@ -294,7 +292,6 @@ export function Canvas() {
       <div className="floor-tools">
         <button onClick={() => useStore.getState().arrange()}>Tidy up</button>
         <button aria-pressed={network} title="Blue: the internet can reach it. Green: only your own parts can." onClick={() => useStore.getState().setNetwork(!network)}>Zones</button>
-        {region && <button aria-pressed={!everything} title="The parts of this chapter stay bright. The others are pale." onClick={() => useStore.setState({ everything: !everything })}>This chapter</button>}
       </div>
       <button className="round fit" onClick={() => flow.fitView({ ...fitOptions(), duration: 250 })} aria-label="Fit everything on screen"><Icon name="fit" /></button>
     </div>

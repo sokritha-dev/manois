@@ -1273,13 +1273,20 @@ test('the settings of a part get most of the side, and the story comes back with
   await expect(page.locator('.mission')).toContainText('requests succeed');
 });
 
-test('a big design shows the parts of the chapter, and all parts with one click', async ({ page }) => {
+test('a big design shows the parts of the chapter brighter than the others', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await company(page, 'open-vault');
   await page.keyboard.press('Escape');
   await expect(page.locator('.react-flow__node.pale').first()).toBeAttached();
-  await page.getByRole('button', { name: 'This chapter' }).click();
-  await expect(page.locator('.react-flow__node.pale')).toHaveCount(0);
+  await expect(page.locator('.react-flow__node:not(.pale)').first()).toBeAttached();
+  // The button for the whole screen shows the pale ones too.
+  await page.getByRole('button', { name: 'Fit everything on screen' }).click();
+  await page.waitForTimeout(500);
+  const floor = (await page.locator('.canvas').boundingBox())!;
+  for (const box of await page.locator('.react-flow__node').evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON() as DOMRect))) {
+    expect(box.x + box.width / 2).toBeGreaterThan(floor.x);
+    expect(box.x + box.width / 2).toBeLessThan(floor.x + floor.width);
+  }
 });
 
 test('the address of the shop fits on a phone @phone', async ({ page }) => {
