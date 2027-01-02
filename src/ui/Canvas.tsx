@@ -148,7 +148,9 @@ export function Canvas() {
   const challenge = useStore((s) => s.challenge);
   const ways = useMemo(() => routes(design), [design]);
   // In a big design, the parts of this chapter stay bright, and the others step back.
-  const focus = useMemo(() => (challenge ? focusOf(challenge, design) : null), [challenge, design]);
+  const region = useMemo(() => (challenge ? focusOf(challenge, design) : null), [challenge, design]);
+  const everything = useStore((s) => s.everything);
+  const focus = everything ? null : region;
   /** What has to be on the screen. A big design is closer when it shows only the parts of the chapter. */
   const bright = useRef<{ id: string }[] | undefined>(undefined);
   useEffect(() => { bright.current = focus ? [...focus].map((id) => ({ id })) : undefined; }, [focus]);
@@ -174,7 +176,7 @@ export function Canvas() {
   useEffect(() => {
     const t = setTimeout(() => flow.fitView({ ...fitOptions(), nodes: bright.current }), 60);
     return () => clearTimeout(t);
-  }, [fit, card, flow]);
+  }, [fit, card, everything, flow]);
 
   // On a phone the settings cover the lower part, so move the selected part above them.
   useEffect(() => {

@@ -1339,3 +1339,27 @@ test('the notebook keeps what was learned, and gives nothing else away @phone', 
   await expect(book).toHaveCount(0);
   await expect(page.locator('.mission, .closed-panels, [role=dialog], dialog').first()).toBeVisible();
 });
+
+test('the switch of a big design shows all parts, or only those of the chapter @phone', async ({ page, isMobile }) => {
+  await company(page, 'open-vault');
+  await page.keyboard.press('Escape');
+  const pale = page.locator('.react-flow__node.pale');
+  await expect(pale.first()).toBeAttached();
+  if (isMobile) await page.getByRole('button', { name: 'View', exact: true }).tap();
+  else await page.setViewportSize({ width: 1440, height: 900 });
+  const hint = page.locator('.chapter-hint').filter({ visible: true });
+  if (!isMobile) { await expect(hint).toHaveCount(0); await page.getByRole('switch', { name: 'Show all parts' }).hover(); }
+  await expect(hint).toContainText('the thing to fix is usually near the bright parts');
+  await page.getByRole('switch', { name: 'Show all parts' }).click();
+  await expect(pale).toHaveCount(0);
+  await page.getByRole('switch', { name: 'Show only this chapter' }).click();
+  await expect(pale.first()).toBeAttached();
+});
+
+test('a small design has no switch for the chapter', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await company(page, 'photos');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.react-flow__node').first()).toBeVisible();
+  await expect(page.locator('.chapter-switch')).toHaveCount(0);
+});

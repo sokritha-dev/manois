@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
+import { focusOf } from '../content/focus';
 import { isDark, showsNetwork, useStore, type PanelName } from '../state/store';
 import { Icon } from './icons';
 
@@ -24,6 +25,24 @@ export function ClosedPanels() {
   return (
     <div className="closed-panels">
       {closed.map((p) => <button key={p} className={p === 'side' ? 'only-wide' : ''} onClick={() => useStore.getState().togglePanel(p, true)} aria-label={`Show ${NAMES[p].toLowerCase()}`}><Icon name="plus" size={15} />{NAMES[p]}</button>)}
+    </div>
+  );
+}
+
+/**
+ * Only in a big design: the parts of the chapter are bright, or all parts look the same. It stands in the top bar,
+ * and in the View menu when the top bar has no room. The text says what the next click does.
+ */
+export function ChapterSwitch({ at }: { at: 'top' | 'menu' }) {
+  const challenge = useStore((s) => s.challenge);
+  const design = useStore((s) => s.design);
+  const on = useStore((s) => !s.everything);
+  const big = useMemo(() => challenge !== null && focusOf(challenge, design) !== null, [challenge, design]);
+  if (!big) return null;
+  return (
+    <div className={`chapter-switch at-${at}`}>
+      <label>{on ? 'Show all parts' : 'Show only this chapter'}<input id={`chapter-${at}`} type="checkbox" role="switch" checked={on} aria-describedby={`chapter-${at}-hint`} onChange={(e) => useStore.setState({ everything: !e.target.checked })} /></label>
+      <p id={`chapter-${at}-hint`} className="chapter-hint">{on ? 'The bright parts matter in this chapter.' : 'All parts look the same now. Switch it on, and the parts of this chapter are bright.'} <b>A small hint:</b> the thing to fix is usually near the bright parts.</p>
     </div>
   );
 }
@@ -62,6 +81,7 @@ export function ViewMenu() {
           <button className="phone-only nav-copy" onClick={() => go(() => show('guide'))}>Guide</button>
           <button className="phone-only tidy-item" onClick={() => go(arrange)}>Tidy up</button>
           {shown.map((p) => <label key={p} className={p === 'side' ? 'only-wide' : ''}>{NAMES[p]}<input id={`view-${p}`} type="checkbox" role="switch" checked={panels[p]} onChange={(e) => togglePanel(p, e.target.checked)} /></label>)}
+          <ChapterSwitch at="menu" />
           <label className="apart">Public and private zones (VPC)<input id="view-network" type="checkbox" role="switch" checked={network} onChange={(e) => setNetwork(e.target.checked)} /></label>
           <label>Black background<input id="view-dark" type="checkbox" role="switch" checked={dark} onChange={(e) => setDark(e.target.checked)} /></label>
           <label>Guess before a test<input id="view-guess" type="checkbox" role="switch" checked={asks} onChange={(e) => setAsks(e.target.checked)} /></label>

@@ -47,6 +47,8 @@ export interface State {
   panels: Panels;
   /** Shows a finished test even when the story panel is closed. */
   peek: boolean;
+  /** Shows all parts of a big design the same, and not only those of the chapter. */
+  everything: boolean;
   /** The private network on the floor. Null means each chapter decides. */
   network: boolean | null;
   message: string | null;
@@ -131,7 +133,7 @@ export const useStore = create<State>((set, get) => {
 
   return {
     design: { nodes: [], edges: [] }, past: [], future: [], selected: null, sim: new Simulation({ nodes: [], edges: [] }),
-    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, network: load<boolean | null>('network', null), message: null, linking: null, challenge: null, outcome: null, guess: null, asks: load('asks', true), dark: load<boolean | null>('dark', null),
+    running: false, speed: 1, beat: 0, slowed: false, panel: null, party: 0, sheet: false, panels: firstPanels(), peek: false, everything: false, network: load<boolean | null>('network', null), message: null, linking: null, challenge: null, outcome: null, guess: null, asks: load('asks', true), dark: load<boolean | null>('dark', null),
     progress: loadProgress(), fit: 0,
 
     addNode: (kind, at) => {

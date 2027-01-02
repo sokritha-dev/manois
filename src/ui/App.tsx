@@ -8,7 +8,7 @@ import { Icon } from './icons';
 import { SidePanel } from './Inspector';
 import { Mission } from './Mission';
 import { Palette } from './Palette';
-import { ClosedPanels, ViewMenu } from './Panels';
+import { ChapterSwitch, ClosedPanels, ViewMenu } from './Panels';
 import { Brand, Logo } from './Logo';
 import { OwnerArt } from './Owner';
 import { money } from './format';
@@ -54,6 +54,7 @@ function TopBar() {
         <button className="top-more" onClick={() => show('notebook')}>Notebook</button>
         <button className="top-more" onClick={() => show('guide')}>Guide</button>
       </nav>
+      <ChapterSwitch at="top" />
       <div className="tools">
         <ViewMenu />
         <button className="round light-switch" onClick={() => setDark(!dark)} aria-label={dark ? 'Yellow background' : 'Black background'} title={dark ? 'Yellow background' : 'Black background'}><Icon name={dark ? 'sun' : 'moon'} /></button>
