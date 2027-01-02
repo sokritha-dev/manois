@@ -28,7 +28,7 @@ const OLD_NAMES = ['mango & co', 'mango and co', 'mangogo', 'mango go', 'manois'
 const known = (id: unknown): id is string => findChapter(id) !== undefined;
 
 /** Chapters that were added later, each with the older one that follows it. */
-const ADDED: [added: string, next: string][] = [['forgetful-server', 'bigger-server'], ['price-copier', 'cafe-wifi'], ['lunch-bell', 'day-and-night'], ['slow-thinker', 'made-up-price'], ['card-gift', 'slow-pages']];
+const ADDED: [added: string, next: string][] = [['forgetful-server', 'bigger-server'], ['price-copier', 'cafe-wifi'], ['lunch-bell', 'day-and-night'], ['one-big-program', 'opening-night'], ['slow-thinker', 'made-up-price'], ['card-gift', 'slow-pages']];
 
 function clean(raw: Partial<Progress>, tale: TaleId): Progress {
   const known = (id: unknown): id is string => findChapter(id)?.tale === tale;

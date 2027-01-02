@@ -121,7 +121,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
       const nat = outs(n).find((o) => o.kind === 'nat');
       found.push({ level: 'bad', key: `no-way-out:${n.id}`, short: 'No way out', nodeId: n.id, title: `${n.name} cannot reach ${target.name}`, why: 'It is in a private subnet. A private subnet has no way to the internet.', tries: [nat ? `Connect ${nat.name} to ${target.name}.` : `Add a NAT gateway. Connect ${n.name} to it, and connect it to ${target.name}.`] });
     }
-    if (needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
+    if (n.cfg.runs !== 'reports' && needs?.teams && runsCode(n) && busy.has(n.id) && !talks(n) && !has(outs(n), 'stream') && !has(outs(n), 'queue') && !outs(n).some((x) => x.kind === 'worker' && !has(outs(x), 'rpc'))) {
       found.push({ level: 'bad', key: `no-teams:${n.id}`, short: 'Tells nobody', nodeId: n.id, title: `${n.name} ${plural(n.name, 'tells', 'tell')} nobody about new orders`, why: 'The orders are saved, but no team hears about them.', tries: ['Add an event stream, and connect the teams to it.'] });
     }
     if (n.kind === 'live' && outs(n).length === 0) {
@@ -185,7 +185,7 @@ export function checkDesign(design: Design, needs?: Needs): Finding[] {
         found.push({ level: 'bad', key: `no-database:${n.id}`, short: 'No database', nodeId: n.id, title: `${n.name} ${plural(n.name, 'has', 'have')} no database`, why, tries: [database ? `Connect ${n.name} to ${database.name}.` : `Add a database, and connect ${n.name} to it.`] });
       }
       const wayOut = has(next, 'external') || next.some((o) => o.kind === 'nat' && has(outs(o), 'external'));
-      if (needs.outside && !passesOn && !later && !wayOut) {
+      if (needs.outside && n.cfg.runs !== 'reports' && !passesOn && !later && !wayOut) {
         const name = outside?.name ?? needs.outside;
         const nat = next.find((o) => o.kind === 'nat');
         found.push({
@@ -489,6 +489,15 @@ function reasonFor(f: Failure, ctx: Context, drawn: Finding[]): Finding {
       if (!safe.cfg.locked) return { ...base, title: `Criminals locked ${safe.name} too`, why: `They looked for your backups first. ${safe.name} can be changed by anyone who is inside, so now it is as useless as ${n.name}.`, tries: [`Turn on "Locked copies" on ${safe.name}.`] };
       if (n.cfg.private !== true) return { ...base, title: `Criminals locked ${n.name}, again and again`, why: `You put the copy back each time, but ${n.name} is still open to the internet. They come back through the same door.`, tries: [`Turn on "Private subnet" on ${n.name}.`] };
       return { ...base, title: `${n.name} had to be restored`, why: `Criminals locked it. For 4 seconds nothing worked, until the copy from ${safe.name} was back.`, tries: ['This is normal. You paid them nothing.'] };
+    }
+    case 'bad-page': {
+      const own = design.nodes.find((x) => x.kind === 'server' && x.cfg.runs === 'reports');
+      if (own && own.id === n.id) return { ...base, title: `The report page still stops ${n.name}`, why: 'But only the people who open a report notice it. Orders do not run here.', tries: ['You can live with this until the team repairs the page.'] };
+      return {
+        ...base, title: `One page stops ${n.name}`, short: 'Stopped by a page',
+        why: `Each time somebody opens a report, the whole program stops, and it needs 8 seconds to start again. All the orders that were in it are gone too.${own ? ` ${own.name} could do the reports, but nobody sends them there.` : ''}`,
+        tries: [own ? `Everything that shares out visitors must know ${own.name}. Look at the lines that go to ${n.name}.` : 'More copies do not help, because every copy has the same mistake in it. Ask yourself why a report and an order have to be in the same program.'],
+      };
     }
     case 'bad-release': {
       if (n.kind === 'dns') {
@@ -915,6 +924,8 @@ function nodeFindings(n: DesignNode, ctx: Context): Finding[] {
   const uses = design.edges.filter((e) => e.from === n.id).map((e) => design.nodes.find((x) => x.id === e.to)!);
 
   if (now.up === 0 && n.kind !== 'users') {
+    // The mistake in the page has a tip of its own.
+    if (recent.some((s) => s.failures.some((f) => f.cause === 'bad-page' && f.at === n.id))) return out;
     if (avg((s) => s.failedRps) < Math.max(1, avg((s) => s.offeredRps) * 0.01)) {
       out.push({ level: 'warn', nodeId: n.id, title: `${n.name} is down, but nobody notices`, why: 'The other parts do its work.', tries: ['Check that what is left can handle the busiest hour.'] });
       return out;

@@ -687,43 +687,7 @@
    "success": 0.9681698957158605
   }
  },
- "opening-night": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 4
-    }
-   },
-   "without": [],
-   "cost": 1773,
-   "p95": 183,
-   "success": 0.980080175782888
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 1823,
-   "p95": 162,
-   "success": 0.9798877581160549
-  }
- },
- "mango-expert": {
-  "cheap": {
-   "set": {},
-   "without": [],
-   "cost": 51599,
-   "p95": 293,
-   "success": 0.9981929673845424
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 51599,
-   "p95": 293,
-   "success": 0.9981929673845424
-  }
- },
- "slow-thinker": {
+ "one-big-program": {
   "cheap": {
    "set": {
     "app": {
@@ -731,16 +695,80 @@
     }
    },
    "without": [],
-   "cost": 68528,
-   "p95": 304,
-   "success": 0.9610298754532556
+   "cost": 1430,
+   "p95": 214,
+   "success": 0.9923783736351899
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 68930,
+   "cost": 1464,
+   "p95": 214,
+   "success": 0.9923783736351899
+  }
+ },
+ "opening-night": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 5
+    }
+   },
+   "without": [],
+   "cost": 1846,
+   "p95": 156,
+   "success": 0.9801106454316848
+  },
+  "fast": {
+   "set": {
+    "app": {
+     "copies": 5
+    }
+   },
+   "without": [],
+   "cost": 1846,
+   "p95": 156,
+   "success": 0.9801106454316848
+  }
+ },
+ "mango-expert": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 50692,
+   "p95": 641,
+   "success": 0.9981256694037843
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 52011,
    "p95": 304,
-   "success": 0.9597173910901333
+   "success": 0.9979059341696488
+  }
+ },
+ "slow-thinker": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 68093,
+   "p95": 304,
+   "success": 0.9593032431152845
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 68213,
+   "p95": 304,
+   "success": 0.9593032431152845
   }
  },
  "made-up-price": {
@@ -751,99 +779,19 @@
     }
    },
    "without": [],
-   "cost": 128364,
-   "p95": 1299,
-   "success": 0.997896961058895
+   "cost": 129203,
+   "p95": 1249,
+   "success": 0.9978269282290954
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 128484,
-   "p95": 1299,
-   "success": 0.997896961058895
+   "cost": 129323,
+   "p95": 1249,
+   "success": 0.9978269282290954
   }
  },
  "first-ai-bill": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 3
-    }
-   },
-   "without": [],
-   "cost": 4188,
-   "p95": 271,
-   "success": 0.9979746232203491
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 4308,
-   "p95": 271,
-   "success": 0.9979746232203491
-  }
- },
- "trick-question": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 3
-    }
-   },
-   "without": [],
-   "cost": 4429,
-   "p95": 271,
-   "success": 0.9979890835966676
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 4549,
-   "p95": 271,
-   "success": 0.9979890835966676
-  }
- },
- "own-brain": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 9445,
-   "p95": 593,
-   "success": 0.9979606181504984
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 9578,
-   "p95": 616,
-   "success": 0.9980712356949981
-  }
- },
- "club-card": {
-  "cheap": {
-   "set": {
-    "app": {
-     "copies": 2
-    }
-   },
-   "without": [],
-   "cost": 13659,
-   "p95": 548,
-   "success": 0.997959689001139
-  },
-  "fast": {
-   "set": {},
-   "without": [],
-   "cost": 13858,
-   "p95": 548,
-   "success": 0.9977502031754841
-  }
- },
- "card-gift": {
   "cheap": {
    "set": {
     "app": {
@@ -851,39 +799,100 @@
     }
    },
    "without": [],
-   "cost": 476621,
-   "p95": 667,
-   "success": 0.9978893590160862
+   "cost": 4317,
+   "p95": 281,
+   "success": 0.998021780199998
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 508423,
-   "p95": 641,
-   "success": 0.9982724750989626
+   "cost": 4397,
+   "p95": 281,
+   "success": 0.998021780199998
   }
  },
- "slow-pages": {
+ "trick-question": {
   "cheap": {
    "set": {
     "app": {
-     "copies": 3
+     "copies": 4
     }
    },
    "without": [],
-   "cost": 462202,
-   "p95": 548,
-   "success": 0.9979564708449894
+   "cost": 4559,
+   "p95": 293,
+   "success": 0.998216256701356
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 462322,
-   "p95": 548,
-   "success": 0.9979564708449894
+   "cost": 4639,
+   "p95": 293,
+   "success": 0.998216256701356
   }
  },
- "network-fees": {
+ "own-brain": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 9604,
+   "p95": 616,
+   "success": 0.9978680984622673
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 9684,
+   "p95": 616,
+   "success": 0.9978680984622673
+  }
+ },
+ "club-card": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4
+    }
+   },
+   "without": [],
+   "cost": 13743,
+   "p95": 527,
+   "success": 0.9979525425069979
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 13823,
+   "p95": 527,
+   "success": 0.9979525425069979
+  }
+ },
+ "card-gift": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 4,
+     "slots": 40
+    }
+   },
+   "without": [],
+   "cost": 454486,
+   "p95": 780,
+   "success": 0.9979353814085066
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 478756,
+   "p95": 641,
+   "success": 0.9977598255439362
+  }
+ },
+ "slow-pages": {
   "cheap": {
    "set": {
     "app": {
@@ -891,16 +900,36 @@
     }
    },
    "without": [],
-   "cost": 19666,
+   "cost": 433179,
    "p95": 548,
-   "success": 0.998069383975887
+   "success": 0.9981741503349045
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 19788,
+   "cost": 433300,
    "p95": 548,
-   "success": 0.998069383975887
+   "success": 0.9981741503349045
+  }
+ },
+ "network-fees": {
+  "cheap": {
+   "set": {
+    "app": {
+     "copies": 3
+    }
+   },
+   "without": [],
+   "cost": 19695,
+   "p95": 527,
+   "success": 0.9978718139074486
+  },
+  "fast": {
+   "set": {},
+   "without": [],
+   "cost": 19815,
+   "p95": 527,
+   "success": 0.9978718139074486
   }
  },
  "card-search": {
@@ -911,16 +940,16 @@
     }
    },
    "without": [],
-   "cost": 17373,
-   "p95": 548,
-   "success": 0.9981818541135551
+   "cost": 17528,
+   "p95": 527,
+   "success": 0.99770862884747
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 17533,
-   "p95": 548,
-   "success": 0.9981818541135551
+   "cost": 17688,
+   "p95": 527,
+   "success": 0.99770862884747
   }
  },
  "open-vault": {
@@ -931,16 +960,16 @@
     }
    },
    "without": [],
-   "cost": 17765,
-   "p95": 548,
-   "success": 0.9979733757202464
+   "cost": 17962,
+   "p95": 527,
+   "success": 0.9980609034606938
   },
   "fast": {
    "set": {},
    "without": [],
-   "cost": 17925,
-   "p95": 548,
-   "success": 0.9979733757202464
+   "cost": 18122,
+   "p95": 527,
+   "success": 0.9980609034606938
   }
  },
  "film-by-post": {

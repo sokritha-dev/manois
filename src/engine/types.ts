@@ -86,6 +86,7 @@ export type Cause =
   | 'data-lost' // somebody deleted the data
   | 'held-for-ransom' // criminals locked the data
   | 'bad-release' // a new version of the code is broken
+  | 'bad-page' // one page has a mistake, and it stops the whole program that it is in
   | 'no-driver' // more people want a ride than there are free drivers
   | 'photos-full' // a file host cannot look up more photos
   | 'films-full' // a part cannot send more pieces of film
@@ -132,7 +133,7 @@ export interface Result {
 export type FaultAction = 'kill' | 'killOne' | 'restore' | 'slow' | 'normalSpeed' | 'errors' | 'noErrors'
   // Only used by the story: a machine that no one can repair, deleted data, and a broken new version.
   // From then on, people only know the name of the shop, so they need a part that looks it up.
-  | 'destroy' | 'wipe' | 'badRelease' | 'newName' | 'restart'
+  | 'destroy' | 'wipe' | 'badRelease' | 'badPage' | 'newName' | 'restart'
   // Every answer is wrong, until 'noErrors'.
   | 'wrong';
 

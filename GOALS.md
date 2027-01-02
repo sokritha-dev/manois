@@ -5,7 +5,8 @@ guardrail. Ordering = priority when goals conflict.
 
 The numbers of G1 and G2 come from Vercel Analytics, which only Sokritha can
 open. Each address is counted once per browser, and only for chapters that were
-started after 2026-12-31.
+started after 2026-12-31. Chapters that came later stand as 32a, 32b, so the
+other addresses stay the same.
 
 ## Project goals
 
@@ -28,8 +29,8 @@ started after 2026-12-31.
 ### G3 — Every chapter works
 
 - **Metric:** chapters that a player can solve in the real page, out of all chapters
-- **Baseline:** 108 of 108, measured 2026-12-31
-- **Target:** 108 of 108 at every push (a standard)
+- **Baseline:** 108 of 108, measured 2026-12-31. 109 of 109 on 2027-01-02, with "The page that stops the shop"
+- **Target:** all of them at every push (a standard)
 - **Guardrail:** the start of each chapter still fails for the reason that its story tells
 - **Method:** `npm test` for the design of every chapter, and `npm run test:e2e` for the page
 

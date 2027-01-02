@@ -158,6 +158,11 @@ const FEATURES: Record<string, Feature> = {
     why: 'People in every province want your fruit. So you find drivers everywhere.',
     means: 'The whole country now needs one building full of servers. It is next to a river.',
   },
+  'one-big-program': {
+    name: 'Sales for farmers',
+    why: 'Farmers want to know how much fruit they sold. So they get a page with their numbers.',
+    means: 'This page adds up thousands of orders. It is a small piece of the big program that also takes the orders.',
+  },
   'opening-night': {
     name: 'New Year gifts',
     why: 'For Khmer New Year, people can send a gift box to anyone in the country.',

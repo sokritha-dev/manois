@@ -41,6 +41,7 @@ export const NOTEBOOK: { title: string; notes: Record<string, Note> }[] = [
     'friend-in-trouble': { name: 'Circuit breaker', see: 'A service of another company is slow, and now your site is slow too', why: 'Your servers wait for it, and have no place for others.', helped: 'A short timeout, and a circuit breaker' },
     'three-teams': { name: 'Publish and subscribe', see: 'Only one of the teams hears about each order', why: 'A queue gives each message to one reader.', helped: 'An event stream, where every reader gets every message' },
     'second-city': { name: 'Availability zones', see: 'A whole building stops', why: 'All servers were in the same place.', helped: 'Servers in a second building, and DNS that sends people there' },
+    'one-big-program': { name: 'Microservices', see: 'A mistake in a page that few people use stops everything', why: 'All the code is one program (a monolith), so it stops together.', helped: 'A server of its own for this one job' },
   } },
   { title: 'Somebody attacks', notes: {
     'guessed-passwords': { name: 'Two-step sign-in', see: 'Somebody tries thousands of passwords', why: 'Sooner or later, one of them is right.', helped: 'Two-step sign-in, so that a password is not enough' },

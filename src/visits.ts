@@ -22,9 +22,16 @@ export function visit(tale: TaleId | null): void {
 /** Tested a design for the first time, solved the chapter, or looked at our solution. */
 export type Step = 'started' | 'solved' | 'solution';
 
-/** Such as /play/pinego/07-photos/solved. The number is for people who read the list, and the name stays when chapters move. */
-export const chapterPath = (c: Challenge, step: Step): string =>
-  `/play/${c.tale}/${String(taleOf(c).chapters.indexOf(c) + 1).padStart(2, '0')}-${c.id}/${step}`;
+/** Chapters that came after the counting began on 2026-12-31. They stand as 32a, 32b, so the others keep the address that is counted already. */
+const LATER = ['one-big-program'];
+
+/** Such as /play/pinego/07-photos/solved. The number is for people who read the list. */
+export const chapterPath = (c: Challenge, step: Step): string => {
+  const until = taleOf(c).chapters.slice(0, taleOf(c).chapters.indexOf(c) + 1);
+  const number = String(until.filter((x) => !LATER.includes(x.id)).length).padStart(2, '0');
+  const letter = LATER.includes(c.id) ? 'abcdefgh'[until.length - 1 - until.findLastIndex((x) => !LATER.includes(x.id)) - 1] : '';
+  return `/play/${c.tale}/${number}${letter}-${c.id}/${step}`;
+};
 
 /** Tells which chapters are too hard. Each step is told only once in a browser. Gives the address, or null when it was told before. */
 export const signal = (c: Challenge, step: Step): string | null => once(chapterPath(c, step));

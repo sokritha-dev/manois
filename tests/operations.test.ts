@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { applyEvents, CHALLENGES, judge, startRun, withFacts } from '../src/content/challenges';
-import { explain } from '../src/content/explain';
+import { applyEvents, CHALLENGES, isFree, judge, play, startRun, withFacts } from '../src/content/challenges';
+import { explain, needsOf } from '../src/content/explain';
 import { tidy } from '../src/content/layout';
 import { isToolRoad, roadLabels } from '../src/content/roads';
 import { whyNotConnect } from '../src/engine/catalog';
+import { checkDesign } from '../src/engine/diagnose';
 import { Simulation } from '../src/engine/sim';
 import type { Design, FaultAction } from '../src/engine/types';
 import { design } from './helpers';
@@ -168,5 +169,34 @@ describe('roads', () => {
     expect(node(t, 'pipe').x).toBeLessThan(node(t, 'app').x);
     expect(node(t, 'pipe').x).toBeGreaterThan(node(t, 'users').x);
     expect(whyNotConnect(d, 'app', 'pipe')).toContain('Start the connection there');
+  });
+});
+
+describe('one big program', () => {
+  const c = CHALLENGES.find((x) => x.id === 'one-big-program')!;
+  const failed = (change: (d: Design) => void) => {
+    const d = c.solution();
+    change(d);
+    return judge(c, play(c, d)).filter((g) => !g.passed).map((g) => g.key);
+  };
+  const part = (d: Design, id: string) => d.nodes.find((n) => n.id === id)!;
+  it('needs a server that only does the reports, and everything that belongs to it', () => {
+    expect(failed(() => {})).toEqual([]);
+    expect(failed((d) => { part(d, 'reports').cfg.runs = 'all'; })).toContain('success');
+    for (const road of ['lb-reports', 'reports-db']) expect(failed((d) => { d.edges = d.edges.filter((e) => e.id !== road); }), road).toContain('success');
+  });
+  it('is not solved by more copies of the same mistake', () => {
+    expect(failed((d) => {
+      d.nodes = d.nodes.filter((n) => n.id !== 'reports');
+      d.edges = d.edges.filter((e) => e.from !== 'reports' && e.to !== 'reports');
+      Object.assign(part(d, 'app').cfg, { copies: 12, maxCopies: 12 });
+    })).toContain('success');
+  });
+  it('has nothing to say about the drawing when it is solved', () => {
+    for (const x of CHALLENGES.slice(CHALLENGES.indexOf(c))) expect(checkDesign(x.solution(), needsOf(x)).filter((f) => f.nodeId === 'reports').map((f) => f.title), x.id).toEqual([]);
+  });
+  it('shows the setting only when the shop has reports', () => {
+    const at = CHALLENGES.indexOf(c);
+    CHALLENGES.forEach((x, i) => expect(isFree(x, 'server', 'runs'), x.id).toBe(i >= at));
   });
 });

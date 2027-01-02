@@ -16,6 +16,8 @@ interface Request {
   visitor: number;
   /** Some requests are more work than others. */
   work?: number;
+  /** Opens the page with the reports. */
+  report?: boolean;
   /** True for reports from machines. No team waits for those. */
   quiet?: boolean;
   /** Written by somebody with millions of followers. */
@@ -106,6 +108,8 @@ interface Machine {
   fullSince: number;
   /** True when a person or a test turned it off, so it does not restart by itself. */
   held: boolean;
+  /** True when a mistake in one page stopped it. */
+  tripped?: boolean;
 }
 
 interface QueuedJob {
@@ -180,6 +184,8 @@ interface Part {
   copiedAt: number;
   /** Server only: a broken new version, and the share of requests that meet it. */
   bad: { share: number; until: number } | null;
+  /** One page of the program has a mistake that stops all of it. */
+  badPage: boolean;
   /** Nobody can repair this one. */
   gone: boolean;
   /** Can answer questions, or can work with data, itself or through what is behind it. */
@@ -213,6 +219,8 @@ const SNAPSHOT_MS = 1000;
 const HISTORY = 180;
 const CRASH_AFTER_MS = 5000;
 const RESTART_MS = 8000;
+/** A report has to add up many orders. */
+const REPORT_WORK = 4;
 const SCALE_DOWN_AFTER_MS = 4000;
 const FAILOVER_MS = 5000;
 const BREAKER_WINDOW = 20;
@@ -440,7 +448,7 @@ export class Simulation {
     return {
       node, cfg, machines: [], outs: [], ins: [], turn: 0, slow: 1, errorShare: 0, arrived: 0, failed: 0, blocked: 0, stolen: 0,
       latency: new Histogram(), hits: 0, lookups: 0, stale: 0, primary: -1, stored: new Map(), written: new Map(),
-      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), asking: new Map(), repairing: 0, answers: false, chains: false, boxes: false, kept: 0, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
+      tokens: num(cfg, 'burst') || 0, tokensAt: this.now, queue: new Line(), dead: 0, questions: 0, spend: 0, misled: new Set(), asking: new Map(), repairing: 0, answers: false, chains: false, boxes: false, kept: 0, nextFree: 0, stores: false, unread: new Map(), warm: [], fresh: 0, saved: 0, wipedUntil: 0, ransomed: false, copiedAt: this.now, bad: null, badPage: false, gone: false, visitors: new Map(), remembered: new Map(), breakers: new Map(),
       quietSince: this.now,
     };
   }
@@ -520,6 +528,8 @@ export class Simulation {
         this.after(ROLLOUT_MS, () => { bad.share = 1; });
         break;
       }
+      // Every server runs the same program, so the mistake is in all of them.
+      case 'badPage': for (const p of this.order) p.badPage = p.node.kind === 'server'; break;
       case 'restart':
         // Whatever was only in the memory of the machine is gone.
         for (const m of part.machines) {
@@ -576,7 +586,7 @@ export class Simulation {
 
   private start(part: Part, m: Machine): void {
     m.state = 'up';
-    m.held = false;
+    m.held = m.tripped = false;
     m.fullSince = -1;
     for (const source of part.ins) if (source.node.kind === 'queue' || source.node.kind === 'stream') this.dispatch(source);
   }
@@ -1108,6 +1118,11 @@ export class Simulation {
     this.serve(part, machine, done, (job) => {
       this.after(this.duration(num(part.cfg, 'ms') * (request.work ?? 1), part), () => {
         if (job.finished) return;
+        if (request.report && part.badPage) {
+          // The page is a piece of the program, so the program stops with it, and with everybody who is in it.
+          machine!.tripped = true;
+          return this.crash(part, machine!, false);
+        }
         if (part.errorShare > 0 && this.random.next() < part.errorShare) {
           return this.finish(part, machine!, job, fail('error', part, 'broken'));
         }
@@ -1361,6 +1376,11 @@ export class Simulation {
     if (edges.length < 2) return edges;
     const lines = edges.filter((e) => e.to.node.kind === 'live');
     if (lines.length) edges = request.kind === 'watch' ? lines : edges.filter((e) => !lines.includes(e));
+    const reports = edges.filter((e) => e.to.cfg.runs === 'reports');
+    if (reports.length) {
+      if (request.report) return reports;
+      if (reports.length < edges.length) edges = edges.filter((e) => !reports.includes(e));
+    }
     if (request.kind === 'card' || request.kind === 'send') {
       const ways = edges.filter((e) => e.to.chains);
       if (ways.length) return ways;
@@ -1764,12 +1784,13 @@ export class Simulation {
     this.offered++;
     // Real people ask for something about once every ten seconds.
     const visitor = this.visitor++ % Math.max(1, Math.round(num(cfg, 'rps') * 10));
+    const report = kind === 'read' && num(cfg, 'reportPct') > 0 && this.random.next() * 100 < num(cfg, 'reportPct');
     const star = kind === 'write' && num(cfg, 'starPct') > 0 && this.random.next() * 100 < num(cfg, 'starPct');
     const far = num(cfg, 'farPct') > 0 ? (visitor * 37) % 100 < num(cfg, 'farPct') : undefined;
     const share = (key: string) => kind === 'write' && num(cfg, key) > 0 && this.random.next() * 100 < num(cfg, key);
     const off = share('offPct');
     const letter = { off, drops: !off && share('dropPct'), group: share('groupPct'), chat: kind === 'write' && num(cfg, 'chats') > 0 ? this.random.int(num(cfg, 'chats')) : undefined };
-    this.attempt(part, { ...letter, kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1), quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
+    this.attempt(part, { ...letter, kind, key: this.pickKey(num(cfg, 'keys')), visitor, work: Number(cfg.work ?? 1) * (report ? REPORT_WORK : 1), report, quiet: cfg.quiet === true, star, far, ride: kind === 'write' && cfg.rides === true }, this.now, 0);
   }
 
   private attempt(part: Part, request: Request, started: number, tries: number): void {
@@ -2033,7 +2054,7 @@ export class Simulation {
       up: part.machines.filter((m) => m.state === 'up').length,
       total: part.machines.length,
       spend: part.spend,
-      crashed: part.machines.filter((m) => m.state === 'down' && !m.held).length,
+      crashed: part.machines.filter((m) => m.state === 'down' && !m.held && !m.tripped).length,
     };
     part.arrived = part.failed = part.blocked = part.stolen = part.hits = part.lookups = part.stale = 0;
     part.latency.clear();
@@ -2107,7 +2128,7 @@ function fail(outcome: Outcome, part: Part, cause: Cause, from?: Part): Result {
 }
 
 function whyDown(m: Machine | undefined): Cause {
-  return m?.state === 'booting' ? 'starting' : m?.held ? 'switched-off' : 'crashed';
+  return m?.state === 'booting' ? 'starting' : m?.held ? 'switched-off' : m?.tripped ? 'bad-page' : 'crashed';
 }
 
 function count(groups: Map<string, Failure>, { cause, at, from }: Result, kind: RequestKind): void {

@@ -45,6 +45,8 @@ export const IDEAS: string[][] = [
   ['wrong-button', 'three-dark-days'],
   // Event stream
   ['three-teams', 'every-press'],
+  // A server of its own for one job
+  ['one-big-program', 'slow-thinker'],
   // Watch for strange behaviour
   ['ghost-rides', 'the-prince'],
 ];
